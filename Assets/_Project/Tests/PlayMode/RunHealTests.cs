@@ -121,22 +121,12 @@ namespace DeckArpg.Tests.PlayMode
             yield return HitStopOver();
             // Execute skips the input loop's "not stunned" gate, so wait like the game would.
             yield return TestWait.UntilRealtime(() => !player.IsStunned, 3f);
-            string interruptedBy = "not interrupted";
-            void Record() => interruptedBy = System.Environment.StackTrace;
-            director.Player.HealChannel.Interrupted += Record;
-            var log = new System.Text.StringBuilder();
-            void Healed(int a) => log.Append($" healed {a} (hp {player.Hp}) f{Time.frameCount};");
-            void Hurt(int d) => log.Append($" damaged {d} (hp {player.Hp}) f{Time.frameCount}: {System.Environment.StackTrace};");
-            player.Healed += Healed;
-            player.Damaged += Hurt;
-            Assert.IsTrue(director.Player.Execute(CombatCommand.PlaySlot1 + HealSlot()),
-                $"stunned={player.IsStunned} dead={player.IsDead} hp={player.Hp}/{player.MaxHp} ts={Time.timeScale}");
+            // Deliberately no listener on HealChannel.Completed: the game has none, and a listener hid the bug where
+            // the heal only ran inside "Completed?.Invoke(...)".
+            Assert.IsTrue(director.Player.Execute(CombatCommand.PlaySlot1 + HealSlot()));
             Assert.IsTrue(director.Player.HealChannel.IsChannelling, "a played heal card always starts its channel");
             yield return TestWait.UntilRealtime(() => !director.Player.HealChannel.IsChannelling, 3f);
-            director.Player.HealChannel.Interrupted -= Record;
-            player.Healed -= Healed;
-            player.Damaged -= Hurt;
-            Assert.AreEqual(59, player.Hp, interruptedBy + " |" + log);
+            Assert.AreEqual(59, player.Hp);
 
             director.DebugEnterRoom(new MapCard(MapCardKind.Vanguard, 3)); // clears the room, then the next door
 

@@ -117,7 +117,10 @@ namespace DeckArpg.Gameplay
 
             int amount = PendingAmount;
             Stop();
-            Completed?.Invoke(status.Heal(amount));
+            // Heal first: "Completed?.Invoke(status.Heal(amount))" skips its argument when nobody listens, and in the
+            // game nobody does, so hand heals never landed.
+            int healed = status.Heal(amount);
+            Completed?.Invoke(healed);
         }
 
         private void HandleHitTaken(int damage, Vector3 direction) => Cancel();
