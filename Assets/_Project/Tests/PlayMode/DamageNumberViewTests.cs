@@ -62,6 +62,40 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HealChannelInterrupted_ShowsInterrupted_InHurtColour()
+        {
+            var player = Body(Team.Player, 100);
+            player.SetHp(40);
+            var channel = player.gameObject.AddComponent<HealChannel>();
+            var mend = CardData.Create("popup_test_mend", 3, heal: true);
+            spawned.Add(mend);
+            Assert.IsTrue(channel.Begin(new RuntimeCardInstance(mend)));
+
+            player.ApplyBreak();
+
+            Assert.AreEqual(1, view.ActiveCount);
+            Assert.AreEqual(DamageNumberView.HealInterruptedText, view.Active[0].Text);
+            Assert.AreEqual(DamageNumberView.PlayerHurtColor, view.Active[0].Color);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator HealChannelCancelledSilently_ShowsNothing()
+        {
+            var player = Body(Team.Player, 100);
+            player.SetHp(40);
+            var channel = player.gameObject.AddComponent<HealChannel>();
+            var mend = CardData.Create("popup_test_mend", 3, heal: true);
+            spawned.Add(mend);
+            Assert.IsTrue(channel.Begin(new RuntimeCardInstance(mend)));
+
+            channel.CancelSilently();
+
+            Assert.AreEqual(0, view.ActiveCount);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator Heal_ShowsGreenPlusNumber()
         {
             var player = Body(Team.Player, 100);
