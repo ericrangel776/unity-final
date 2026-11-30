@@ -67,13 +67,12 @@ namespace DeckArpg.Core
         public static int Power(DeadlockGrade grade, int committedValue) =>
             Bonus(grade) + (committedValue > 0 ? CardValue.Clamp(committedValue) : 0);
 
-        /// <summary>Player is A, enemy is B. Higher power wins; equal power stays a neutral cancel.</summary>
-        public static ClashOutcome Resolve(int playerPower, int enemyPower)
-        {
-            if (playerPower > enemyPower) return ClashOutcome.AWins;
-            if (enemyPower > playerPower) return ClashOutcome.BWins;
-            return ClashOutcome.Neutral;
-        }
+        /// <summary>
+        /// Player is A, enemy is B. Higher power wins, and equal power goes to the player, so a Deadlock always ends
+        /// with someone's attack landing (only an aborted Deadlock cancels).
+        /// </summary>
+        public static ClashOutcome Resolve(int playerPower, int enemyPower) =>
+            playerPower >= enemyPower ? ClashOutcome.AWins : ClashOutcome.BWins;
 
         /// <summary>Enemy's timing (Miss 30% / Good 50% / Perfect 20%) and whether it commits a card.</summary>
         public static (DeadlockGrade grade, bool commit) RollEnemy(Random random)

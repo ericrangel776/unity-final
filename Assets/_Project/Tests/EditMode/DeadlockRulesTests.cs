@@ -53,11 +53,11 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
-        public void Resolve_HigherPowerWins_EqualIsNeutral()
+        public void Resolve_HigherPowerWins_EqualGoesToThePlayer()
         {
             Assert.AreEqual(ClashOutcome.AWins, DeadlockRules.Resolve(5, 4));
             Assert.AreEqual(ClashOutcome.BWins, DeadlockRules.Resolve(1, 3));
-            Assert.AreEqual(ClashOutcome.Neutral, DeadlockRules.Resolve(3, 3));
+            Assert.AreEqual(ClashOutcome.AWins, DeadlockRules.Resolve(3, 3), "a push tie goes to the player");
         }
 
         [Test]
