@@ -373,6 +373,51 @@ namespace DeckArpg.Tests.PlayMode
 
         /// <summary>Freezes the world, lets the views lay out for two frames, then saves the camera's texture.</summary>
         /// <summary>
+        /// The Deadlock ring with its controls hint, then the title's Controls panel (which lists the Deadlock), as
+        /// deadlock_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureDeadlock()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            var director = Object.FindAnyObjectByType<RunDirector>();
+            RenderOverlaysToTexture();
+            string dir = ScreensDir();
+            var deadlock = DeadlockController.Current;
+            deadlock.EnemyRollOverride = (DeadlockGrade.Miss, false);
+
+            var playerCombat = director.Player.GetComponent<CombatActionController>();
+            var foe = new GameObject("CaptureFoe");
+            foe.transform.position = director.Player.transform.position + Vector3.forward * 2.2f;
+            var status = foe.AddComponent<CombatantStatus>();
+            status.Team = Team.Enemy;
+            var enemy = foe.AddComponent<CombatActionController>();
+            enemy.Spawn(new AttackPayload(status.OwnerId, Team.Enemy, 5, false, false, 1, CardShape.Strike,
+                Element.Physical), Vector3.back);
+            playerCombat.Spawn(new AttackPayload(playerCombat.Status.OwnerId, Team.Player, 5, false, false, 2,
+                CardShape.Strike, Element.Physical), Vector3.forward);
+            float until = Time.realtimeSinceStartup + 2f;
+            while (!deadlock.IsActive && Time.realtimeSinceStartup < until) yield return null;
+            Assert.IsTrue(deadlock.IsActive, "the tie started a Deadlock");
+            yield return null; // let the view draw
+            yield return Capture(dir, "deadlock_1_ring");
+            Object.Destroy(foe);
+            float done = Time.realtimeSinceStartup + 3f;
+            while (deadlock.IsActive && Time.realtimeSinceStartup < done) yield return null;
+
+            // The title's Controls panel, which now lists the Deadlock.
+            var screens = Object.FindAnyObjectByType<RunScreens>();
+            var title = screens.gameObject.AddComponent<TitleView>();
+            screens.Show(title);
+            screens.HandleKey(1); // Controls
+            RenderOverlaysToTexture(); // the title canvas is new
+            yield return null;
+            yield return Capture(dir, "deadlock_2_title_controls");
+            Debug.Log($"Deadlock screenshots written to {dir}");
+        }
+
+        /// <summary>
         /// Heal rework (docs/specs/heal-rework.md): the green "+3" Mend card in the hand, the channel ring mid-fill and
         /// the green heal number, as heal_*.png.
         /// </summary>
