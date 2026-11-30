@@ -12,7 +12,7 @@ Memories; run structure like Slay the Spire). Original assets/names only - no IP
 - **Sleights:** stock 3 cards -> auto-fire, value = sum. Slot 1 = delivery (element-derived; Physical
   keeps shape), Slot 2 = element/status (Fire/Ice/Lightning/Physical/Wind), Slot 3 = multiplier `1 + v*0.1`.
   Slot-1 card is burned for the room.
-- **Clashes:** higher value breaks lower (stun + posture dmg); equal = neutral cancel;
+- **Clashes:** higher value breaks lower (stun + posture dmg); equal = Deadlock minigame (push tie goes to the player);
   `0` breaks anything only if played *second* (`activationTick` strictly greater; tie = bounce),
   and deletes the enemy card from its current cycle.
 - **Active Reload:** each reload rolls a 0.8-1.6 s timing bar with a sweet-spot centre at 40-85%;

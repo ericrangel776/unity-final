@@ -280,18 +280,18 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator BigDeadlock_Tie_BothShatter()
+        public IEnumerator BigDeadlock_PushTie_GoesToThePlayer()
         {
             yield return BigTie();
             int hpBefore = boss.Status.Hp;
-            FinishDeadlock(null, DeadlockGrade.Miss);
+            FinishDeadlock(null, DeadlockGrade.Miss); // no press vs a Miss: 0 vs 0
             yield return null;
 
-            Assert.AreEqual(ClashOutcome.Neutral, deadlocks[0].Outcome);
-            Assert.AreEqual(0, player.ActiveHitboxCount);
+            Assert.AreEqual(deadlocks[0].PlayerPower, deadlocks[0].EnemyPower, "a push tie");
+            Assert.AreEqual(ClashOutcome.AWins, deadlocks[0].Outcome, "nothing shatters: the player wins the tie");
+            Assert.Less(boss.Status.Hp, hpBefore, "the player's combined hit lands");
+            Assert.AreEqual(BossState.Exhausted, boss.State);
             Assert.AreEqual(0, boss.Combat.ActiveHitboxCount);
-            Assert.AreEqual(hpBefore, boss.Status.Hp);
-            Assert.IsTrue(clashes.Exists(c => c.FromDeadlock && c.Result.Outcome == ClashOutcome.Neutral));
         }
 
         [UnityTest]

@@ -56,14 +56,18 @@ namespace DeckArpg.UI
 
             title = Label("Title", 44, new Vector2(0f, 120f), RingColor);
             title.text = "DEADLOCK!";
-            hint = Label("Hint", 22, new Vector2(0f, -100f), Color.white);
-            hint.text = "POKE: push    1 / 2 / 3: commit that card";
-            hand = Label("Hand", 26, new Vector2(0f, -132f), new Color(0.85f, 0.9f, 1f));
+            hint = Label("Hint", 22, new Vector2(0f, -92f), Color.white);
+            hint.text = HintText;
+            hand = Label("Hand", 26, new Vector2(0f, -142f), new Color(0.85f, 0.9f, 1f));
             grade = Label("Grade", 34, Vector2.zero, Color.white);
             result = Label("Result", 40, new Vector2(0f, 70f), Color.white);
             SetDeadlockVisible(false);
             result.enabled = false;
         }
+
+        /// <summary>The controls, spelled out: which buttons push and when to press.</summary>
+        public const string HintText = "LEFT CLICK: push    1 / 2 / 3: push + that card\n" +
+                                       "One press, when the ring meets the circle";
 
         private Text Label(string name, int size, Vector2 offset, Color color)
         {

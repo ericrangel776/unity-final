@@ -140,7 +140,7 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator EqualPushes_CancelBoth_LikeANormalTie()
+        public IEnumerator EqualPushes_GoToThePlayer()
         {
             var (player, enemy) = Pair();
             controller.EnemyRollOverride = (DeadlockGrade.Good, false);
@@ -150,11 +150,11 @@ namespace DeckArpg.Tests.PlayMode
             controller.SubmitPlayer(DeadlockChoice.Poke);
             yield return FinishWindow();
 
-            Assert.AreEqual(ClashOutcome.Neutral, results[0].Outcome);
-            Assert.AreEqual(0, player.ActiveHitboxCount);
+            Assert.AreEqual(results[0].PlayerPower, results[0].EnemyPower, "a push tie");
+            Assert.AreEqual(ClashOutcome.AWins, results[0].Outcome, "nothing cancels: the player wins the tie");
+            Assert.IsTrue(enemy.Status.IsStunned, "the enemy's attack is broken");
             Assert.AreEqual(0, enemy.ActiveHitboxCount);
-            Assert.IsFalse(player.Status.IsStunned);
-            Assert.IsFalse(enemy.Status.IsStunned);
+            Assert.AreEqual(1, player.ActiveHitboxCount, "the player's attack goes through");
         }
 
         [UnityTest]
