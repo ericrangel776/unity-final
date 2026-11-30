@@ -22,6 +22,12 @@ namespace DeckArpg.UI
         public static readonly Color PlayerHurtColor = new Color(1f, 0.3f, 0.25f, 1f);
         /// <summary>Heal numbers: the heal green, opaque.</summary>
         public static readonly Color HealColor = Opaque(ElementColors.Heal);
+        /// <summary>A hand heal outside a fight: grey "No foes" (the run would undo the heal at the next door).</summary>
+        public static readonly Color HealBlockedColor = new Color(0.75f, 0.75f, 0.75f, 1f);
+        public const string HealInterruptedText = "Interrupted";
+        public const string HealBlockedText = "No foes";
+        /// <summary>The heal messages are words, not numbers: shown at a fixed, readable size.</summary>
+        public const float HealMessageScale = 0.8f;
 
         [SerializeField] private float showSeconds = 0.7f;
         [SerializeField] private float riseScreenPixels = 70f;
@@ -93,12 +99,16 @@ namespace DeckArpg.UI
         {
             CombatantStatus.AnyHitLanded += HandleHit;
             CombatantStatus.AnyHealed += HandleHealed;
+            HealChannel.AnyInterrupted += HandleHealInterrupted;
+            PlayerCombatInput.HealBlocked += HandleHealBlocked;
         }
 
         private void OnDisable()
         {
             CombatantStatus.AnyHitLanded -= HandleHit;
             CombatantStatus.AnyHealed -= HandleHealed;
+            HealChannel.AnyInterrupted -= HandleHealInterrupted;
+            PlayerCombatInput.HealBlocked -= HandleHealBlocked;
             foreach (var l in pool) l.Hide();
         }
 
@@ -116,6 +126,18 @@ namespace DeckArpg.UI
             if (who == null || amount <= 0) return;
             Pop($"+{amount}", HealColor, HitJuiceRules.DamageNumberScale(amount), who,
                 who.transform.position + Vector3.up * CombatantStatus.HitFeedbackHeight);
+        }
+
+        /// <summary>A hand-heal channel was cut short (hit, flinch, break, dash): the card is spent and nothing healed.</summary>
+        private void HandleHealInterrupted(CombatantStatus who) => PopOver(who, HealInterruptedText, PlayerHurtColor);
+
+        /// <summary>A hand heal was rejected outside a fight; the card stays in hand.</summary>
+        private void HandleHealBlocked(CombatantStatus who) => PopOver(who, HealBlockedText, HealBlockedColor);
+
+        private void PopOver(CombatantStatus who, string message, Color color)
+        {
+            if (who == null) return;
+            Pop(message, color, HealMessageScale, who, who.transform.position + Vector3.up * CombatantStatus.HitFeedbackHeight);
         }
 
         private void Pop(string message, Color color, float scale, CombatantStatus victim, Vector3 position)

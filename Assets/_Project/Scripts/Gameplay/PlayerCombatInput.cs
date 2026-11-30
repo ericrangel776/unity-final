@@ -62,6 +62,14 @@ namespace DeckArpg.Gameplay
         public bool DebugInputBlocked { get; set; }
         /// <summary>The hand-heal channel (added in Awake if the rig lacks one).</summary>
         public HealChannel HealChannel => healChannel;
+        /// <summary>
+        /// False outside a fight in a run: hand heals are rejected (card stays in hand) and Sleights fire without their
+        /// heal. The run restores HP at every door, so a heal there would only look like it worked. Only
+        /// <c>RunDirector</c> writes this; true by default (arena, test rigs).
+        /// </summary>
+        public bool HealsAllowed { get; set; } = true;
+        /// <summary>A hand heal was rejected because <see cref="HealsAllowed"/> is false: who tried. For the popup.</summary>
+        public static event System.Action<CombatantStatus> HealBlocked;
 
         /// <summary>Between rooms: drops buffered inputs, cancels live hitboxes and any pending respawn.</summary>
         public void ResetForNewRoom()
@@ -69,7 +77,7 @@ namespace DeckArpg.Gameplay
             buffer.Clear();
             recoveryRemaining = 0f;
             respawnRemaining = 0f;
-            healChannel.Cancel();
+            healChannel.CancelSilently();
             combat.CancelActiveAction();
         }
 
@@ -280,12 +288,18 @@ namespace DeckArpg.Gameplay
         }
 
         /// <summary>
-        /// A heal card from the hand: rejected (stays in hand) at full HP. Otherwise it is played (to the discard, as
-        /// any play) and channels; there is no hitbox.
+        /// A heal card from the hand: rejected (stays in hand) at full HP or outside a fight. Otherwise it is played (to
+        /// the discard, as any play) and channels; there is no hitbox.
         /// </summary>
         private bool PlayHeal(int slot)
         {
-            if (status.Hp >= status.MaxHp) return false;
+            if (!HealsAllowed)
+            {
+                HealBlocked?.Invoke(status);
+                return false;
+            }
+            // Full HP, stunned or dead: rejected before the card is spent (it stays in hand).
+            if (!healChannel.CanBegin) return false;
             if (!deck.Cycle.TryPlay(slot, out var card)) return false;
             healChannel.Begin(card);
             return true;
@@ -300,8 +314,8 @@ namespace DeckArpg.Gameplay
             if (result == StockResult.Rejected) return false;
             if (result == StockResult.Fired)
             {
-                // Sleight heals land on the fire frame; the Sleight still attacks.
-                if (sleight.HealAmount > 0) status.Heal(sleight.HealAmount);
+                // Sleight heals land on the fire frame (only in a fight); the Sleight still attacks.
+                if (sleight.HealAmount > 0 && HealsAllowed) status.Heal(sleight.HealAmount);
                 var payload = AttackPayload.FromSleight(sleight, status.OwnerId, Team.Player, tick,
                     SleightRules.HitCount(sleight.Delivery), NextSleightZeroProof);
                 NextSleightZeroProof = false;
@@ -314,7 +328,7 @@ namespace DeckArpg.Gameplay
         private void HandleDied()
         {
             deck.Reload.Cancel();
-            healChannel.Cancel();
+            healChannel.CancelSilently();
             combat.CancelActiveAction();
             buffer.Clear();
             if (respawnOnDeath) respawnRemaining = respawnDelay;

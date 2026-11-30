@@ -442,7 +442,7 @@ namespace DeckArpg.Gameplay
 
         private void RoomCleared()
         {
-            player.HealChannel.Cancel(); // a heal still channelling when the room ends doesn't land
+            player.HealChannel.CancelSilently(); // a heal still channelling when the room ends doesn't land
             Run.SetHp(playerStatus.Hp);
             bool boss = Run.CurrentRoom.Kind == MapCardKind.Boss;
             CurrentReward = Run.CompleteRoom(content.DraftPool);
@@ -506,6 +506,8 @@ namespace DeckArpg.Gameplay
         private void SetState(RunDirectorState state)
         {
             State = state;
+            // HP is restored to the room-clear value at every door, so heals only count while a fight is on.
+            if (player != null) player.HealsAllowed = state == RunDirectorState.Fighting;
             if (door != null) door.SetOpen(state == RunDirectorState.ChoosingDoor);
             StateChanged?.Invoke(state);
         }

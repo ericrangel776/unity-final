@@ -292,6 +292,23 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HandHeal_RejectedWhileStunned_CardStaysInHand()
+        {
+            MakePlayer(-3, -3, -3, -3);
+            status.SetHp(50);
+            status.ApplyStun(5f);
+            int slot = HealSlot();
+            var card = deck.Cycle.Hand[slot];
+
+            Assert.IsFalse(input.Execute(Play(slot)), "a heal that can't channel must not be played");
+
+            Assert.AreSame(card, deck.Cycle.Hand[slot], "the card isn't spent for nothing");
+            Assert.AreEqual(0, deck.Cycle.DiscardCount);
+            Assert.IsFalse(channel.IsChannelling);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator NonHealCard_StillAttacks()
         {
             MakePlayer(4, 4, 4, 4);
@@ -350,6 +367,70 @@ namespace DeckArpg.Tests.PlayMode
             Assert.AreEqual(status.MaxHp, status.Hp);
             Assert.AreEqual(0, events, "no heal event when nothing was healed");
             Assert.AreEqual(1, hitboxes.Count);
+            yield return null;
+        }
+
+        // ---- heals outside a fight (playtest fix) ----
+
+        [UnityTest]
+        public IEnumerator HealsAllowedFalse_HandHealRejected_CardStaysInHand()
+        {
+            MakePlayer(-3, -3, -3, -3);
+            status.SetHp(50);
+            input.HealsAllowed = false;
+            int slot = HealSlot();
+            var card = deck.Cycle.Hand[slot];
+
+            Assert.IsFalse(input.Execute(Play(slot)));
+
+            Assert.IsFalse(channel.IsChannelling);
+            Assert.AreSame(card, deck.Cycle.Hand[slot], "a rejected heal stays in hand");
+            Assert.AreEqual(50, status.Hp);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator HealsAllowedFalse_SleightStillFires_NoHeal()
+        {
+            MakePlayer(-3, -3, -3, -3, -3, -3);
+            status.SetHp(50);
+            input.HealsAllowed = false;
+            for (int i = 0; i < SleightRules.StockSize; i++) Assert.IsTrue(input.Execute(CombatCommand.StockSlot1));
+
+            Assert.AreEqual(50, status.Hp, "no Sleight heal outside a fight");
+            Assert.AreEqual(1, hitboxes.Count, "the Sleight still attacks");
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Interrupt_RaisesAnyInterrupted_WithThePlayer()
+        {
+            MakePlayer(-3, -3, -3, -3);
+            StartChannel();
+            CombatantStatus who = null;
+            void Record(CombatantStatus s) => who = s;
+            HealChannel.AnyInterrupted += Record;
+            try { status.ApplyBreak(); }
+            finally { HealChannel.AnyInterrupted -= Record; }
+
+            Assert.AreSame(status, who);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator CancelSilently_StopsWithoutAnyInterrupted()
+        {
+            MakePlayer(-3, -3, -3, -3);
+            StartChannel();
+            int raised = 0;
+            void Record(CombatantStatus s) => raised++;
+            HealChannel.AnyInterrupted += Record;
+            try { channel.CancelSilently(); }
+            finally { HealChannel.AnyInterrupted -= Record; }
+
+            Assert.IsFalse(channel.IsChannelling);
+            Assert.AreEqual(0, raised, "no popup when the room ends");
+            Assert.AreEqual(1, interrupted, "the per-channel Interrupted still fires (the ring hides)");
             yield return null;
         }
 

@@ -32,6 +32,11 @@ namespace DeckArpg.Gameplay
         public event Action<int> Completed;
         /// <summary>The channel was cancelled before finishing; nothing was healed.</summary>
         public event Action Interrupted;
+        /// <summary>
+        /// Any channel was cut short by gameplay (hit, break, flinch, stun, dash, death): who was channelling. For the
+        /// "Interrupted" popup. Not raised by <see cref="CancelSilently"/>.
+        /// </summary>
+        public static event Action<CombatantStatus> AnyInterrupted;
 
         private void Awake()
         {
@@ -46,23 +51,30 @@ namespace DeckArpg.Gameplay
                 status.HitTaken += HandleHitTaken; // direct, non-lethal damaging hits only (effects never raise it)
                 status.Broken += Cancel;
                 status.Flinched += Cancel;
-                status.Died += Cancel;
+                status.Died += CancelSilently; // death has its own feedback
             }
             if (motor != null) motor.Dashed += Cancel;
         }
 
         private void OnDisable()
         {
-            Cancel();
+            CancelSilently();
             if (status != null)
             {
                 status.HitTaken -= HandleHitTaken;
                 status.Broken -= Cancel;
                 status.Flinched -= Cancel;
-                status.Died -= Cancel;
+                status.Died -= CancelSilently;
             }
             if (motor != null) motor.Dashed -= Cancel;
         }
+
+        /// <summary>
+        /// True if a heal card could start channelling now: none running, and we are alive, not stunned and hurt. Check it
+        /// before spending the card, so a heal that can't start never costs one.
+        /// </summary>
+        public bool CanBegin => !IsChannelling && status != null && !status.IsDead && !status.IsStunned &&
+                                status.Hp < status.MaxHp;
 
         /// <summary>
         /// Starts channelling <paramref name="card"/>'s heal. False (nothing starts) if it isn't a heal card, a channel
@@ -70,8 +82,7 @@ namespace DeckArpg.Gameplay
         /// </summary>
         public bool Begin(RuntimeCardInstance card)
         {
-            if (card == null || !card.IsHeal || IsChannelling || status == null) return false;
-            if (status.IsDead || status.IsStunned || status.Hp >= status.MaxHp) return false;
+            if (card == null || !card.IsHeal || !CanBegin) return false;
             PendingAmount = HealRules.Amount(card.GetEffectiveValue());
             elapsed = 0f;
             IsChannelling = true;
@@ -79,11 +90,17 @@ namespace DeckArpg.Gameplay
         }
 
         /// <summary>Stops the channel with no heal. Raises <see cref="Interrupted"/> if one was running.</summary>
-        public void Cancel()
+        public void Cancel() => Cancel(announce: true);
+
+        /// <summary>As <see cref="Cancel()"/> but without <see cref="AnyInterrupted"/>: the room ended, nothing went wrong.</summary>
+        public void CancelSilently() => Cancel(announce: false);
+
+        private void Cancel(bool announce)
         {
             if (!IsChannelling) return;
             Stop();
             Interrupted?.Invoke();
+            if (announce) AnyInterrupted?.Invoke(status);
         }
 
         private void Update()
