@@ -308,23 +308,34 @@ namespace DeckArpg.Gameplay
 
         /// <summary>
         /// <paramref name="incoming"/> reached our body mid wind-up: clash it with the telegraphed card. A higher
-        /// card breaks the anticipated attack, an equal one cancels both, a lower one is broken and we still swing.
+        /// card breaks the anticipated attack, a lower one is broken and we still swing. An equal one starts a
+        /// Deadlock (true is returned: the clash is pending and the hit must wait); without one, it cancels both.
         /// Pokes and 0-cards (either side) don't clash: a 0 only answers a live swing.
         /// </summary>
-        internal void ResolveTelegraphClash(AttackHitbox incoming)
+        internal bool ResolveTelegraphClash(AttackHitbox incoming)
         {
-            if (TurnHook != null && TurnHook.IsBusy && TurnHook.ResolveBusyClash(incoming)) return;
+            // The boss's busy clash may also start a Deadlock: then the hit waits like ours does.
+            if (TurnHook != null && TurnHook.IsBusy && TurnHook.ResolveBusyClash(incoming))
+                return ClashSystem.IsHeldByDeadlock(incoming);
             var telegraph = CurrentTelegraph;
-            if (state != State.Telegraph || telegraph == null || incoming == null || !incoming.IsLive) return;
+            if (state != State.Telegraph || telegraph == null || incoming == null || !incoming.IsLive) return false;
             var payload = incoming.Payload;
-            if (payload.Team == Team.Enemy || payload.IsPoke || payload.IsZeroBreaker || telegraph.IsZeroBreaker) return;
+            if (payload.Team == Team.Enemy || payload.IsPoke || payload.IsZeroBreaker || telegraph.IsZeroBreaker) return false;
 
             int slot = telegraphSlot;
             var anticipated = AttackPayload.FromCard(telegraph, status.OwnerId, Team.Enemy, Time.frameCount);
-            var result = ClashSystem.ResolveTelegraph(incoming, combat, anticipated);
-            if (result.Outcome != ClashOutcome.AWins && result.Outcome != ClashOutcome.Neutral) return;
+            var result = ClashSystem.ResolveTelegraph(incoming, combat, anticipated,
+                outcome => FinishTelegraphClash(outcome, slot), reservedSlot: slot);
+            if (result.DeferredToDeadlock) return true;
+            FinishTelegraphClash(result.Outcome, slot);
+            return false;
+        }
 
-            // The anticipated card is spent (a win's break already ended the telegraph via Broken).
+        // A win or tie spends the anticipated card and ends the wind-up (a win's break already ended it via Broken).
+        // A loss leaves the wind-up running: we still swing.
+        private void FinishTelegraphClash(ClashOutcome outcome, int slot)
+        {
+            if (this == null || (outcome != ClashOutcome.AWins && outcome != ClashOutcome.Neutral)) return;
             deck.Cycle.TryPlay(slot, out _);
             CancelTelegraph();
         }

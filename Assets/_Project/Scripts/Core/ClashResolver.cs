@@ -13,11 +13,17 @@ namespace DeckArpg.Core
         public readonly ClashOutcome Outcome;
         /// <summary>True when the winner broke the loser with a 0-card (deletes the card from its cycle).</summary>
         public readonly bool BrokeByZero;
+        /// <summary>
+        /// An equal-value tie started a Deadlock: <see cref="Outcome"/> is still <see cref="ClashOutcome.Neutral"/> and the
+        /// real outcome is applied when the Deadlock ends. Callers must not act on the tie now.
+        /// </summary>
+        public readonly bool DeferredToDeadlock;
 
-        public ClashResult(ClashOutcome outcome, bool brokeByZero)
+        public ClashResult(ClashOutcome outcome, bool brokeByZero, bool deferredToDeadlock = false)
         {
             Outcome = outcome;
             BrokeByZero = brokeByZero;
+            DeferredToDeadlock = deferredToDeadlock;
         }
 
         public override string ToString() => BrokeByZero ? $"{Outcome} (zero break)" : Outcome.ToString();

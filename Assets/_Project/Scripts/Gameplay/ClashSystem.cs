@@ -32,6 +32,9 @@ namespace DeckArpg.Gameplay
         /// <summary>The scene's Deadlock controller, if any. Equal-value player/enemy clashes go to it.</summary>
         internal static DeadlockController Deadlock { get; set; }
 
+        /// <summary>True while a running Deadlock holds <paramref name="hitbox"/> (its hit waits for the result).</summary>
+        internal static bool IsHeldByDeadlock(AttackHitbox hitbox) => Deadlock != null && Deadlock.Holds(hitbox);
+
         public static ClashResult Resolve(AttackHitbox a, AttackHitbox b)
         {
             var result = ClashResolver.Resolve(a.Payload, b.Payload);
@@ -98,45 +101,86 @@ namespace DeckArpg.Gameplay
         /// <summary>
         /// An attack reached <paramref name="defender"/>'s body while it was winding up <paramref name="telegraph"/>:
         /// the two cards clash as if the swing were live. Higher breaks the anticipated attack (the hit still lands,
-        /// without a counter bonus); lower breaks the attacker's card; equal cancels the attacker's action. The
-        /// defender spends its card on a win or tie. 0s are not passed here (they only answer live swings).
+        /// without a counter bonus); lower breaks the attacker's card. Equal starts a Deadlock when one is available
+        /// (the result is <see cref="ClashResult.DeferredToDeadlock"/> and <paramref name="onResolved"/> runs when it
+        /// ends); with none, equal cancels the attacker's action. The defender spends its card on a win or tie.
+        /// 0s are not passed here (they only answer live swings).
         /// </summary>
         internal static ClashResult ResolveTelegraph(AttackHitbox attacker, CombatActionController defender,
-            in AttackPayload telegraph)
+            in AttackPayload telegraph, Action<ClashOutcome> onResolved = null, int reservedSlot = -1)
         {
             var payload = attacker.Payload;
             var result = ClashResolver.Resolve(payload, telegraph);
             var position = (attacker.transform.position + defender.transform.position + Vector3.up * 0.5f) * 0.5f;
-            var attackerOwner = attacker.Owner;
+
+            if (result.Outcome == ClashOutcome.Neutral && payload.Team == Team.Player && Deadlock != null)
+            {
+                var anticipated = telegraph;
+                void Apply(ClashOutcome outcome, int margin)
+                {
+                    // Either side may be gone by now (the Deadlock reports that as Neutral): apply only what's left.
+                    if (outcome != ClashOutcome.Neutral && (attacker == null || !attacker.IsLive || defender == null))
+                        outcome = ClashOutcome.Neutral;
+                    if (outcome == ClashOutcome.Neutral)
+                    {
+                        if (attacker != null && attacker.IsLive) attacker.Owner.CancelActiveAction();
+                    }
+                    else
+                    {
+                        ApplyTelegraphOutcome(attacker, defender, payload, anticipated, outcome, margin);
+                    }
+                    ClashOccurred?.Invoke(new ClashEvent(new ClashResult(outcome, false), payload, anticipated, position,
+                        fromDeadlock: true));
+                    onResolved?.Invoke(outcome);
+                }
+                if (Deadlock.TryBeginTelegraph(attacker, defender, telegraph, position, Apply, reservedSlot))
+                    return new ClashResult(ClashOutcome.Neutral, false, deferredToDeadlock: true);
+            }
 
             switch (result.Outcome)
             {
                 case ClashOutcome.None:
                     return result;
                 case ClashOutcome.AWins:
-                {
-                    attacker.MarkBroke(defender.Status);
-                    var away = defender.transform.position - attackerOwner.transform.position;
-                    defender.Status.ApplyBreak(CombatMath.BreakMargin(payload, telegraph), away,
-                        postureScale: ElementRules.BreakPostureScale(payload));
-                    attackerOwner.OnClashWon(defender.Status, false);
+                    ApplyTelegraphOutcome(attacker, defender, payload, telegraph, ClashOutcome.AWins,
+                        CombatMath.BreakMargin(payload, telegraph));
                     break;
-                }
                 case ClashOutcome.BWins:
-                {
-                    var away = attackerOwner.transform.position - defender.transform.position;
-                    attackerOwner.OnClashLost(attacker, false, CombatMath.BreakMargin(telegraph, payload), away,
-                        ElementRules.BreakPostureScale(telegraph));
-                    defender.OnClashWon(attackerOwner.Status, false);
+                    ApplyTelegraphOutcome(attacker, defender, payload, telegraph, ClashOutcome.BWins,
+                        CombatMath.BreakMargin(telegraph, payload));
                     break;
-                }
                 case ClashOutcome.Neutral:
-                    attackerOwner.CancelActiveAction();
+                    attacker.Owner.CancelActiveAction();
                     break;
             }
 
             ClashOccurred?.Invoke(new ClashEvent(result, payload, telegraph, position));
             return result;
+        }
+
+        /// <summary>
+        /// A telegraph clash with a winner. <c>AWins</c>: the defender's anticipated attack is broken and the attacker's
+        /// swing follows through. <c>BWins</c>: the attacker's card is broken.
+        /// </summary>
+        private static void ApplyTelegraphOutcome(AttackHitbox attacker, CombatActionController defender,
+            in AttackPayload payload, in AttackPayload telegraph, ClashOutcome outcome, int margin)
+        {
+            var attackerOwner = attacker.Owner;
+            if (outcome == ClashOutcome.AWins)
+            {
+                attacker.MarkBroke(defender.Status);
+                var away = defender.transform.position - attackerOwner.transform.position;
+                defender.Status.ApplyBreak(CombatMath.ClampMargin(margin), away,
+                    postureScale: ElementRules.BreakPostureScale(payload));
+                attackerOwner.OnClashWon(defender.Status, false);
+            }
+            else
+            {
+                var away = attackerOwner.transform.position - defender.transform.position;
+                attackerOwner.OnClashLost(attacker, false, CombatMath.ClampMargin(margin), away,
+                    ElementRules.BreakPostureScale(telegraph));
+                defender.OnClashWon(attackerOwner.Status, false);
+            }
         }
 
         /// <summary>Reports a Big Deadlock's outcome (already applied by the boss clash) to clash listeners.</summary>

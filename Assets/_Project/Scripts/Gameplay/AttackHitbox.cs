@@ -111,7 +111,8 @@ namespace DeckArpg.Gameplay
             {
                 // A body that is winding up a telegraph clashes its card with ours first.
                 winders.TryGetValue(status, out var winder);
-                if (winder != null) winder.ResolveTelegraphClash(this);
+                // A tie started a Deadlock: the world is frozen and the hit waits for its result (next step).
+                if (winder != null && winder.ResolveTelegraphClash(this)) return;
                 if (!IsLive)
                 {
                     // Lost or tied: our action was cancelled. Wind still shoves (no damage), so the swing tends to whiff.
