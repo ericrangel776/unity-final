@@ -3,27 +3,27 @@ using System.Collections.Generic;
 
 namespace DeckArpg.Core
 {
-    /// <summary>Wayfarer's Stall numbers, by Quality band.</summary>
+    /// <summary>Wayfarer's Stall numbers, by Quality band. Prices are near-free so a shop almost always sells something.</summary>
     public static class ShopRules
     {
         public const int MinDeckSize = 6;
-        public const int PurgeBaseCost = 40;
-        public const int PurgeCostStep = 20;
+        public const int PurgeBaseCost = 5;
+        public const int PurgeCostStep = 5;
 
         public static int Price(Rarity rarity)
         {
             switch (rarity)
             {
-                case Rarity.Common: return 30;
-                case Rarity.Uncommon: return 50;
-                default: return 80;
+                case Rarity.Common: return 5;
+                case Rarity.Uncommon: return 8;
+                default: return 12;
             }
         }
 
         public static int StockCount(int quality) => RoomIntensity.BandStep(quality, 3, 4, 5);
         public static int StockRarityShift(int quality) => RoomIntensity.BandStep(quality, 0, 1, 1);
 
-        /// <summary><c>40 + 20 x earlier purges</c>, halved (rounded up) at Quality 7-9.</summary>
+        /// <summary><c>5 + 5 x earlier purges</c>, halved (rounded up) at Quality 7-9.</summary>
         public static int PurgeCost(int earlierPurges, int quality)
         {
             if (earlierPurges < 0) throw new ArgumentOutOfRangeException(nameof(earlierPurges));
@@ -34,8 +34,8 @@ namespace DeckArpg.Core
         /// <summary>A purge may not take the deck below <see cref="MinDeckSize"/>.</summary>
         public static bool CanPurge(int deckCount) => deckCount > MinDeckSize;
 
-        public const int HealCost = 40;
-        public const int VitalDraughtCost = 60;
+        public const int HealCost = 5;
+        public const int VitalDraughtCost = 10;
         /// <summary>Vital Draught: max HP gained (and healed).</summary>
         public const int VitalDraughtMaxHp = 10;
 

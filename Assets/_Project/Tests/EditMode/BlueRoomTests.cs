@@ -25,9 +25,9 @@ namespace DeckArpg.Tests.EditMode
 
         // ---- Shop ----
 
-        [TestCase(Rarity.Common, 30)]
-        [TestCase(Rarity.Uncommon, 50)]
-        [TestCase(Rarity.Rare, 80)]
+        [TestCase(Rarity.Common, 5)]
+        [TestCase(Rarity.Uncommon, 8)]
+        [TestCase(Rarity.Rare, 12)]
         public void Shop_Price(Rarity rarity, int price) => Assert.AreEqual(price, ShopRules.Price(rarity));
 
         [TestCase(2, 3)]
@@ -36,11 +36,11 @@ namespace DeckArpg.Tests.EditMode
         public void Shop_StockGrowsWithQuality(int quality, int count) =>
             Assert.AreEqual(count, new ShopVisit(quality, Pool(), new Random(1)).Stock.Count);
 
-        [TestCase(0, 5, 40)]
-        [TestCase(2, 5, 80)]
-        [TestCase(0, 7, 20)]
-        [TestCase(1, 8, 30)]
-        [TestCase(0, 3, 40)]
+        [TestCase(0, 5, 5)]
+        [TestCase(2, 5, 15)]
+        [TestCase(0, 7, 3)]
+        [TestCase(1, 8, 5)]
+        [TestCase(0, 3, 5)]
         public void Shop_PurgeCost_EscalatesAndHalvesAtHighQuality(int purges, int quality, int cost) =>
             Assert.AreEqual(cost, ShopRules.PurgeCost(purges, quality));
 
@@ -70,10 +70,11 @@ namespace DeckArpg.Tests.EditMode
         [Test]
         public void Shop_Buy_CantAfford_ChangesNothing()
         {
-            var run = Run(currency: 29);
+            int broke = ShopRules.Price(Rarity.Common) - 1; // below the cheapest card
+            var run = Run(currency: broke);
             var shop = new ShopVisit(5, Pool(), new Random(2));
             Assert.IsFalse(shop.TryBuy(0, run));
-            Assert.AreEqual(29, run.Currency);
+            Assert.AreEqual(broke, run.Currency);
             Assert.AreEqual(10, run.Deck.Count);
             Assert.IsFalse(shop.IsSold(0));
         }
@@ -91,9 +92,9 @@ namespace DeckArpg.Tests.EditMode
             var victim = run.Deck[0];
             Assert.IsTrue(shop.TryPurge(victim, run));
             CollectionAssert.DoesNotContain(run.Deck, victim);
-            Assert.AreEqual(160, run.Currency);
+            Assert.AreEqual(195, run.Currency);
             Assert.AreEqual(1, run.PurgeCount);
-            Assert.AreEqual(60, shop.PurgeCost(run));
+            Assert.AreEqual(10, shop.PurgeCost(run));
         }
 
         [Test]
@@ -109,7 +110,7 @@ namespace DeckArpg.Tests.EditMode
         [Test]
         public void Shop_Purge_CantAfford_Refused()
         {
-            var run = Run(currency: 39);
+            var run = Run(currency: ShopRules.PurgeBaseCost - 1);
             Assert.IsFalse(new ShopVisit(5, Pool(), new Random(2)).TryPurge(run.Deck[0], run));
             Assert.AreEqual(10, run.Deck.Count);
         }
@@ -228,8 +229,8 @@ namespace DeckArpg.Tests.EditMode
         [Test]
         public void Shop_HealAndDraught_Costs()
         {
-            Assert.AreEqual(40, ShopRules.HealCost);
-            Assert.AreEqual(60, ShopRules.VitalDraughtCost);
+            Assert.AreEqual(5, ShopRules.HealCost);
+            Assert.AreEqual(10, ShopRules.VitalDraughtCost);
             Assert.AreEqual(10, ShopRules.VitalDraughtMaxHp);
         }
 
@@ -256,12 +257,12 @@ namespace DeckArpg.Tests.EditMode
             Assert.AreEqual(25, shop.HealAmount(run));
             Assert.IsTrue(shop.TryHeal(run));
             Assert.AreEqual(75, run.Hp);
-            Assert.AreEqual(60, run.Currency);
+            Assert.AreEqual(95, run.Currency);
             Assert.IsTrue(shop.HealUsed);
 
             Assert.IsFalse(shop.TryHeal(run));
             Assert.AreEqual(75, run.Hp);
-            Assert.AreEqual(60, run.Currency);
+            Assert.AreEqual(95, run.Currency);
         }
 
         [Test]
@@ -304,12 +305,12 @@ namespace DeckArpg.Tests.EditMode
             Assert.IsTrue(shop.TryBuyDraught(run));
             Assert.AreEqual(110, run.MaxHp);
             Assert.AreEqual(60, run.Hp);
-            Assert.AreEqual(140, run.Currency);
+            Assert.AreEqual(190, run.Currency);
             Assert.IsTrue(shop.DraughtUsed);
 
             Assert.IsFalse(shop.TryBuyDraught(run));
             Assert.AreEqual(110, run.MaxHp);
-            Assert.AreEqual(140, run.Currency);
+            Assert.AreEqual(190, run.Currency);
         }
 
         [Test]
@@ -334,7 +335,7 @@ namespace DeckArpg.Tests.EditMode
         [Test]
         public void Shop_HealAndDraught_AreIndependent()
         {
-            var run = Run(currency: 100);
+            var run = Run(currency: ShopRules.VitalDraughtCost + ShopRules.HealCost); // exactly both
             run.SetHp(50);
             var shop = new ShopVisit(5, Pool(), new Random(1));
             Assert.IsTrue(shop.TryBuyDraught(run));

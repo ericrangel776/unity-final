@@ -78,7 +78,7 @@ The original [*Chain of Memories*](https://www.khwiki.com/Kingdom_Hearts_Chain_o
 > is a 0.5 s channel at half move speed that a direct hit, a Card Break, any flinch or stun, a dash or death cancels (the
 > card is spent). A heal card stocked into a Sleight still heals on the fire frame (3 HP per point of value) and the
 > Sleight attacks as usual. Heal cards are Physical/Strike and are never 0-cards. HP is also a run resource now: Shop heal
-> (40) and Vital Draught (+10 max HP, 60), Rest Fortify (+8/10/12 max HP) and the Heartwood Seed relic (+15 max HP). Boss
+> (5) and Vital Draught (+10 max HP, 10), Rest Fortify (+8/10/12 max HP) and the Heartwood Seed relic (+15 max HP). Boss
 > HP scales from the run's *starting* max HP, so these upgrades never toughen the boss.
 
 ## 5. Unity Technical Architecture & Engineering Pitfalls

@@ -300,13 +300,14 @@ namespace DeckArpg.Tests.PlayMode
             var shop = Enter<ShopView>(MapCardKind.Shop);
             var run = director.Run;
             run.TrySpend(run.Currency);
-            run.AddCurrency(15);
+            const int broke = 2; // below the heal and the Draught
+            run.AddCurrency(broke);
             run.SetHp(30);
             shop.Refresh();
             Assert.IsFalse(shop.CanHeal);
-            Assert.AreEqual($"Heal {ShopRules.HealCost} (need {ShopRules.HealCost - 15} more)", shop.HealText);
+            Assert.AreEqual($"Heal {ShopRules.HealCost} (need {ShopRules.HealCost - broke} more)", shop.HealText);
             Assert.IsFalse(shop.CanBuyDraught);
-            Assert.AreEqual($"Draught {ShopRules.VitalDraughtCost} (need {ShopRules.VitalDraughtCost - 15} more)",
+            Assert.AreEqual($"Draught {ShopRules.VitalDraughtCost} (need {ShopRules.VitalDraughtCost - broke} more)",
                 shop.DraughtText);
         }
 
