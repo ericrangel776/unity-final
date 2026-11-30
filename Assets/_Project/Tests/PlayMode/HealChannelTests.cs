@@ -130,6 +130,19 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator HandHeal_Heals_WithNoCompletedListener()
+        {
+            MakePlayer(-3, -3, -3, -3);
+            channel.Completed -= completed.Add; // the game has no listener; the heal must not depend on one
+            StartChannel();
+
+            yield return TestWait.UntilRealtime(() => !channel.IsChannelling, 3f);
+
+            Assert.AreEqual(59, status.Hp);
+            Assert.AreEqual(0, interrupted);
+        }
+
+        [UnityTest]
         public IEnumerator Progress_RisesWhileChannelling()
         {
             MakePlayer(-3, -3, -3, -3);

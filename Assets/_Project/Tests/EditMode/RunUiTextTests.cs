@@ -276,18 +276,18 @@ namespace DeckArpg.Tests.EditMode
         [Test]
         public void ShopHealLabel_StatesCostOrWhyDisabled()
         {
-            Assert.AreEqual("Heal 25 HP (40)", RunUiText.ShopHealLabel(25, false, false, 100));
+            Assert.AreEqual("Heal 25 HP (5)", RunUiText.ShopHealLabel(25, false, false, 100));
             Assert.AreEqual("Heal (bought)", RunUiText.ShopHealLabel(25, true, false, 100));
             Assert.AreEqual("Heal (full HP)", RunUiText.ShopHealLabel(25, false, true, 100));
-            Assert.AreEqual("Heal 40 (need 15 more)", RunUiText.ShopHealLabel(25, false, false, 25));
+            Assert.AreEqual("Heal 5 (need 3 more)", RunUiText.ShopHealLabel(25, false, false, 2));
         }
 
         [Test]
         public void ShopDraughtLabel_StatesCostOrWhyDisabled()
         {
-            Assert.AreEqual("Max HP +10 (60)", RunUiText.ShopDraughtLabel(false, 60));
+            Assert.AreEqual("Max HP +10 (10)", RunUiText.ShopDraughtLabel(false, 10));
             Assert.AreEqual("Draught (bought)", RunUiText.ShopDraughtLabel(true, 100));
-            Assert.AreEqual("Draught 60 (need 59 more)", RunUiText.ShopDraughtLabel(false, 1));
+            Assert.AreEqual("Draught 10 (need 9 more)", RunUiText.ShopDraughtLabel(false, 1));
         }
 
         [Test]
