@@ -54,6 +54,39 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
+        public void DsLit_HasAnOutlinePassThatUrpDrawsWithTheForwardPass()
+        {
+            var shader = Load(DsShaders.LitName);
+            var lightMode = new ShaderTagId("LightMode");
+            var modes = Enumerable.Range(0, shader.passCount)
+                .Select(i => shader.FindPassTagValue(i, lightMode).name).ToArray();
+            // Unity interns tag names case-insensitively (this one reads back as "SRPDEFAULTUNLIT").
+            Assert.That(modes, Has.Some.EqualTo(DsShaders.OutlinePass).IgnoreCase, string.Join(", ", modes));
+            Assert.That(modes, Has.Some.EqualTo("UniversalForward").IgnoreCase, string.Join(", ", modes));
+        }
+
+        [Test]
+        public void ConfigureOutline_EnablesThePassOnlyWithAWidth()
+        {
+            var material = new Material(Load(DsShaders.LitName));
+            try
+            {
+                DsShaders.ConfigureOutline(material, 1f, Color.black);
+                Assert.IsTrue(material.GetShaderPassEnabled(DsShaders.OutlinePass));
+                Assert.AreEqual(1f, material.GetFloat(DsShaders.OutlineWidthId));
+                Assert.AreEqual(Color.black, material.GetColor(DsShaders.OutlineColorId));
+
+                DsShaders.ConfigureOutline(material, 0f, Color.black);
+                Assert.IsFalse(material.GetShaderPassEnabled(DsShaders.OutlinePass));
+
+                DsShaders.ConfigureOutline(material, -3f, Color.black);
+                Assert.AreEqual(0f, material.GetFloat(DsShaders.OutlineWidthId), "negative widths clamp to 0");
+                Assert.IsFalse(material.GetShaderPassEnabled(DsShaders.OutlinePass));
+            }
+            finally { Object.DestroyImmediate(material); }
+        }
+
+        [Test]
         public void ConfigureTransparent_BlendsWithoutDepthWriteInTheTransparentQueue()
         {
             var material = new Material(Load(DsShaders.UnlitName));
