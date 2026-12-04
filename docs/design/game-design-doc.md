@@ -1,5 +1,7 @@
 # Real-Time Deckbuilder ARPG: Game Design & Technical Architecture Document
 
+On-screen names were renamed to the story canon (2026-12); see the glossary in `docs/design/story.md`.
+
 **Project Scope:** Unity Game Development Class Final (Vertical Slice)  
 **Core Inspiration:** [*Kingdom Hearts: Chain of Memories*](https://www.khwiki.com/Kingdom_Hearts_Chain_of_Memories) (GBA, 2004)  
 **Roguelike & Action Benchmarks:** [*Slay the Spire*](https://store.steampowered.com/app/646570/Slay_the_Spire/), [*One Step From Eden*](https://store.steampowered.com/app/960690/One_Step_From_Eden/), [*Hades*](https://store.steampowered.com/app/1145360/Hades/), and [*Wizard of Legend*](https://store.steampowered.com/app/445980/Wizard_of_Legend/)

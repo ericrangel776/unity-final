@@ -1,4 +1,4 @@
-# Unity Deck-Builder ARPG
+# The World That Once Stood (Unity deck-builder ARPG)
 
 A Unity game that mixes action RPG gameplay with deck-building elements.
 Class final project, scoped as a **vertical slice**. Full design: `docs/design/game-design-doc.md`
@@ -7,6 +7,7 @@ Class final project, scoped as a **vertical slice**. Full design: `docs/design/g
 ## Design summary (source of truth: the design doc)
 Real-time roguelike ARPG with a card-clash combat core (mechanics inspired by KH: Chain of
 Memories; run structure like Slay the Spire). Original assets/names only - no IP from references.
+On-screen names follow the story canon; code keeps the old identifiers (glossary in `docs/design/story.md`).
 
 - **Hand:** 3-card active hand + reserved `0`-Parry slot. Single play fires a card and draws next.
 - **Sleights:** stock 3 cards -> auto-fire, value = sum. Slot 1 = delivery (element-derived; Physical
@@ -18,7 +19,7 @@ Memories; run structure like Slay the Spire). Original assets/names only - no IP
 - **Active Reload:** each reload rolls a 0.8-1.6 s timing bar with a sweet-spot centre at 40-85%;
   sweet spot = instant reload + speed boost.
 - **Safeguards (must hold):** Floor of 3 (deck <= 3 -> Sleights don't burn); always-available
-  `Value 1` poke + i-frame dash; Overburn Reload (10% HP restores burned cards);
+  `Value 1` poke + i-frame dash; Overdraw (code: Overburn) Reload (10% HP restores burned cards);
   `0` is a flag (`isZeroBreaker`), never integer math - clamp all values to `[1, 9]`;
   hand heals channel 0.5 s and can be interrupted; Sleight heals fire on the fire frame; multi-hit Sleights resolve per hit;
   local hitbox clashes for mobs, global HUD clash only for Boss/Elite Sleights;
