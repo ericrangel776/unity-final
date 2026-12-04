@@ -9,9 +9,13 @@ namespace DeckArpg.Core
     /// </summary>
     public readonly struct RoomPalette
     {
-        /// <summary>Fog starts just past the player (the camera sits 22 m away) and swallows the far arena edge.</summary>
-        public const float DefaultFogStart = 24f;
-        public const float DefaultFogEnd = 50f;
+        /// <summary>
+        /// Fog starts at the player (the camera sits 22 m away) and reaches about 35% at the top of the frame, so an enemy
+        /// up there still reads. The iso camera (pitch 50, FOV 30) sees the floor between about 18 m and 28 m of view
+        /// depth, so a longer range would be invisible.
+        /// </summary>
+        public const float DefaultFogStart = 22f;
+        public const float DefaultFogEnd = 40f;
 
         public readonly string Place;
         public readonly Color Fog;
