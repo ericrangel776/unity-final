@@ -50,7 +50,7 @@ namespace DeckArpg.Tests.PlayMode
             {
                 Assert.IsTrue(shop.Tile(i).Visible);
                 Assert.AreEqual(stock[i].DisplayName, shop.Tile(i).Title.text);
-                Assert.AreEqual($"{ShopRules.Price(stock[i].Rarity)} currency", shop.Tile(i).Footer.text);
+                Assert.AreEqual($"{ShopRules.Price(stock[i].Rarity)} pips", shop.Tile(i).Footer.text);
             }
             for (int i = stock.Count; i < ShopView.MaxStock; i++) Assert.IsFalse(shop.Tile(i).Visible);
         }
@@ -87,7 +87,7 @@ namespace DeckArpg.Tests.PlayMode
             screens.HandleKey(0);
 
             Assert.AreEqual(deck, director.Run.Deck.Count);
-            Assert.AreEqual($"Need {price} more currency", shop.MessageText);
+            Assert.AreEqual($"Need {price} more pips", shop.MessageText);
             Assert.IsTrue(shop.MessageIsWarning);
         }
 
@@ -106,7 +106,7 @@ namespace DeckArpg.Tests.PlayMode
             Assert.IsTrue(shop.PurgeMode);
             Assert.IsTrue(shop.Deck.Visible);
             Assert.AreEqual(deck, shop.Deck.Count);
-            StringAssert.Contains($"({cost} currency)", shop.PromptText);
+            StringAssert.Contains($"({cost} pips)", shop.PromptText);
             shop.Deck.Pick(0);
             Assert.IsTrue(shop.Deck.IsSelected(0));
             Assert.AreEqual(deck, director.Run.Deck.Count, "a click only selects");
@@ -307,7 +307,7 @@ namespace DeckArpg.Tests.PlayMode
             Assert.IsFalse(shop.CanHeal);
             Assert.AreEqual($"Heal {ShopRules.HealCost} (need {ShopRules.HealCost - broke} more)", shop.HealText);
             Assert.IsFalse(shop.CanBuyDraught);
-            Assert.AreEqual($"Draught {ShopRules.VitalDraughtCost} (need {ShopRules.VitalDraughtCost - broke} more)",
+            Assert.AreEqual($"Second Wind {ShopRules.VitalDraughtCost} (need {ShopRules.VitalDraughtCost - broke} more)",
                 shop.DraughtText);
         }
 
@@ -328,7 +328,7 @@ namespace DeckArpg.Tests.PlayMode
             Assert.AreEqual(max + ShopRules.VitalDraughtMaxHp, run.MaxHp);
             Assert.AreEqual(50 + ShopRules.VitalDraughtMaxHp, run.Hp);
             Assert.IsFalse(shop.CanBuyDraught);
-            Assert.AreEqual("Draught (bought)", shop.DraughtText);
+            Assert.AreEqual("Second Wind (bought)", shop.DraughtText);
             StringAssert.Contains($"HP {run.Hp}/{run.MaxHp}", shop.StatusText);
 
             director.LeaveUtility();

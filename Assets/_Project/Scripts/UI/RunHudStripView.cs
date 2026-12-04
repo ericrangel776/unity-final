@@ -13,6 +13,9 @@ namespace DeckArpg.UI
     public sealed class RunHudStripView : MonoBehaviour
     {
         public const int SortingOrder = RunScreens.SortingOrder + 10;
+        public const int FieldFontSize = 26;
+        /// <summary>The relic row shrinks to fit its cell, but never below 70% of the field size.</summary>
+        public const int MinRelicsFontSize = 18;
         private static readonly Color Back = new Color(0.05f, 0.06f, 0.08f, 0.75f);
         private static readonly Color Momentum = new Color(1f, 0.55f, 0.25f);
 
@@ -38,6 +41,9 @@ namespace DeckArpg.UI
         public string CurrencyText => currency.text;
         public string MomentumText => momentum.text;
         public string RelicsText => relics.text;
+        public int RelicsFontSize => relics.fontSize;
+        /// <summary>How far the relic row runs past its cell, in pixels (0 or less = it fits).</summary>
+        public float RelicsOverflow => relics.preferredWidth - relics.rectTransform.rect.width;
 
         private void Awake()
         {
@@ -75,7 +81,7 @@ namespace DeckArpg.UI
         {
             var cell = UiFactory.CreateRect(parent, name, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
                 new Vector2(x + 20f, 0f), new Vector2(width - 20f, 56f));
-            return UiFactory.CreateText(cell, name + "Text", 26, TextAnchor.MiddleLeft, color);
+            return UiFactory.CreateText(cell, name + "Text", FieldFontSize, TextAnchor.MiddleLeft, color);
         }
 
         private void LateUpdate() => Refresh();
@@ -93,9 +99,13 @@ namespace DeckArpg.UI
             {
                 // Relics are only ever added, so the count stands in for the set.
                 if (now.RoomNumber != shown.room) room.text = RunUiText.Room(run.RoomNumber);
-                if (now.Currency != shown.currency) currency.text = $"Currency {run.Currency}";
+                if (now.Currency != shown.currency) currency.text = $"Pips {run.Currency}";
                 if (now.Stacks != shown.stacks) momentum.text = RunUiText.Momentum(run.Momentum.Stacks);
-                if (now.Count != shown.relicCount || ashen != shown.ashen) relics.text = RunUiText.Relics(run.Relics, ashen);
+                if (now.Count != shown.relicCount || ashen != shown.ashen)
+                {
+                    relics.text = RunUiText.Relics(run.Relics, ashen);
+                    FitOneLine(relics, FieldFontSize, MinRelicsFontSize);
+                }
                 shown = now;
             }
 
@@ -107,6 +117,15 @@ namespace DeckArpg.UI
             if (chillChip.activeSelf != chilled) chillChip.SetActive(chilled);
             if (burning) SetChip(burnText, "BURN", playerEffects.BurnRemaining, ref shownBurnTenths);
             if (chilled) SetChip(chillText, "CHILL", playerEffects.ChillRemaining, ref shownChillTenths);
+        }
+
+        /// <summary>Shrinks a one-line text until it fits its cell, but not below <paramref name="minSize"/>.</summary>
+        private static void FitOneLine(Text text, int maxSize, int minSize)
+        {
+            float width = text.rectTransform.rect.width;
+            int size = maxSize;
+            text.fontSize = size;
+            while (size > minSize && text.preferredWidth > width) text.fontSize = --size;
         }
 
         private static void SetChip(Text text, string label, float secondsLeft, ref int shownTenths)

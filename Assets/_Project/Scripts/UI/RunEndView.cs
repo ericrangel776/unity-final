@@ -60,7 +60,7 @@ namespace DeckArpg.UI
             stats.text =
                 $"Rooms cleared  {RunUiText.RoomsCleared(run)}/{Core.RunState.BossRoom}\n" +
                 $"Average Intensity  {RunUiText.AverageIntensity(run)}\n" +
-                $"Currency  {run.Currency}   ·   Deck  {run.Deck.Count} cards\n" +
+                $"Pips  {run.Currency}   ·   Deck  {run.Deck.Count} cards\n" +
                 RunUiText.Relics(run.Relics, 0);
             path.text = RunUiText.Path(run);
         }

@@ -47,18 +47,36 @@ namespace DeckArpg.UI
         {
             switch (kind)
             {
-                case MapCardKind.Vanguard: return "Vanguard";
-                case MapCardKind.Hexfire: return "Hexfire";
-                case MapCardKind.KindledGround: return "Kindled Ground";
-                case MapCardKind.BountyWind: return "Bounty Wind";
-                case MapCardKind.Shop: return "Wayfarer's Stall";
-                case MapCardKind.Forge: return "Ember Forge";
-                case MapCardKind.Rest: return "Still Waters";
+                case MapCardKind.Vanguard: return "Rush Hour Platform";
+                case MapCardKind.Hexfire: return "Static Arcade";
+                case MapCardKind.KindledGround: return "Summer Rooftop";
+                case MapCardKind.BountyWind: return "Lost & Found";
+                case MapCardKind.Shop: return "VEND-O";
+                case MapCardKind.Forge: return "The Copy Shop";
+                case MapCardKind.Rest: return "The Laundromat";
                 case MapCardKind.EliteTrial: return "Elite Trial";
-                case MapCardKind.Boss: return "The Warden";
+                case MapCardKind.Boss: return "Belfry";
                 default: return kind.ToString();
             }
         }
+
+        /// <summary>The Elite trial's on-screen name ("" for None).</summary>
+        public static string EliteTrialName(EliteTrial trial)
+        {
+            switch (trial)
+            {
+                case EliteTrial.Veiled: return "Face Down";
+                case EliteTrial.Counterpuncher: return "Blank Hand";
+                case EliteTrial.Hexer: return "House Edge";
+                default: return "";
+            }
+        }
+
+        /// <summary>A Map Card's title: its name, plus the trial for an Elite ("Elite Trial: Face Down").</summary>
+        public static string MapCardTitle(in MapCard card) =>
+            card.Kind == MapCardKind.EliteTrial && card.Trial != EliteTrial.None
+                ? $"{MapCardName(card.Kind)}: {EliteTrialName(card.Trial)}"
+                : MapCardName(card.Kind);
 
         /// <summary>What the corner number means: Intensity on fights, Quality on Blue rooms.</summary>
         public static string NumberLabel(in MapCard card) => card.IsCombat ? "INTENSITY" : "QUALITY";
@@ -85,15 +103,15 @@ namespace DeckArpg.UI
             switch (card.Kind)
             {
                 case MapCardKind.Vanguard:
-                    return $"{Enemies(card)}, Rushers among them.\nDraft one rarity higher." + WaveLine(card);
+                    return $"{Enemies(card)}, Bleeds among them.\nDraft one rarity higher." + WaveLine(card);
                 case MapCardKind.Hexfire:
-                    return $"{Enemies(card)}, Casters among them, stronger elemental cards.\nDraft one rarity higher." +
+                    return $"{Enemies(card)}, Ghostings among them, stronger elemental cards.\nDraft one rarity higher." +
                            WaveLine(card);
                 case MapCardKind.KindledGround:
                     return $"{Enemies(card)}.\nYour {card.BuffElement} cards +{RoomIntensity.PlayerElementBuff(card)}. Enemies faster." +
                            WaveLine(card);
                 case MapCardKind.BountyWind:
-                    return $"{Enemies(card)}.\nCurrency +{RoomIntensity.BountyCurrencyPercent(card) - 100}%. Enemies tankier." +
+                    return $"{Enemies(card)}.\nPips +{RoomIntensity.BountyCurrencyPercent(card) - 100}%. Enemies tankier." +
                            WaveLine(card);
                 case MapCardKind.Shop:
                     return $"Buy from {ShopRules.StockCount(card.Number)} cards,\nor pay to purge one.";
@@ -103,7 +121,7 @@ namespace DeckArpg.UI
                 case MapCardKind.Rest:
                     return $"Heal {RestRules.HealPercent(card.Number)}% HP,\nor Meditate: +1 Momentum.";
                 case MapCardKind.EliteTrial:
-                    return $"One elite: {card.Trial}.\n{TrialHint(card.Trial)}\nDrops a relic choice.";
+                    return $"One elite: {EliteTrialName(card.Trial)}.\n{TrialHint(card.Trial)}\nDrops a relic choice.";
                 case MapCardKind.Boss:
                     return "The floor's guardian.\nBeat it to win the run.";
                 default:
@@ -126,7 +144,7 @@ namespace DeckArpg.UI
         private static string WaveLine(in MapCard card)
         {
             int k = EnemyVariantRules.WaveTwoCount(card);
-            return k > 0 ? $"\n+{k} wave 2, currency +{EnemyVariantRules.WaveCurrencyPercent - 100}%." : "";
+            return k > 0 ? $"\n+{k} wave 2, pips +{EnemyVariantRules.WaveCurrencyPercent - 100}%." : "";
         }
 
         /// <summary>Regular fights always have 2+ enemies (Elite/Boss blurbs don't use this).</summary>
@@ -142,11 +160,11 @@ namespace DeckArpg.UI
         public static string AverageIntensity(RunState run) =>
             run == null || run.AverageIntensity <= 0f ? "-" : run.AverageIntensity.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 
-        /// <summary>The rooms taken, in order: "Vanguard 2 > Ember Forge 4 > ...".</summary>
+        /// <summary>The rooms taken, in order: "Rush Hour Platform 2 > The Copy Shop 4 > ...".</summary>
         public static string Path(RunState run)
         {
             if (run == null || run.History.Count == 0) return "";
-            return string.Join("  >  ", run.History.Select(r => $"{MapCardName(r.Kind)} {r.Number}"));
+            return string.Join("  >  ", run.History.Select(r => $"{MapCardTitle(r)} {r.Number}"));
         }
 
         // ---- cards (draft, shop, deck lists) ----
@@ -255,9 +273,9 @@ namespace DeckArpg.UI
         public static string PremiumPreview(RuntimeCardInstance card) =>
             $"{card.Data.DisplayName}: {DeckValue(card)} -> {DeckValue(card, asPremium: true)}, burns when played";
 
-        /// <summary>"Remove Ember 3: -40 currency, deck 10 -> 9".</summary>
+        /// <summary>"Remove Matchbook 3: -40 pips, deck 10 -> 9".</summary>
         public static string PurgePreview(RuntimeCardInstance card, int cost, int deckCount) =>
-            $"Remove {card.Data.DisplayName}: -{cost} currency, deck {deckCount} -> {deckCount - 1}";
+            $"Remove {card.Data.DisplayName}: -{cost} pips, deck {deckCount} -> {deckCount - 1}";
 
         /// <summary>The Shop's Heal button: what it does, or why it's disabled ("bought", "full HP", "need N more").</summary>
         public static string ShopHealLabel(int healAmount, bool used, bool fullHp, int currency)
@@ -268,18 +286,18 @@ namespace DeckArpg.UI
             return $"Heal {healAmount} HP ({ShopRules.HealCost})";
         }
 
-        /// <summary>The Shop's Vital Draught button: what it does, or why it's disabled ("bought", "need N more").</summary>
+        /// <summary>The Shop's Second Wind button: what it does, or why it's disabled ("bought", "need N more").</summary>
         public static string ShopDraughtLabel(bool used, int currency)
         {
-            if (used) return "Draught (bought)";
+            if (used) return "Second Wind (bought)";
             if (currency < ShopRules.VitalDraughtCost)
-                return $"Draught {ShopRules.VitalDraughtCost} (need {ShopRules.VitalDraughtCost - currency} more)";
+                return $"Second Wind {ShopRules.VitalDraughtCost} (need {ShopRules.VitalDraughtCost - currency} more)";
             return $"Max HP +{ShopRules.VitalDraughtMaxHp} ({ShopRules.VitalDraughtCost})";
         }
 
-        /// <summary>"Need 30 more currency" (empty when affordable).</summary>
+        /// <summary>"Need 30 more pips" (empty when affordable).</summary>
         public static string Shortfall(int price, int currency) =>
-            currency >= price ? "" : $"Need {price - currency} more currency";
+            currency >= price ? "" : $"Need {price - currency} more pips";
 
         /// <summary>Why a card can't be upgraded (null if it can).</summary>
         public static string UpgradeBlockedReason(RuntimeCardInstance card)
@@ -301,13 +319,13 @@ namespace DeckArpg.UI
         {
             switch (relic)
             {
-                case RelicId.ShatteredHourglass: return "Shattered Hourglass";
-                case RelicId.AshenSigil: return "Ashen Sigil";
-                case RelicId.IronWillIdol: return "Iron Will Idol";
-                case RelicId.TemperedCoil: return "Tempered Coil";
-                case RelicId.CinderLantern: return "Cinder Lantern";
-                case RelicId.GildedQuill: return "Gilded Quill";
-                case RelicId.HeartwoodSeed: return "Heartwood Seed";
+                case RelicId.ShatteredHourglass: return "Cracked Stopwatch";
+                case RelicId.AshenSigil: return "Lucky Lighter";
+                case RelicId.IronWillIdol: return "Gold Star Sticker";
+                case RelicId.TemperedCoil: return "Wind-Up Key";
+                case RelicId.CinderLantern: return "Night Light";
+                case RelicId.GildedQuill: return "Gel Pen";
+                case RelicId.HeartwoodSeed: return "Grandma's Quilt";
                 default: return relic.ToString();
             }
         }
@@ -321,9 +339,9 @@ namespace DeckArpg.UI
                 case RelicId.AshenSigil: return $"Each Sleight burn: +10% swing speed\nfor the room, heal {RelicRules.AshenSigilHealPerBurn} HP.";
                 case RelicId.IronWillIdol: return "The first Sleight after each reload\ncan't be broken by a 0.";
                 case RelicId.TemperedCoil: return "A Perfect reload restores\n1 burned card.";
-                case RelicId.CinderLantern: return "The first Overburn each room\ncosts no HP.";
+                case RelicId.CinderLantern: return "The first Overdraw each room\ncosts no HP.";
                 case RelicId.GildedQuill: return $"Drafts offer +{RelicRules.GildedQuillExtraOptions} card.\nSkipping pays +{RelicRules.GildedQuillExtraSkipBonus} more.";
-                case RelicId.HeartwoodSeed: return $"+{RelicRules.HeartwoodSeedMaxHp} max HP (and heal {RelicRules.HeartwoodSeedMaxHp}).\nOverburn costs 10% of max HP.";
+                case RelicId.HeartwoodSeed: return $"+{RelicRules.HeartwoodSeedMaxHp} max HP (and heal {RelicRules.HeartwoodSeedMaxHp}).\nOverdraw costs 10% of max HP.";
                 default: return "";
             }
         }
@@ -332,19 +350,19 @@ namespace DeckArpg.UI
         {
             switch (relic)
             {
-                case RelicId.ShatteredHourglass: return "Hourglass";
-                case RelicId.AshenSigil: return "Ashen";
-                case RelicId.IronWillIdol: return "Iron Will";
-                case RelicId.TemperedCoil: return "Coil";
-                case RelicId.CinderLantern: return "Lantern";
-                case RelicId.GildedQuill: return "Quill";
-                case RelicId.HeartwoodSeed: return "Seed";
+                case RelicId.ShatteredHourglass: return "Stopwatch";
+                case RelicId.AshenSigil: return "Lighter";
+                case RelicId.IronWillIdol: return "Gold Star";
+                case RelicId.TemperedCoil: return "Key";
+                case RelicId.CinderLantern: return "Night Light";
+                case RelicId.GildedQuill: return "Gel Pen";
+                case RelicId.HeartwoodSeed: return "Quilt";
                 default: return relic.ToString();
             }
         }
 
         /// <summary>
-        /// Relic short names in a fixed (enum) order, joined with " · ". Ashen shows its room stacks ("Ashen x2")
+        /// Relic short names in a fixed (enum) order, joined with " · ". the Lighter shows its room stacks ("Lighter x2")
         /// when above 0. "No relics" when the set is empty or null.
         /// </summary>
         public static string Relics(IEnumerable<RelicId> relics, int ashenStacks)

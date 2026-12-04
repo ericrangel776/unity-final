@@ -136,7 +136,7 @@ namespace DeckArpg.UI
             bool jammed = reload.State == ReloadState.Jammed;
             back.color = reload.IsOverburn ? OverburnBackColor : BackColor;
             // The popup already says JAMMED; the title says what the bar is doing now.
-            title.text = jammed ? "RECHARGING" : reload.IsOverburn ? "OVERBURN" : "RELOAD";
+            title.text = jammed ? "RECHARGING" : reload.IsOverburn ? "OVERDRAW" : "RELOAD";
             SetZone(good, reload.Target01, ActiveReloadRules.GoodTolerance01, jammed ? DimColor : GoodColor);
             SetZone(perfect, reload.Target01, ActiveReloadRules.PerfectTolerance01, jammed ? DimColor : PerfectColor);
 

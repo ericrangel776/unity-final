@@ -12,7 +12,7 @@ namespace DeckArpg.UI
     /// </summary>
     public sealed class TitleView : RunScreen
     {
-        public const string GameTitle = "DECK-BUILDER ARPG";
+        public const string GameTitle = "THE WORLD THAT ONCE STOOD";
 
         /// <summary>The controls table from the README, shown by the Controls button.</summary>
         public const string ControlsText =
@@ -23,7 +23,7 @@ namespace DeckArpg.UI
             "Space   Dash (i-frames)\n" +
             "Shift + 1/2/3/Q   Stock a card into the Sleight (the 3rd card fires it)\n" +
             "R, then R in the sweet spot   Reload (sweet spot = instant + speed boost)\n" +
-            "Shift + R   Overburn reload: pay HP to get burned cards back\n" +
+            "Shift + R   Overdraw reload: pay HP to get burned cards back\n" +
             "Equal cards clash: DEADLOCK! Left click or 1/2/3 once, when the ring meets the circle";
 
         private static bool shownThisSession;

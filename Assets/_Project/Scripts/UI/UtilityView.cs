@@ -132,8 +132,8 @@ namespace DeckArpg.UI
         {
             if (!HasVisit) return;
             var run = Director.Run;
-            header.text = RunUiText.MapCardName(run.CurrentRoom.Kind) + $"  ·  Quality {run.CurrentRoom.Number}";
-            status.text = $"Currency {run.Currency}  ·  HP {run.Hp}/{run.MaxHp}  ·  Deck {run.Deck.Count}";
+            header.text = RunUiText.MapCardTitle(run.CurrentRoom) + $"  ·  Quality {run.CurrentRoom.Number}";
+            status.text = $"Pips {run.Currency}  ·  HP {run.Hp}/{run.MaxHp}  ·  Deck {run.Deck.Count}";
 
             if (InCardList)
             {

@@ -69,7 +69,7 @@ namespace DeckArpg.UI
                 RunWidgets.Paint(tile, FamilyColor(card.Family));
                 tile.Badge.text = card.Number.ToString();
                 tile.BadgeLabel.text = RunUiText.NumberLabel(card);
-                tile.Title.text = RunUiText.MapCardName(card.Kind);
+                tile.Title.text = RunUiText.MapCardTitle(card);
                 tile.Body.text = RunUiText.MapCardBlurb(card);
                 tile.Footer.text = RunUiText.TierLine(card);
             }

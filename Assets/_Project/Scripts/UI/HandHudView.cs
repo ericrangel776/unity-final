@@ -129,7 +129,7 @@ namespace DeckArpg.UI
                 new Vector2(-30f, -30f), new Vector2(700f, 40f));
             UiFactory.CreateText(help, "HelpText", 20, TextAnchor.UpperRight, new Color(1f, 1f, 1f, 0.7f)).text =
                 "WASD move · Mouse aim · 1/2/3 play · Q parry (after enemy swings) · LMB poke · R reload\n" +
-                "Shift+1/2/3/Q stock a Sleight · R again = timing press · Shift+R overburn";
+                "Shift+1/2/3/Q stock a Sleight · R again = timing press · Shift+R overdraw";
         }
 
         private void Refresh()
@@ -188,8 +188,8 @@ namespace DeckArpg.UI
             if (overburnShown)
             {
                 string overburn = affordable
-                    ? $"[Shift+R] OVERBURN  -{cost} HP  (restores {cycle.BurnedCount})"
-                    : $"OVERBURN needs {cost + 1}+ HP";
+                    ? $"[Shift+R] OVERDRAW  -{cost} HP  (restores {cycle.BurnedCount})"
+                    : $"OVERDRAW needs {cost + 1}+ HP";
                 line = line.Length > 0 ? $"{line}     {overburn}" : overburn;
                 if (!cycle.CanReload) reloadText.color = affordable ? OverburnPromptColor : DisabledPromptColor;
             }
