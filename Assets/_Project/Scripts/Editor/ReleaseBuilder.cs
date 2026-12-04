@@ -14,7 +14,7 @@ namespace DeckArpg.Editor
     public static class ReleaseBuilder
     {
         public const string OutputDir = "Builds/Windows";
-        public const string ExeName = "DeckBuilderARPG.exe";
+        public const string ExeName = "TheWorldThatOnceStood.exe";
         private const string RunScene = "Assets/_Project/Scenes/M3_Run.unity";
 
         [MenuItem("DeckArpg/Build Windows")]
