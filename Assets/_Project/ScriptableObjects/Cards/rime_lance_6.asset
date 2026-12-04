@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: rime_lance_6
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: rime_lance_6
-  displayName: Rime Burst 6
+  displayName: Snow Globe 6
   isZeroBreaker: 0
   baseValue: 6
   shape: 2

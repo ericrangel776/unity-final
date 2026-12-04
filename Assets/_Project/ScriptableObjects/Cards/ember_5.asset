@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: ember_5
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: ember_5
-  displayName: Ember 5
+  displayName: Matchbook 5
   isZeroBreaker: 0
   baseValue: 5
   shape: 1
   element: 1
   isHeal: 0
   isPremium: 0
+  rarity: 0

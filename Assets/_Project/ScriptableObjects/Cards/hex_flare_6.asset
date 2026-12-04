@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: hex_flare_6
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: hex_flare_6
-  displayName: Hex Flare 6
+  displayName: Static Flare 6
   isZeroBreaker: 0
   baseValue: 6
   shape: 1

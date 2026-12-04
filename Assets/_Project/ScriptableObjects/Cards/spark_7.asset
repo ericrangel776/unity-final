@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: spark_7
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: spark_7
-  displayName: Spark 7
+  displayName: Jumper Cables 7
   isZeroBreaker: 0
   baseValue: 7
   shape: 1

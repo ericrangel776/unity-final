@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: volt_burst_4
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: volt_burst_4
-  displayName: Volt Arc 4
+  displayName: Plasma Ball 4
   isZeroBreaker: 0
   baseValue: 4
   shape: 1

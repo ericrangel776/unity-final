@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: mend_7
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: mend_7
-  displayName: Mend 7
+  displayName: First Aid Kit 7
   isZeroBreaker: 0
   baseValue: 7
   shape: 0

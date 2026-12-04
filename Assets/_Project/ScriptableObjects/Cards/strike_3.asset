@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: strike_3
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: strike_3
-  displayName: Strike 3
+  displayName: Umbrella 3
   isZeroBreaker: 0
   baseValue: 3
   shape: 0
   element: 0
   isHeal: 0
   isPremium: 0
+  rarity: 0

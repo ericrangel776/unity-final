@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: thunderhead_9
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: thunderhead_9
-  displayName: Thunderhead 9
+  displayName: Bug Zapper 9
   isZeroBreaker: 0
   baseValue: 9
   shape: 1

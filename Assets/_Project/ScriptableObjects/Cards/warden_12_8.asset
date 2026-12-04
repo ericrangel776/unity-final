@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: warden_12_8
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: warden_12_8
-  displayName: Warden 8
+  displayName: Bell 8
   isZeroBreaker: 0
   baseValue: 8
   shape: 0

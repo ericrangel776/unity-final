@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: brute_5_8
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: brute_5_8
-  displayName: Brute 8
+  displayName: Ink Blot 8
   isZeroBreaker: 0
   baseValue: 8
   shape: 0

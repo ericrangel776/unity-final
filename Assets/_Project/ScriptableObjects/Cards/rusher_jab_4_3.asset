@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: rusher_jab_4_3
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: rusher_jab_4_3
-  displayName: Jab 3
+  displayName: Smudge 3
   isZeroBreaker: 0
   baseValue: 3
   shape: 0

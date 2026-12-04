@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: hex_spark_5
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: hex_spark_5
-  displayName: Hex Spark 5
+  displayName: Static Shock 5
   isZeroBreaker: 0
   baseValue: 5
   shape: 1

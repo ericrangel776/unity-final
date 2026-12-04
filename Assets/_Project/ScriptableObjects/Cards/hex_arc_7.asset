@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: hex_arc_7
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: hex_arc_7
-  displayName: Hex Arc 7
+  displayName: Static Arc 7
   isZeroBreaker: 0
   baseValue: 7
   shape: 1

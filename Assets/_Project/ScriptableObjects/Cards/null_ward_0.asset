@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: null_ward_0
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: null_ward_0
-  displayName: Null Ward
+  displayName: Blank
   isZeroBreaker: 1
   baseValue: 1
   shape: 0

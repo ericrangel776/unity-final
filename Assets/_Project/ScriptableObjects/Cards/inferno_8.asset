@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: inferno_8
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: inferno_8
-  displayName: Inferno 8
+  displayName: Roman Candle 8
   isZeroBreaker: 0
   baseValue: 8
   shape: 1
