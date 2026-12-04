@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: ember_7
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: ember_7
-  displayName: Ember 7
+  displayName: Matchbook 7
   isZeroBreaker: 0
   baseValue: 7
   shape: 1

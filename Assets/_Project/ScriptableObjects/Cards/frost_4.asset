@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: frost_4
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: frost_4
-  displayName: Frost 4
+  displayName: Ice Pop 4
   isZeroBreaker: 0
   baseValue: 4
   shape: 2
   element: 2
   isHeal: 0
   isPremium: 0
+  rarity: 0

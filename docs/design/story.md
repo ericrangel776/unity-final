@@ -68,8 +68,9 @@ Mix freely: take A's flame, B's sleepers and C's rite language, or none of them.
 10. **Tone check:** pick three words for how a player should feel on floor 1, and one moment you want them to remember. "The game should be strange but have that sort of edge from the early 2000's yet still be fun and earnest. Should have aura, be lighthearted, and interesting at the same time"
 11. **Title:** working title for the itch.io page. "The World That Once Stood"
 
-## Naming pass (fill in Keep / New name)
-Decided in the 2026-12-03 interview. None of these are applied in code or UI yet. The rename is its own task.
+## Naming pass (applied 2026-12-03)
+Decided in the 2026-12-03 interview. **Applied** to every on-screen name on 2026-12-03 (`docs/specs/canon-rename.md`).
+The code keeps the old identifiers: see the [glossary](#glossary-code-identifier---on-screen-name) below.
 
 | Thing | Current name | Keep? | New name |
 |---|---|---|---|
@@ -91,12 +92,13 @@ Decided in the 2026-12-03 interview. None of these are applied in code or UI yet
 | Mechanics | Sleight, Deadlock, Overburn, Momentum, Card Break, Active Reload | Overburn only renamed | **Overdraw** (was Overburn). The rest stay. |
 | Card names | see `Editor/StarterContentBuilder.cs` | no | **Old-world objects**: see the mapping below. |
 
-### Card names (approved by the user, 2026-12-03)
+### Card names (approved by the user, 2026-12-03; applied)
 Old-world objects. The objects are generic (no brand names), and each one matches its shape: Strike = swung, Throw =
-thrown, Arcana = a burst or area.
+thrown, Arcana = a burst or area. The value stays in the name ("Baseball Bat 4").
 
-| Current | Shape / element | Proposed |
+| Old | Shape / element | On-screen name |
 |---|---|---|
+| Strike (starter) | Strike / Physical | Umbrella |
 | Cleave | Strike / Physical | Baseball Bat |
 | Slam | Strike / Physical | Skateboard |
 | Counter | Strike / Physical | Mousetrap |
@@ -104,7 +106,7 @@ thrown, Arcana = a burst or area.
 | Mend (heal) | Strike / Physical | First Aid Kit |
 | Null Ward (the 0) | Strike / Physical | **Blank** (the canon 0-card, the one non-object) |
 | Shard | Throw / Physical | Yo-Yo |
-| Ember | Throw / Fire | Lighter |
+| Ember | Throw / Fire | **Matchbook** (first proposed as "Lighter"; changed so it doesn't clash with the Lucky Lighter relic) |
 | Cinder Bolt | Throw / Fire | Bottle Rocket |
 | Inferno | Throw / Fire | Roman Candle |
 | Spark | Throw / Lightning | Jumper Cables |
@@ -116,6 +118,47 @@ thrown, Arcana = a burst or area.
 | Tempest | Strike / Wind | Leaf Blower |
 | Bolt (enemy only) | Throw / Fire | Hot Coal |
 | Hex Bolt / Hex Flare / Hex Spark / Hex Arc / Hex Frost (Static Arcade enemies) | mixed | Static + the object: Static Coal, Static Flare, Static Shock, Static Arc, Static Frost |
+| Jab (Rusher / Bleed deck) | Strike / Physical | Smudge |
+| Brute (Elite deck) | Strike / Physical | Ink Blot |
+| Warden (Belfry's 15-card deck) | Strike / Physical | **Gear** (4-5), **Clock Hand** (6-7), **Bell** (8-9: the heavies, since Belfry chimes before heavy attacks) |
+
+## Glossary: code identifier -> on-screen name
+The rename changed display text only. Enums, classes, card ids, `.asset` file names and GUIDs keep their old names, so
+use this table to map code to the screen. Dev-facing text (the F1 debug menu, `RunTimingLog`, GameObject names,
+Inspector tooltips, comments) may still show the old names.
+
+| Code identifier | On-screen name |
+|---|---|
+| `MapCardKind.Vanguard` / `Hexfire` | Rush Hour Platform / Static Arcade |
+| `MapCardKind.KindledGround` / `BountyWind` | Summer Rooftop / Lost & Found |
+| `MapCardKind.Shop` / `Forge` / `Rest` | VEND-O / The Copy Shop / The Laundromat |
+| `MapCardKind.EliteTrial` | Elite Trial (title: "Elite Trial: <trial>") |
+| `MapCardKind.Boss`, `BossEnemy`, `warden_*` ids | Belfry |
+| `EliteTrial.Veiled` / `Counterpuncher` / `Hexer` (`CounterpuncherTrial`) | Face Down / Blank Hand / House Edge |
+| `EnemyVariant.Brute` / `Caster` / `Rusher` | Blot / Ghosting / Bleed (Misprints) |
+| `RelicId.ShatteredHourglass` / `AshenSigil` / `IronWillIdol` | Cracked Stopwatch / Lucky Lighter / Gold Star Sticker |
+| `RelicId.TemperedCoil` / `CinderLantern` / `GildedQuill` / `HeartwoodSeed` | Wind-Up Key / Night Light / Gel Pen / Grandma's Quilt |
+| `OverburnRules`, `ActiveReload.IsOverburn` / `BeginOverburn` | Overdraw |
+| `RunState.Currency` / `AddCurrency`, `RelicRules.FallbackCurrency`, `*CurrencyPercent` | Pips |
+| `ShopRules.VitalDraught*`, `Shop.TryBuyDraught`, `ShopDraughtLabel` | Second Wind |
+| `DeckArpg.*` namespaces, `companyName` | (not shown; the product name and exe are "The World That Once Stood" / `TheWorldThatOnceStood.exe`) |
+
+Card ids (the `.asset` file names) map to display names like this:
+
+| Id prefix | On-screen name | Id prefix | On-screen name |
+|---|---|---|---|
+| `strike_*` | Umbrella | `cleave_*` | Baseball Bat |
+| `ember_*` | Matchbook | `spark_*` | Jumper Cables |
+| `frost_*` | Ice Pop | `volt_burst_4` | Plasma Ball |
+| `mend_*` | First Aid Kit | `gust_*` | Box Fan |
+| `parry_0` | Trash Can Lid | `cinder_nova_6` | Bottle Rocket |
+| `null_ward_0` | Blank | `rime_lance_6` | Snow Globe |
+| `dummy_slam_*` | Skateboard | `thunderhead_9` | Bug Zapper |
+| `enemy_counter_0` | Mousetrap | `inferno_8` | Roman Candle |
+| `caster_bolt_*` | Hot Coal | `tempest_8` | Leaf Blower |
+| `caster_shard_*` | Yo-Yo | `hex_bolt_3` / `hex_flare_6` | Static Coal / Static Flare |
+| `rusher_jab_*` | Smudge | `hex_spark_5` / `hex_arc_7` / `hex_frost_4` | Static Shock / Static Arc / Static Frost |
+| `brute_*` | Ink Blot | `warden_*` | Gear (4-5) / Clock Hand (6-7) / Bell (8-9) |
 
 ## Canon (recorded from the user, 2026-12-03)
 

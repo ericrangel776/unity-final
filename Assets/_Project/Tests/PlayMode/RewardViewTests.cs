@@ -49,7 +49,7 @@ namespace DeckArpg.Tests.PlayMode
             ClearPlainFight();
             Assert.IsTrue(reward.IsOpen);
             Assert.AreEqual(RewardView.Phase.Draft, reward.CurrentPhase);
-            StringAssert.Contains($"+{director.CurrentReward.Currency} currency", reward.HeaderText);
+            StringAssert.Contains($"+{director.CurrentReward.Currency} pips", reward.HeaderText);
             Assert.AreEqual(director.CurrentReward.Options.Count, reward.VisibleCount);
             Assert.AreEqual(director.CurrentReward.Options[0].DisplayName, reward.Tile(0).Title.text);
             Assert.IsTrue(reward.CanContinue);

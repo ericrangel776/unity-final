@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: parry_0
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: parry_0
-  displayName: Parry
+  displayName: Trash Can Lid
   isZeroBreaker: 1
   baseValue: 1
   shape: 0
   element: 0
   isHeal: 0
   isPremium: 0
+  rarity: 0

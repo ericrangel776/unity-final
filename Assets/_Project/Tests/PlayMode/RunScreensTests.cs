@@ -131,7 +131,7 @@ namespace DeckArpg.Tests.PlayMode
             yield return FreezeAndRedraw();
             Assert.IsTrue(strip.IsVisible);
             Assert.AreEqual("Room 1/6", strip.RoomText);
-            Assert.AreEqual($"Currency {director.Run.Currency}", strip.CurrencyText);
+            Assert.AreEqual($"Pips {director.Run.Currency}", strip.CurrencyText);
             Assert.AreEqual("Momentum ○○○", strip.MomentumText);
             Assert.AreEqual("No relics", strip.RelicsText);
         }
@@ -143,10 +143,28 @@ namespace DeckArpg.Tests.PlayMode
             director.Run.Momentum.AddStack();
             director.Run.AddRelic(RelicId.CinderLantern);
             yield return FreezeAndRedraw();
-            Assert.AreEqual($"Currency {director.Run.Currency}", strip.CurrencyText);
+            Assert.AreEqual($"Pips {director.Run.Currency}", strip.CurrencyText);
             StringAssert.Contains("25", strip.CurrencyText);
             Assert.AreEqual("Momentum ●○○", strip.MomentumText);
-            Assert.AreEqual("Lantern", strip.RelicsText);
+            Assert.AreEqual("Night Light", strip.RelicsText);
+        }
+
+        [UnityTest]
+        public IEnumerator Strip_ShrinksTheRelicRow_SoAllSevenFitOnOneLine()
+        {
+            foreach (RelicId relic in Enum.GetValues(typeof(RelicId))) director.Run.AddRelic(relic);
+            yield return FreezeAndRedraw();
+            StringAssert.Contains("Quilt", strip.RelicsText);
+            Assert.LessOrEqual(strip.RelicsOverflow, 0f, $"\"{strip.RelicsText}\" runs past its cell");
+            Assert.GreaterOrEqual(strip.RelicsFontSize, RunHudStripView.MinRelicsFontSize);
+        }
+
+        [UnityTest]
+        public IEnumerator Strip_KeepsTheFullFontSize_ForAShortRelicRow()
+        {
+            director.Run.AddRelic(RelicId.CinderLantern);
+            yield return FreezeAndRedraw();
+            Assert.AreEqual(RunHudStripView.FieldFontSize, strip.RelicsFontSize);
         }
 
         [UnityTest]

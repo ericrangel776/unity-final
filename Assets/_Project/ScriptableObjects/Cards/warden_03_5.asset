@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: warden_03_5
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: warden_03_5
-  displayName: Warden 5
+  displayName: Gear 5
   isZeroBreaker: 0
   baseValue: 5
   shape: 0

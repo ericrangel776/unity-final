@@ -18,7 +18,7 @@ namespace DeckArpg.UI
         private ForgeVisit Forge => Director != null ? Director.CurrentForge : null;
         protected override bool HasVisit => Forge != null;
         protected override int TileCount => 2;
-        protected override string RoomNoun => "the Forge";
+        protected override string RoomNoun => "the Copy Shop";
         protected override bool Used => Forge.UpgradedCard != null || Forge.PremiumCard != null;
         protected override string TopHint => "1: upgrade   ·   2: make Premium   ·   Enter: leave";
 
@@ -27,7 +27,7 @@ namespace DeckArpg.UI
             get
             {
                 var forge = Forge;
-                if (forge.IsDone) return "Forge spent. Leave when ready.";
+                if (forge.IsDone) return "Copy Shop spent. Leave when ready.";
                 if (!ForgeRules.GrantsBoth(forge.Quality))
                     return $"Choose one: upgrade a card (+{forge.UpgradeAmount}) or make one Premium";
                 if (forge.CanStillUpgrade && forge.CanStillMakePremium)
@@ -79,7 +79,7 @@ namespace DeckArpg.UI
             if (!HasVisit || InCardList || index < 0 || index >= Tiles.Length) return;
             if (!Tiles[index].Interactable)
             {
-                SetMessage(Forge.IsDone ? "The forge is spent" : "That option isn't available", warning: true);
+                SetMessage(Forge.IsDone ? "The Copy Shop is spent" : "That option isn't available", warning: true);
                 Refresh();
                 return;
             }

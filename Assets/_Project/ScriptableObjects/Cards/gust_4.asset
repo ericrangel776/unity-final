@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: gust_4
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: gust_4
-  displayName: Gust 4
+  displayName: Box Fan 4
   isZeroBreaker: 0
   baseValue: 4
   shape: 0

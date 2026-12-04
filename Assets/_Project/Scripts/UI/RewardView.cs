@@ -88,7 +88,7 @@ namespace DeckArpg.UI
         {
             var reward = Reward;
             if (reward == null) return;
-            header.text = $"Room cleared  ·  +{reward.Currency} currency";
+            header.text = $"Room cleared  ·  +{reward.Currency} pips";
 
             var phase = CurrentPhase;
             switch (phase)
@@ -110,7 +110,7 @@ namespace DeckArpg.UI
 
         private static string DraftLine(CombatReward reward, Phase phase)
         {
-            string relicNote = reward.RelicFallbackPaid ? $"All relics owned: +{RelicRules.FallbackCurrency} currency  ·  " : "";
+            string relicNote = reward.RelicFallbackPaid ? $"All relics owned: +{RelicRules.FallbackCurrency} pips  ·  " : "";
             if (reward.Options.Count == 0) return relicNote + "No cards to draft";
             if (phase == Phase.Done) return relicNote + (reward.PicksMade > 0 ? "Card added to your deck" : "Draft skipped");
             int left = reward.PicksAllowed - reward.PicksMade;

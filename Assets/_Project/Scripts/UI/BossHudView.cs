@@ -15,7 +15,7 @@ namespace DeckArpg.UI
     public sealed class BossHudView : MonoBehaviour
     {
         public const int SortingOrder = 2;
-        public const string BossName = "THE WARDEN";
+        public const string BossName = "BELFRY";
         private const float Width = 760f;
         private const int PipCount = RunContent.BossDeckSize;
 

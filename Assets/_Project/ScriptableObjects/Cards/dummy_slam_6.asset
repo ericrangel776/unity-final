@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: dummy_slam_6
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: dummy_slam_6
-  displayName: Slam 6
+  displayName: Skateboard 6
   isZeroBreaker: 0
   baseValue: 6
   shape: 0
   element: 0
   isHeal: 0
   isPremium: 0
+  rarity: 0

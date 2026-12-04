@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: hex_bolt_3
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: hex_bolt_3
-  displayName: Hex Bolt 3
+  displayName: Static Coal 3
   isZeroBreaker: 0
   baseValue: 3
   shape: 1

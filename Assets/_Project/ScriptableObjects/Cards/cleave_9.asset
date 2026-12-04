@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: cleave_9
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: cleave_9
-  displayName: Cleave 9
+  displayName: Baseball Bat 9
   isZeroBreaker: 0
   baseValue: 9
   shape: 0

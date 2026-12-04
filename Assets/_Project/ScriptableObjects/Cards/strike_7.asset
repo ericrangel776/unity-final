@@ -13,10 +13,11 @@ MonoBehaviour:
   m_Name: strike_7
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: strike_7
-  displayName: Strike 7
+  displayName: Umbrella 7
   isZeroBreaker: 0
   baseValue: 7
   shape: 0
   element: 0
   isHeal: 0
   isPremium: 0
+  rarity: 0

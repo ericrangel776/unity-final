@@ -32,12 +32,12 @@ namespace DeckArpg.UI
         private ShopVisit Shop => Director != null ? Director.CurrentShop : null;
         protected override bool HasVisit => Shop != null;
         protected override int TileCount => MaxStock;
-        protected override string RoomNoun => "the Shop";
+        protected override string RoomNoun => "VEND-O";
         protected override bool Used => usedThisVisit;
         protected override string TopPrompt => "Buy a card, remove one, or buy healing";
         protected override string TopHint =>
-            "1-5 or click: buy   ·   Purge: remove a card   ·   Heal / Draught: click   ·   Enter: leave";
-        protected override string CardPrompt => $"Choose a card to remove ({Shop.PurgeCost(Director.Run)} currency)";
+            "1-5 or click: buy   ·   Purge: remove a card   ·   Heal / Second Wind: click   ·   Enter: leave";
+        protected override string CardPrompt => $"Choose a card to remove ({Shop.PurgeCost(Director.Run)} pips)";
 
         protected override void BuildExtras(RectTransform root)
         {
@@ -46,7 +46,7 @@ namespace DeckArpg.UI
             healButton = RunWidgets.TextButton(root, "Heal", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
                 new Vector2(-SlotX, RunWidgets.ButtonY), ButtonSize, "Heal", BuyHeal, out healLabel);
             draughtButton = RunWidgets.TextButton(root, "VitalDraught", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-                new Vector2(-SlotX, RunWidgets.ButtonY), ButtonSize, "Vital Draught", BuyDraught, out draughtLabel);
+                new Vector2(-SlotX, RunWidgets.ButtonY), ButtonSize, "Second Wind", BuyDraught, out draughtLabel);
             extras = new[] { purgeButton, healButton, draughtButton };
         }
 
@@ -89,7 +89,7 @@ namespace DeckArpg.UI
                 RunWidgets.Paint(tile, sold || affordable ? color : Color.Lerp(color, new Color(0.1f, 0.1f, 0.12f), 0.6f));
                 tile.Button.interactable = !sold;
                 RunWidgets.ShowCard(tile, card);
-                tile.Footer.text = sold ? "SOLD" : affordable ? $"{price} currency" : $"{price}  ·  need {price - run.Currency} more";
+                tile.Footer.text = sold ? "SOLD" : affordable ? $"{price} pips" : $"{price}  ·  need {price - run.Currency} more";
                 tile.Footer.color = sold || affordable ? RunWidgets.Gold : RunWidgets.Warning;
             }
         }

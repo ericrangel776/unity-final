@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: caster_shard_4
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: caster_shard_4
-  displayName: Shard 4
+  displayName: Yo-Yo 4
   isZeroBreaker: 0
   baseValue: 4
   shape: 1

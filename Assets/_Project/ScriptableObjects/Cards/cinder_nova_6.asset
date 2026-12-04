@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: cinder_nova_6
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: cinder_nova_6
-  displayName: Cinder Bolt 6
+  displayName: Bottle Rocket 6
   isZeroBreaker: 0
   baseValue: 6
   shape: 1

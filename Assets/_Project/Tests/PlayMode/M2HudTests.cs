@@ -296,7 +296,7 @@ namespace DeckArpg.Tests.PlayMode
             yield return null;
 
             Assert.IsTrue(barView.IsOverburnTint);
-            Assert.AreEqual("OVERBURN", barView.TitleText);
+            Assert.AreEqual("OVERDRAW", barView.TitleText);
         }
 
         // ---- prompt ----
@@ -314,7 +314,7 @@ namespace DeckArpg.Tests.PlayMode
             yield return null;
 
             StringAssert.Contains("[R] RELOAD", handView.PromptText);
-            StringAssert.Contains($"OVERBURN  -{OverburnRules.Cost(status.MaxHp, 0)} HP  (restores 1)", handView.PromptText);
+            StringAssert.Contains($"OVERDRAW  -{OverburnRules.Cost(status.MaxHp, 0)} HP  (restores 1)", handView.PromptText);
         }
 
         [UnityTest]
@@ -327,7 +327,7 @@ namespace DeckArpg.Tests.PlayMode
             status.SpendHp(status.MaxHp - 5); // 5 HP left; costs 10
             yield return null;
 
-            StringAssert.Contains("OVERBURN needs 11+ HP", handView.PromptText);
+            StringAssert.Contains("OVERDRAW needs 11+ HP", handView.PromptText);
         }
 
         [UnityTest]

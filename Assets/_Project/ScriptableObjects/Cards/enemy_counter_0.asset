@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: enemy_counter_0
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: enemy_counter_0
-  displayName: Counter
+  displayName: Mousetrap
   isZeroBreaker: 1
   baseValue: 1
   shape: 0

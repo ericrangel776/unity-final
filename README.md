@@ -1,4 +1,4 @@
-# Deck-Builder ARPG (vertical slice)
+# The World That Once Stood (vertical slice)
 
 A real-time action RPG where every attack is a card. You fight with a 3-card hand. Cards clash with enemy cards
 mid-air, and the higher value breaks the lower one. You stock three cards into a *Sleight* combo, and reload under
@@ -41,7 +41,7 @@ non-zero if the build fails. The build opens on a title screen; it is skipped in
 | Space | Dash (i-frames) |
 | Shift + 1/2/3/Q | Stock a card into the Sleight (the 3rd card fires it) |
 | R, then R again | Reload. Press again in the sweet spot for an instant reload and a speed boost |
-| Shift + R | Overburn reload: pay HP to get burned cards back |
+| Shift + R | Overdraw reload: pay HP to get burned cards back |
 | F1 or ` | Debug menu (Editor and Development builds) |
 
 ## Project layout
@@ -135,7 +135,7 @@ value and leave the game frozen. Hit-stop waits use `WaitForSecondsRealtime`, an
 unscaled time, so a press during a freeze isn't lost.
 
 **Safeguards against unwinnable states.** The *Floor of 3* stops Sleights from burning cards when the deck is down to
-3. A value-1 poke and an i-frame dash are always available. Overburn trades HP for burned cards. Milling the boss's
+3. A value-1 poke and an i-frame dash are always available. Overdraw trades HP for burned cards. Milling the boss's
 visible deck to 0 staggers it for 4 s. *Why:* deck-builders can soft-lock a player who built badly. Each rule closes
 one of those holes.
 

@@ -11,7 +11,7 @@ namespace DeckArpg.UI
         private RestVisit Rest => Director != null ? Director.CurrentRest : null;
         protected override bool HasVisit => Rest != null;
         protected override int TileCount => 3;
-        protected override string RoomNoun => "the rest";
+        protected override string RoomNoun => "the Laundromat";
         protected override bool Used => Rest.IsDone;
         protected override string TopPrompt => Rest.IsDone ? "Rested. Leave when ready." : "Choose one: rest, fortify or meditate";
         protected override string TopHint => "1: rest   ·   2: fortify   ·   3: meditate   ·   Enter: leave";
@@ -57,7 +57,7 @@ namespace DeckArpg.UI
             meditate.Badge.text = "+1";
             meditate.BadgeLabel.text = "MOMENTUM";
             meditate.Title.text = "Meditate";
-            meditate.Body.text = $"+1 Momentum: more currency,\nbetter Blue rooms.\n{RunUiText.Momentum(stacks)}" +
+            meditate.Body.text = $"+1 Momentum: more pips,\nbetter Blue rooms.\n{RunUiText.Momentum(stacks)}" +
                                  (stacks >= Momentum.MaxStacks && !rest.IsDone ? "\n(already at max)" : "");
             meditate.Footer.text = Chosen == 2 ? "CHOSEN" : "";
         }

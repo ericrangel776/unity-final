@@ -62,15 +62,15 @@ namespace DeckArpg.Tests.EditMode
         public void Relics_AreListedInEnumOrder_RegardlessOfInput()
         {
             var relics = new[] { RelicId.GildedQuill, RelicId.ShatteredHourglass, RelicId.TemperedCoil };
-            Assert.AreEqual("Hourglass · Coil · Quill", RunUiText.Relics(relics, 0));
+            Assert.AreEqual("Stopwatch · Key · Gel Pen", RunUiText.Relics(relics, 0));
         }
 
         [Test]
         public void Relics_AshenShowsRoomStacks_OnlyAboveZero()
         {
             var relics = new[] { RelicId.AshenSigil };
-            Assert.AreEqual("Ashen", RunUiText.Relics(relics, 0));
-            Assert.AreEqual("Ashen x2", RunUiText.Relics(relics, 2));
+            Assert.AreEqual("Lighter", RunUiText.Relics(relics, 0));
+            Assert.AreEqual("Lighter x2", RunUiText.Relics(relics, 2));
         }
 
         // ---- Map Cards ----
@@ -124,8 +124,17 @@ namespace DeckArpg.Tests.EditMode
         [Test]
         public void Blurb_Elite_NamesTheTrial()
         {
-            StringAssert.Contains("Counterpuncher",
+            StringAssert.Contains("Blank Hand",
                 RunUiText.MapCardBlurb(new MapCard(MapCardKind.EliteTrial, 5, EliteTrial.Counterpuncher)));
+        }
+
+        [Test]
+        public void MapCardTitle_AddsTheTrial_OnlyForElites()
+        {
+            Assert.AreEqual("Elite Trial: Face Down",
+                RunUiText.MapCardTitle(new MapCard(MapCardKind.EliteTrial, 5, EliteTrial.Veiled)));
+            Assert.AreEqual("Rush Hour Platform", RunUiText.MapCardTitle(new MapCard(MapCardKind.Vanguard, 5)));
+            Assert.AreEqual("Belfry", RunUiText.MapCardTitle(new MapCard(MapCardKind.Boss, 9)));
         }
 
         [Test]
@@ -137,12 +146,12 @@ namespace DeckArpg.Tests.EditMode
 
         [Test]
         public void Blurb_Vanguard_MentionsRushers() =>
-            StringAssert.Contains("3 enemies, Rushers among them.",
+            StringAssert.Contains("3 enemies, Bleeds among them.",
                 RunUiText.MapCardBlurb(new MapCard(MapCardKind.Vanguard, 2)));
 
         [Test]
         public void Blurb_Hexfire_MentionsCasters() =>
-            StringAssert.Contains("2 enemies, Casters among them, stronger elemental cards.",
+            StringAssert.Contains("2 enemies, Ghostings among them, stronger elemental cards.",
                 RunUiText.MapCardBlurb(new MapCard(MapCardKind.Hexfire, 2)));
 
         [TestCase(MapCardKind.Vanguard, 3)]
@@ -156,7 +165,7 @@ namespace DeckArpg.Tests.EditMode
         [TestCase(MapCardKind.KindledGround, 7, 2)]
         [TestCase(MapCardKind.BountyWind, 9, 2)]
         public void Blurb_WaveRoom_AddsTheWaveLine(MapCardKind kind, int n, int k) =>
-            StringAssert.EndsWith($"\n+{k} wave 2, currency +25%.", RunUiText.MapCardBlurb(new MapCard(kind, n)));
+            StringAssert.EndsWith($"\n+{k} wave 2, pips +25%.", RunUiText.MapCardBlurb(new MapCard(kind, n)));
 
         [Test]
         public void Blurb_IsAtMostThreeLines()
@@ -215,7 +224,7 @@ namespace DeckArpg.Tests.EditMode
             Assert.AreEqual(1, RunUiText.RoomsCleared(run));
             Assert.AreEqual(room.Number.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture),
                 RunUiText.AverageIntensity(run));
-            Assert.AreEqual($"{RunUiText.MapCardName(room.Kind)} {room.Number}", RunUiText.Path(run));
+            Assert.AreEqual($"{RunUiText.MapCardTitle(room)} {room.Number}", RunUiText.Path(run));
             cards.DestroyAll();
         }
 
@@ -286,17 +295,17 @@ namespace DeckArpg.Tests.EditMode
         public void ShopDraughtLabel_StatesCostOrWhyDisabled()
         {
             Assert.AreEqual("Max HP +10 (10)", RunUiText.ShopDraughtLabel(false, 10));
-            Assert.AreEqual("Draught (bought)", RunUiText.ShopDraughtLabel(true, 100));
-            Assert.AreEqual("Draught 10 (need 9 more)", RunUiText.ShopDraughtLabel(false, 1));
+            Assert.AreEqual("Second Wind (bought)", RunUiText.ShopDraughtLabel(true, 100));
+            Assert.AreEqual("Second Wind 10 (need 9 more)", RunUiText.ShopDraughtLabel(false, 1));
         }
 
         [Test]
         public void HeartwoodSeed_Text()
         {
-            Assert.AreEqual("Heartwood Seed", RunUiText.RelicName(RelicId.HeartwoodSeed));
-            Assert.AreEqual("Seed", RunUiText.RelicShortName(RelicId.HeartwoodSeed));
+            Assert.AreEqual("Grandma's Quilt", RunUiText.RelicName(RelicId.HeartwoodSeed));
+            Assert.AreEqual("Quilt", RunUiText.RelicShortName(RelicId.HeartwoodSeed));
             StringAssert.StartsWith("+15 max HP", RunUiText.RelicDescription(RelicId.HeartwoodSeed));
-            StringAssert.Contains("Overburn", RunUiText.RelicDescription(RelicId.HeartwoodSeed));
+            StringAssert.Contains("Overdraw", RunUiText.RelicDescription(RelicId.HeartwoodSeed));
         }
 
         [Test]
@@ -388,11 +397,11 @@ namespace DeckArpg.Tests.EditMode
             var card = new RuntimeCardInstance(data);
             Assert.AreEqual("Strike 4: 4 -> 6", RunUiText.UpgradePreview(card, 2));
             Assert.AreEqual("Strike 4: 4 -> 6, burns when played", RunUiText.PremiumPreview(card));
-            Assert.AreEqual("Remove Strike 4: -40 currency, deck 10 -> 9", RunUiText.PurgePreview(card, 40, 10));
+            Assert.AreEqual("Remove Strike 4: -40 pips, deck 10 -> 9", RunUiText.PurgePreview(card, 40, 10));
             UnityEngine.Object.DestroyImmediate(data);
         }
 
-        [TestCase(80, 50, "Need 30 more currency")]
+        [TestCase(80, 50, "Need 30 more pips")]
         [TestCase(50, 50, "")]
         [TestCase(30, 50, "")]
         public void Shortfall_SaysHowMuchIsMissing(int price, int currency, string expected)

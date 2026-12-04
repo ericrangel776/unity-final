@@ -13,7 +13,7 @@ MonoBehaviour:
   m_Name: warden_09_7
   m_EditorClassIdentifier: DeckArpg.Core::DeckArpg.Core.CardData
   cardId: warden_09_7
-  displayName: Warden 7
+  displayName: Clock Hand 7
   isZeroBreaker: 0
   baseValue: 7
   shape: 0
