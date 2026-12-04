@@ -45,8 +45,8 @@ namespace DeckArpg.Gameplay
             return go;
         }
 
-        /// <summary>URP Lit: always in builds, because the scene's own materials use it.</summary>
-        public const string SolidShaderName = "Universal Render Pipeline/Lit";
+        /// <summary>DS Lit: always in builds, because the scene's own materials use it.</summary>
+        public const string SolidShaderName = DsShaders.LitName;
 
         private static Material SolidMaterial(Material template, Color color)
         {
@@ -57,6 +57,7 @@ namespace DeckArpg.Gameplay
             m = lit != null ? new Material(lit) : new Material(template);
             m.name = "FxSolid";
             m.color = color;
+            if (lit != null) DsShaders.ConfigureOutline(m, 0f, Color.black); // FX shapes are not characters
             solidMaterials[color] = m;
             return m;
         }

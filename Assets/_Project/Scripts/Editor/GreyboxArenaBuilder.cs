@@ -35,6 +35,10 @@ namespace DeckArpg.Editor
 
         private static readonly Color FloorColor = new Color(0.32f, 0.34f, 0.38f);
         private static readonly Color WallColor = new Color(0.2f, 0.21f, 0.25f);
+        /// <summary>Character outline: the Misprints' ink (docs/design/art-direction.md), 1 DS pixel wide.</summary>
+        public static readonly Color OutlineColor = RoomPalette.Hex(0x2A2238);
+        public const float OutlinePixels = 1f;
+        public const string BlobMaterialName = "BlobShadow";
 
         [MenuItem("DeckArpg/Build M1 Arena")]
         public static void Build()
@@ -49,9 +53,9 @@ namespace DeckArpg.Editor
 
             var floorMat = GetOrCreateMaterial("Floor", FloorColor);
             var wallMat = GetOrCreateMaterial("Wall", WallColor);
-            var playerMat = GetOrCreateMaterial("Player", new Color(0.25f, 0.55f, 0.95f));
-            var enemyMat = GetOrCreateMaterial("Enemy", new Color(0.85f, 0.3f, 0.25f));
-            var accentMat = GetOrCreateMaterial("Accent", new Color(0.95f, 0.95f, 0.95f));
+            var playerMat = GetOrCreateMaterial("Player", new Color(0.25f, 0.55f, 0.95f), OutlinePixels);
+            var enemyMat = GetOrCreateMaterial("Enemy", new Color(0.85f, 0.3f, 0.25f), OutlinePixels);
+            var accentMat = GetOrCreateMaterial("Accent", new Color(0.95f, 0.95f, 0.95f), OutlinePixels);
 
             var playerPrefab = BuildPlayerPrefab(playerDeck, playerMat, accentMat);
             var dummyPrefab = BuildDummyPrefab(dummyDeck, enemyMat, accentMat);
@@ -107,6 +111,7 @@ namespace DeckArpg.Editor
             // Load after NewScene: switching scenes unloads assets loaded earlier, leaving a dead reference.
             var content = AssetDatabase.LoadAssetAtPath<RunContent>(StarterContentBuilder.RunContentPath);
             var director = new GameObject("RunDirector").AddComponent<RunDirector>();
+            director.gameObject.AddComponent<RoomAtmosphere>(); // per-room fog (docs/specs/m5.2-ds-lookdev.md)
             var so = new SerializedObject(director);
             so.FindProperty("content").objectReferenceValue = content;
             so.FindProperty("enemyPrefab").objectReferenceValue = dummyPrefab.GetComponent<TrainingDummyEnemy>();
@@ -163,12 +168,14 @@ namespace DeckArpg.Editor
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Directional;
             light.intensity = 1.2f;
-            light.shadows = LightShadows.Soft;
+            light.shadows = LightShadows.None; // DS look: blob shadows instead (docs/specs/m5.2-ds-lookdev.md)
             lightGo.transform.rotation = Quaternion.Euler(55f, -30f, 0f);
             RenderSettings.ambientMode = AmbientMode.Trilight;
             RenderSettings.ambientSkyColor = new Color(0.55f, 0.6f, 0.7f);
             RenderSettings.ambientEquatorColor = new Color(0.35f, 0.37f, 0.42f);
             RenderSettings.ambientGroundColor = new Color(0.2f, 0.2f, 0.22f);
+            // Saved with linear fog on: the scene shows it before a room sets its own, and builds keep the variants.
+            RoomAtmosphere.ApplyToScene(RoomPalette.Default, null);
 
             var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
             floor.name = "Floor";
@@ -200,8 +207,9 @@ namespace DeckArpg.Editor
             var camGo = new GameObject("Main Camera") { tag = "MainCamera" };
             var cam = camGo.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.08f, 0.08f, 0.1f);
+            cam.backgroundColor = RoomPalette.Default.Fog;
             cam.fieldOfView = 30f;
+            camGo.AddComponent<RetroLook>(); // low-res render, snap and 6-bit colour (docs/specs/m5.2-ds-lookdev.md)
             camGo.AddComponent<AudioListener>();
             camGo.AddComponent<CinemachineBrain>();
             var offset = IsoRotation * (Vector3.back * CameraDistance);
@@ -291,6 +299,9 @@ namespace DeckArpg.Editor
             nose.transform.localPosition = new Vector3(0f, 1.4f, 0.45f);
             nose.transform.localScale = new Vector3(0.3f, 0.2f, 0.3f);
             nose.GetComponent<Renderer>().sharedMaterial = accentMat;
+
+            // Last child: tests and lookups that read the first renderer still find the body.
+            BlobShadow.Create(root.transform, GetOrCreateBlobMaterial());
             return root;
         }
 
@@ -317,16 +328,52 @@ namespace DeckArpg.Editor
             return prefab;
         }
 
-        private static Material GetOrCreateMaterial(string name, Color color)
+        /// <summary>
+        /// A DS Lit material (docs/specs/m5.2-ds-lookdev.md). An existing .mat on another shader is switched in place, so
+        /// its GUID and every reference to it survive; its old keywords are cleared.
+        /// </summary>
+        private static Material GetOrCreateMaterial(string name, Color color, float outlinePixels = 0f)
         {
             string path = $"{MaterialFolder}/{name}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (mat == null)
             {
-                mat = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+                mat = new Material(DsShaders.Lit);
                 AssetDatabase.CreateAsset(mat, path);
             }
-            mat.SetColor("_BaseColor", color);
+            else if (mat.shader.name != DsShaders.LitName)
+            {
+                mat.shader = DsShaders.Lit;
+                mat.shaderKeywords = new string[0];
+            }
+            mat.SetColor(DsShaders.BaseColorId, color);
+            mat.SetFloat(DsShaders.VertexColorWeightId, 0f); // primitives carry no vertex colours
+            DsShaders.ConfigureOutline(mat, outlinePixels, OutlineColor);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        /// <summary>The blob shadow's disc texture and DS Unlit material, saved as assets so builds keep them.</summary>
+        private static Material GetOrCreateBlobMaterial()
+        {
+            string texPath = $"{MaterialFolder}/BlobShadowDisc.asset";
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(texPath);
+            if (tex == null)
+            {
+                tex = BlobShadow.CreateTexture();
+                AssetDatabase.CreateAsset(tex, texPath);
+            }
+
+            string path = $"{MaterialFolder}/{BlobMaterialName}.mat";
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (mat == null)
+            {
+                mat = BlobShadow.CreateMaterial(tex);
+                AssetDatabase.CreateAsset(mat, path);
+            }
+            mat.mainTexture = tex;
+            mat.color = BlobShadow.ShadowColor;
+            DsShaders.ConfigureTransparent(mat);
             EditorUtility.SetDirty(mat);
             return mat;
         }
