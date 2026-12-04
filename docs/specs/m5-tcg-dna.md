@@ -68,8 +68,8 @@ guards that the numbers are unique and stable.
 
 **Card art pipeline:**
 - 33 icons at about 48x48 px.
-- Proposed method: model each object low-poly in Blender through the MCP, render it orthographically with flat
-  palette colours, and quantise the result. The look then matches the 3D art, and the icons can be re-rendered.
+- Default method (approved): model each object low-poly in Blender through the MCP, render it orthographically with
+  flat palette colours, and quantise the result. The look then matches the 3D art, and the icons can be re-rendered.
 - Hand pixel art by the user can replace any icon.
 - Icons go in `Art/Textures/Cards/`, which falls under the existing point-sampled import rules.
 
@@ -121,6 +121,8 @@ guards that the numbers are unique and stable.
 
 **The binder screen:**
 - Pages of 3x3 card slots in collector-number order.
+- A **never-seen** card shows as an empty slot with its collector number, so the set size teases what's still out
+  there.
 - A card you've **seen but never drafted** shows as a dim silhouette. A **drafted** card shows its full face. A
   **Premium-owned** card shows the foil.
 - It's reachable from the title screen and the run-end screen for now. It moves to the Lobby when the Lobby exists
@@ -142,14 +144,13 @@ guards that the numbers are unique and stable.
 - **Once per room, before your first play**, return the 3 hand cards to the draw queue, shuffle, and redraw 3.
 - The Parry 0-slot is untouched. Nothing burns, so the Floor of 3 holds.
 - A HUD hint shows while it's available.
-- It needs a free key (open question). The pacing bot never uses it, so `RunTimingMeasurement` is unaffected. It only
+- Key: **T** (unbound today). The pacing bot never uses it, so `RunTimingMeasurement` is unaffected. It only
   raises the skill ceiling.
 
 **Trade-ins at VEND-O:**
-- **1-for-1:** swap a deck card for a random draft-pool card of the **same rarity**, for a small Pips fee (start at
-  3).
+- **1-for-1:** swap a deck card for a random draft-pool card of the **same rarity**, for **3 Pips**.
 - **2-for-1:** two cards of one rarity become one random card of the **next rarity** (a Rare pair gives a random
-  Rare).
+  Rare). It's **free**: giving up two cards is the cost.
 - Respects the existing deck minimum of 6 (the purge rule). The Parry 0 can't be traded.
 - A traded card loses its run upgrades and Premium.
 - Each visit has one trade-in of each kind (the same as the other shop actions).
@@ -170,8 +171,8 @@ Phases 1, 2, 3, 4. If time runs short, cut in this order:
 3. The card illustrations (faces fall back to shape glyphs)
 4. The booster tear animation (keep the rarity-ordered flip)
 
-## Open questions for the user
-1. Mulligan key: which one is free and feels right?
-2. Should the binder show **never-seen** cards as empty slots (the set size teases what's out there), or hide them?
-3. Card art: are Blender-rendered icons OK as the default, with your pixel art replacing any of them?
-4. Trade-in fees: is 3 Pips for a 1-for-1 a good starting point, and should a 2-for-1 be free?
+## Decisions (2026-12-04)
+1. Mulligan key: **T** for now (no existing binding).
+2. The binder shows **never-seen** cards as empty slots.
+3. Card art: Blender-rendered icons are the default; the user's pixel art can replace any of them.
+4. Trade-in fees: 1-for-1 costs 3 Pips; 2-for-1 is free.

@@ -54,3 +54,7 @@ crashlytics-build.properties
 # --- Blender ---
 # Backup copies Blender writes next to each .blend on save
 *.blend1
+
+# --- Local notes ---
+# Archived /handoff notes stay on disk but out of git
+/docs/notes/archive/
