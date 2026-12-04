@@ -24,11 +24,23 @@ namespace DeckArpg.Tests.PlayMode
         private const string RunSceneName = "M3_Run";
         private RenderTexture rt;
         private Camera cam;
+        private ISettingsStore savedStore;
+
+        // The HUD is moved into the camera here, so the retro look would pixelate and dither it too. The HUD stays native
+        // in the game; LookDevCapture covers the world in retro.
+        [SetUp]
+        public void RetroOff()
+        {
+            savedStore = RetroSettings.Store;
+            RetroSettings.Store = new MemorySettingsStore();
+            RetroSettings.Enabled = false;
+        }
 
         [UnityTearDown]
         public IEnumerator UnloadArena()
         {
             Time.timeScale = 1f;
+            RetroSettings.Store = savedStore;
             if (cam != null) cam.targetTexture = null;
             if (rt != null) rt.Release();
             foreach (var name in new[] { SceneName, RunSceneName })

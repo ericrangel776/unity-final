@@ -7,6 +7,7 @@
         "DeckArpg.Core",
         "DeckArpg.Gameplay",
         "DeckArpg.UI",
+        "DeckArpg.Editor",
         "Unity.InputSystem",
         "Unity.RenderPipelines.Universal.Runtime"
     ],

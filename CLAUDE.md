@@ -85,7 +85,7 @@ test command and its latest result, and any failed approaches to avoid.
 
 ## Lessons learned
 - In a URP **player build**, `GameObject.CreatePrimitive` gets the built-in Standard material and renders magenta
-  (the Editor hides it). Runtime visuals go through `FxShapes.CreateVisual`, which uses URP Lit. Smoke-test the exe.
+  (the Editor hides it). Runtime visuals go through `FxShapes.CreateVisual`, which uses DS Lit. Smoke-test the exe.
 - Batchmode builds re-serialize `Assets/Settings/*.asset` (URP churn): `git checkout -- Assets/Settings` afterwards.
 - `Time.timeScale` is global: anything that freezes it must share one owner/saved scale across
   instances, or a second freezer saves `0` as "previous" and locks the game. Restore it in `OnDisable`.
@@ -96,3 +96,12 @@ test command and its latest result, and any failed approaches to avoid.
   Camera. Run it alone without `-nographics` (`-testFilter DeckArpg.Tests.PlayMode.HudScreenshotCapture`)
   and inspect `TestResults/screens/`. Views that convert screen points must pass the canvas camera for
   camera-space canvases (null only for overlay).
+- The DS look (`docs/specs/m5.2-ds-lookdev.md`): `RetroLook` is the only writer of the pipeline asset's
+  `renderScale` and restores it on disable (a leaked value would be saved into `PC_RPAsset`; `ProjectSetupTests`
+  guards it). URP's Point upscale only runs with camera post-processing on, otherwise it is silently bilinear.
+  Automatic fog stripping drops fog variants the built scenes don't use, so stripping is Custom (keep linear).
+  `HudScreenshotCapture` forces retro off (the HUD is moved into the camera); `LookDevCapture` shoots the world.
+- Saved settings go through `RetroSettings.Store`: tests that flip a setting install a `MemorySettingsStore` and
+  restore the old store, so batchmode runs never touch the user's real PlayerPrefs.
+- Headless (`-nographics`) PlayMode can't create RenderTextures once frames run, and
+  `ShaderUtil.GetSRPBatcherCompatibilityCode` reports "Not initialized" for every shader in batchmode.
