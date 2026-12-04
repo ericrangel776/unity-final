@@ -51,9 +51,50 @@ upscaled with hard pixels, in a soft dream palette that fades into fog.
 - **No root motion.** Movement comes from code. Clips animate in place.
 
 ## Palette and mood
-Provisional until the story is signed off (`docs/design/story.md`): a dream at dusk. Warm ember oranges against cool
-lavender and teal shadows, near-white highlights, and a horizon fog that tints toward the floor's mood. Element colours
-stay as they are in `ElementColors` (gameplay readability beats mood).
+From the story canon (`docs/design/story.md`, 2026-12-03): *The World That Once Stood*. It should feel strange, with
+an early-2000s edge, but fun and earnest. The hex values below are starting points; tune them in M5.2 look-dev under
+the DS shader and fog.
+
+### Rules (readability beats mood)
+1. **Element colours own saturation.** In combat rooms, only gameplay colours (`ElementColors`) are fully saturated
+   and bright:
+   - Fire `#FF7326`
+   - Ice `#66CCFF`
+   - Lightning `#FFE633`
+   - Wind `#5C5C73`
+   - Heal `#59F273`
+   
+   Environments stay muted (about 60% saturation or less) and mid-to-dark in value, so a card's colour always pops.
+2. **Near-white means the Blank.** The 0 card's colour is `#F2F2FF`. Combat rooms keep large surfaces off near-white;
+   only the Lobby, which has no combat, is white.
+3. **No hue twins.** When a room's main hue sits next to an element (sodium orange next to Fire, CRT blue next to Ice,
+   summer gold next to Lightning), shift it darker and duller. Element VFX get a dark core or outline where the room
+   is light.
+4. **Fog is the room's mood.** Each place has one fog colour, and the far arena edge fades into it.
+
+### Characters
+| Who | Main colours | Notes |
+|---|---|---|
+| Nico | hoodie cobalt `#2E4FD8`, cargo olive `#6B6A45`, sneakers white `#EDEBE4` with crimson `#B8243A` trim, hair dark brown `#3A2A22`, skin painted per texture | Cobalt reads against the white Lobby and the warm rooms, and stays clear of Ice (darker and more violet) |
+| Misprints (shared) | card stock `#E6E0CE`, ink `#2A2238`, misregistration fringe magenta `#D2307A` + deep teal `#1F7F86` | Paper-pale bodies with ink smears: the opposite of shadow creatures. The fringe teal stays darker than Ice |
+| Elite accessories | House card-back `#5B1F2E` with gold `#C9A04A`; Blank Hand pure `#F2F2FF` (it *is* the Blank) | The one place near-white is allowed in combat, because it means "0s" |
+| The House / Ante | felt black `#1B1B1F`, ivory `#EFE6D2`, gold `#C9A04A`; Clubs seals felt green `#1E5A3C` | Clubs green is far darker than Heal |
+| Belfry | weathered stone `#8C8578`, verdigris roof `#4E8C7A`, clock face ivory `#EFE6D2`, brass hands `#B8913A`, Clubs seals `#1E5A3C` | Its chime flash uses brass, not an element colour |
+| VEND-O | enamel red `#A23A34`, chrome `#9AA0A6`, screen glow pale green `#B8E0B0` | The screen glow is dimmer than Heal |
+
+### Places
+| Place | Surfaces | Light / accent | Fog |
+|---|---|---|---|
+| The Lobby (hub) | warm white `#F4F1EA`, pale grey `#D9D4CB` | brass bell `#C9A04A`, guest book oxblood `#6E2A2A` | `#F4F1EA` (fades to white) |
+| Rush Hour Platform | tile green `#4F7A63`, concrete `#6B6B66` | dim sodium `#A67A45` | tunnel dark `#2F2F38` |
+| Static Arcade | carpet dark `#1C1830` | CRT magenta `#9A4079`, deep CRT blue `#3D4A94` | `#241D3A` |
+| Summer Rooftop | tar `#55524E`, rusty water tank `#8A5A3C` | hazy gold `#C8B07A` (dulled away from Lightning) | `#D9CDB0` |
+| Lost & Found | cardboard `#9C7A52`, muted lost-sock accents | lamp warm `#C9925A` | `#4E4236` |
+| The Copy Shop | toner grey `#3C3E40`, paper stacks `#D8D4C8` | fluorescent `#CFE0CC` | `#5C6660` |
+| The Laundromat | teal tile `#3F7471`, chrome `#9AA0A6` | dryer glow `#D9985A` | `#44514F` |
+
+**Mood check:** the Lobby is calm and a little too empty. Rooms are ordinary places on a bad night: lived-in, slightly
+wrong, never grimdark.
 
 ## VFX
 - Point-sampled sprite and flipbook particles, chunky and few, over many soft ones.
