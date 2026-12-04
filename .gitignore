@@ -50,3 +50,7 @@ crashlytics-build.properties
 *.app
 /[Aa]ssets/[Ss]treamingAssets/aa.meta
 /[Aa]ssets/[Ss]treamingAssets/aa/*
+
+# --- Blender ---
+# Backup copies Blender writes next to each .blend on save
+*.blend1
