@@ -92,6 +92,12 @@ the DS shader and fog.
 | Lost & Found | cardboard `#9C7A52`, muted lost-sock accents | lamp warm `#C9925A` | `#4E4236` |
 | The Copy Shop | toner grey `#3C3E40`, paper stacks `#D8D4C8` | fluorescent `#CFE0CC` | `#5C6660` |
 | The Laundromat | teal tile `#3F7471`, chrome `#9AA0A6` | dryer glow `#D9985A` | `#44514F` |
+| VEND-O (shop) | (proposed in M5.2) | | dim corner `#2E2A2C` |
+| Elite trial | (proposed in M5.2) | | House card-back, darkened `#3B2431` |
+| Belfry (boss) | (proposed in M5.2) | | slate night `#333A4A` |
+
+Fog is linear from 22 m to 40 m of view depth (`RoomPalette`): the iso camera sees the floor between about 18 m and
+28 m, so the player stays clear and the top of the frame fades about 35% into the room's colour.
 
 **Mood check:** the Lobby is calm and a little too empty. Rooms are ordinary places on a bad night: lived-in, slightly
 wrong, never grimdark.

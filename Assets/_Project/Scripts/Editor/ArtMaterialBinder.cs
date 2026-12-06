@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using DeckArpg.Gameplay;
 using UnityEditor;
 using UnityEngine;
 
@@ -9,15 +10,16 @@ namespace DeckArpg.Editor
     /// <summary>
     /// Gives every Blender model under <c>Art/Models</c> committed materials. Each FBX material <c>m</c> in
     /// <c>Art/Models/&lt;sub&gt;/</c> is remapped (saved in the .fbx.meta) to <c>Art/Materials/&lt;sub&gt;/m.mat</c>. If that
-    /// material is missing, it is created as URP Lit with <c>Art/Textures/&lt;sub&gt;/m.png</c> as its base map.
-    /// Existing materials are never overwritten, so shader or tuning changes made by hand (e.g. DS Lit in M5.2) stay.
+    /// material is missing, it is created as DS Lit (no outline) with <c>Art/Textures/&lt;sub&gt;/m.png</c> as its base
+    /// map. Existing materials are never overwritten, so tuning made by hand stays; <see cref="MigrateToDsLit"/> moves
+    /// materials made before M5.2 from URP Lit to DS Lit.
     /// Run it after adding a model:
     /// <c>Unity -batchmode -executeMethod DeckArpg.Editor.ArtMaterialBinder.BindAll -quit</c>.
     /// Re-exporting an FBX under the same name keeps the remap.
     /// </summary>
     public static class ArtMaterialBinder
     {
-        private const string LitShader = "Universal Render Pipeline/Lit";
+        private const string UrpLitShader = "Universal Render Pipeline/Lit";
 
         [MenuItem("DeckArpg/Art/Bind Model Materials")]
         public static void BindAll()
@@ -69,14 +71,46 @@ namespace DeckArpg.Editor
 
             Directory.CreateDirectory(Path.GetDirectoryName(path));
             AssetDatabase.Refresh();
-            mat = new Material(Shader.Find(LitShader)) { name = name };
+            mat = new Material(DsShaders.Lit) { name = name };
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePathFor(modelPath, name));
             if (tex != null) mat.mainTexture = tex; // _BaseMap
             else Debug.LogWarning($"[ArtMaterialBinder] no texture at {TexturePathFor(modelPath, name)}");
-            mat.color = Color.white;               // _BaseColor (BodyTint drives it at runtime)
-            mat.SetFloat("_Smoothness", 0f);       // matte, like per-vertex DS lighting
+            ConfigureDsLit(mat);
             AssetDatabase.CreateAsset(mat, path);
             return mat;
+        }
+
+        /// <summary>White base colour (BodyTint drives it at runtime), no vertex colours, no outline.</summary>
+        private static void ConfigureDsLit(Material mat)
+        {
+            mat.color = Color.white;
+            mat.SetFloat(DsShaders.VertexColorWeightId, 0f);
+            DsShaders.ConfigureOutline(mat, 0f, Color.black);
+        }
+
+        /// <summary>
+        /// Switches every URP Lit material under <c>Art/Materials</c> to DS Lit in place (GUIDs and references kept;
+        /// <c>_BaseMap</c> and <c>_BaseColor</c> carry over by name). Particle materials are left alone. Returns the count.
+        /// </summary>
+        [MenuItem("DeckArpg/Art/Migrate Materials To DS Lit")]
+        public static int MigrateToDsLit()
+        {
+            int count = 0;
+            foreach (string guid in AssetDatabase.FindAssets("t:Material", new[] { ArtImportRules.MaterialRoot.TrimEnd('/') }))
+            {
+                var mat = AssetDatabase.LoadAssetAtPath<Material>(AssetDatabase.GUIDToAssetPath(guid));
+                if (mat == null || mat.shader == null || mat.shader.name != UrpLitShader) continue;
+                var color = mat.color;
+                mat.shader = DsShaders.Lit;
+                mat.shaderKeywords = new string[0];
+                ConfigureDsLit(mat);
+                mat.color = color;
+                EditorUtility.SetDirty(mat);
+                count++;
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log($"[ArtMaterialBinder] migrated {count} material(s) to {DsShaders.LitName}");
+            return count;
         }
 
         // "Assets/_Project/Art/Models/Props/x.fbx" -> "Props/"; a model directly in Models/ -> "".

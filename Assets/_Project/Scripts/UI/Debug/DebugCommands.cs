@@ -244,6 +244,34 @@ namespace DeckArpg.UI
             list.Add(new DebugCommand(T, () => $"Hit/clash sparks: {OnOff(m.Juice.Sparks)}", () => { m.Juice.Sparks = !m.Juice.Sparks; m.JuiceChanged(); }));
             list.Add(new DebugCommand(T, () => $"Damage numbers: {OnOff(m.Juice.Numbers)}", () => { m.Juice.Numbers = !m.Juice.Numbers; m.JuiceChanged(); }));
             list.Add(new DebugCommand(T, () => $"Sound: {OnOff(m.Juice.Sound)}", () => { m.Juice.Sound = !m.Juice.Sound; m.JuiceChanged(); }));
+            // Retro look (docs/specs/m5.2-ds-lookdev.md): saved settings, so they survive a restart.
+            list.Add(new DebugCommand(T, () => $"Retro look: {OnOff(RetroSettings.Enabled)}",
+                () => RetroSettings.Enabled = !RetroSettings.Enabled));
+            list.Add(new DebugCommand(T, RetroLinesLabel, () => RetroSettings.Lines = RetroSettings.DefaultLines,
+                step: d => RetroSettings.Lines = NextRetroLines(RetroSettings.Lines, d)));
+            list.Add(new DebugCommand(T, () => $"Retro dither: {OnOff(RetroSettings.Dither)}",
+                () => RetroSettings.Dither = !RetroSettings.Dither));
+        }
+
+        public static readonly int[] RetroLinePresets = { 192, 216, 240, 270 };
+
+        /// <summary>The preset after (<paramref name="direction"/> +1) or before (-1) the one nearest to <paramref name="lines"/>, wrapping.</summary>
+        public static int NextRetroLines(int lines, int direction)
+        {
+            int nearest = 0;
+            for (int i = 1; i < RetroLinePresets.Length; i++)
+                if (Mathf.Abs(RetroLinePresets[i] - lines) < Mathf.Abs(RetroLinePresets[nearest] - lines)) nearest = i;
+            return RetroLinePresets[Wrap(nearest + Math.Sign(direction), RetroLinePresets.Length)];
+        }
+
+        private static string RetroLinesLabel()
+        {
+            int lines = RetroSettings.Lines;
+            var cam = Camera.main;
+            string drawn = cam != null && RetroSettings.Enabled
+                ? $" ({RetroMath.EffectiveLines(cam.pixelHeight, lines)} drawn at x{RetroMath.ScaleFactor(cam.pixelHeight, lines)})"
+                : "";
+            return $"Retro lines: {lines}{drawn}  [click = 240]";
         }
 
         // ---- helpers ----

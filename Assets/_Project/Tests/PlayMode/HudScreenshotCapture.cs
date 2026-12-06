@@ -24,11 +24,23 @@ namespace DeckArpg.Tests.PlayMode
         private const string RunSceneName = "M3_Run";
         private RenderTexture rt;
         private Camera cam;
+        private ISettingsStore savedStore;
+
+        // The HUD is moved into the camera here, so the retro look would pixelate and dither it too. The HUD stays native
+        // in the game; LookDevCapture covers the world in retro.
+        [SetUp]
+        public void RetroOff()
+        {
+            savedStore = RetroSettings.Store;
+            RetroSettings.Store = new MemorySettingsStore();
+            RetroSettings.Enabled = false;
+        }
 
         [UnityTearDown]
         public IEnumerator UnloadArena()
         {
             Time.timeScale = 1f;
+            RetroSettings.Store = savedStore;
             if (cam != null) cam.targetTexture = null;
             if (rt != null) rt.Release();
             foreach (var name in new[] { SceneName, RunSceneName })
@@ -48,6 +60,15 @@ namespace DeckArpg.Tests.PlayMode
             Assert.IsNotNull(cam, "Main camera missing.");
             rt = new RenderTexture(1920, 1080, 24);
             cam.targetTexture = rt;
+            MoveOverlaysToCamera();
+        }
+
+        /// <summary>
+        /// Moves overlay canvases onto the capture camera. Also run before each shot: some overlays are made later
+        /// (the enemy label canvas comes with the first enemy).
+        /// </summary>
+        private void MoveOverlaysToCamera()
+        {
             foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
             {
                 if (canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
@@ -619,6 +640,7 @@ namespace DeckArpg.Tests.PlayMode
         private IEnumerator Capture(string dir, string name)
         {
             Time.timeScale = 0f;
+            MoveOverlaysToCamera();
             Canvas.ForceUpdateCanvases();
             yield return null;
             yield return null;

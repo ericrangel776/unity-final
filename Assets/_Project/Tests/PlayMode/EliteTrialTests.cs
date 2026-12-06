@@ -3,10 +3,10 @@ using System.Collections;
 using System.Linq;
 using DeckArpg.Core;
 using DeckArpg.Gameplay;
+using DeckArpg.UI;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
-using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
 namespace DeckArpg.Tests.PlayMode
@@ -104,8 +104,8 @@ namespace DeckArpg.Tests.PlayMode
             Time.timeScale = 0f;
             yield return null;
             yield return null;
-            var value = elite.GetComponentsInChildren<Text>().Single(t => t.name == "Value");
-            Assert.AreEqual("?", value.text);
+            // The value is drawn on the screen-space overlay (EnemyTelegraphView), not under the enemy.
+            Assert.AreEqual("?", elite.GetComponent<EnemyTelegraphView>().ValueText);
             Time.timeScale = 1f;
 
             yield return TestWait.UntilRealtime(() => !elite.IsTelegraphVeiled, 2f);

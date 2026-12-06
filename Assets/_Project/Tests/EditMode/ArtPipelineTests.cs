@@ -1,4 +1,5 @@
 using System.Linq;
+using DeckArpg.Gameplay;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -78,6 +79,22 @@ namespace DeckArpg.Tests.EditMode
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(ChestTexture);
             Assert.AreEqual(64, tex.width, "props use 64 px textures");
             Assert.AreEqual(64, tex.height);
+        }
+
+        [Test]
+        public void PropTextures_AreCappedAt64px()
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(ChestTexture);
+            Assert.AreEqual(64, importer.maxTextureSize, "art-direction.md: at most 64 px for props");
+        }
+
+        [Test]
+        public void ChestMaterial_UsesDsLit_WithoutAnOutline()
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(ChestMaterial);
+            Assert.AreEqual(DsShaders.LitName, mat.shader.name);
+            Assert.IsFalse(mat.GetShaderPassEnabled(DsShaders.OutlinePass), "props are not outlined");
+            Assert.AreEqual(Color.white, mat.color, "BodyTint-ready white base");
         }
 
         [Test]

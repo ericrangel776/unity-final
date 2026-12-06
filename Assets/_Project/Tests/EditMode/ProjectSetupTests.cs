@@ -1,5 +1,7 @@
 using System.Linq;
+using DeckArpg.Gameplay;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -13,6 +15,57 @@ namespace DeckArpg.Tests.EditMode
         public void UniversalRenderPipeline_IsTheActivePipeline()
         {
             Assert.IsInstanceOf<UniversalRenderPipelineAsset>(GraphicsSettings.currentRenderPipeline);
+        }
+
+        // --- DS look (docs/specs/m5.2-ds-lookdev.md), applied by DeckArpg.Editor.DsRenderSetup ---
+
+        private static UniversalRenderPipelineAsset PcPipeline =>
+            AssetDatabase.LoadAssetAtPath<UniversalRenderPipelineAsset>("Assets/Settings/PC_RPAsset.asset");
+
+        [Test]
+        public void PcPipeline_UpscalesWithPointFilter()
+        {
+            Assert.AreEqual(UpscalingFilterSelection.Point, PcPipeline.upscalingFilter);
+        }
+
+        // RetroLook lowers the scale at runtime and must restore it; a saved scale below 1 means it leaked into the asset.
+        [Test]
+        public void PcPipeline_IsSavedAtNativeRenderScale()
+        {
+            Assert.AreEqual(1f, PcPipeline.renderScale);
+        }
+
+        [Test]
+        public void PcPipeline_HasNoRealtimeShadows()
+        {
+            Assert.IsFalse(PcPipeline.supportsMainLightShadows, "main light shadows");
+            Assert.IsFalse(PcPipeline.supportsAdditionalLightShadows, "additional light shadows");
+        }
+
+        [Test]
+        public void PcPipeline_HasHdrOff()
+        {
+            Assert.IsFalse(PcPipeline.supportsHDR);
+        }
+
+        [Test]
+        public void PcRenderer_HasTheRetroQuantizeFeatureWithItsShader_AndNoSsao()
+        {
+            var data = AssetDatabase.LoadAssetAtPath<UniversalRendererData>("Assets/Settings/PC_Renderer.asset");
+            var features = data.rendererFeatures;
+            CollectionAssert.DoesNotContain(features.Select(f => f.GetType().Name), "ScreenSpaceAmbientOcclusion");
+            var quantize = features.OfType<RetroQuantizeFeature>().SingleOrDefault();
+            Assert.IsNotNull(quantize, "no RetroQuantizeFeature");
+            Assert.IsNotNull(quantize.Shader, "the feature's shader is not assigned, so it would not ship in builds");
+            Assert.AreEqual(RetroQuantizeFeature.ShaderName, quantize.Shader.name);
+        }
+
+        [Test]
+        public void FogStripping_KeepsLinearFogInBuilds()
+        {
+            var so = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/GraphicsSettings.asset")[0]);
+            Assert.AreEqual(1, so.FindProperty("m_FogStripping").intValue, "stripping must be Custom, not Automatic");
+            Assert.IsTrue(so.FindProperty("m_FogKeepLinear").boolValue, "linear fog variants");
         }
 
         [Test]

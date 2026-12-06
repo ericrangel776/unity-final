@@ -19,11 +19,15 @@ namespace DeckArpg.Tests.PlayMode
         private const string SceneName = "M3_Run";
         private RunDirector director;
         private DebugMenu menu;
+        private ISettingsStore savedStore;
 
         [UnitySetUp]
         public IEnumerator LoadRun()
         {
             Time.timeScale = 1f;
+            // The retro rows write saved settings: keep them off the user's real PlayerPrefs.
+            savedStore = RetroSettings.Store;
+            RetroSettings.Store = new MemorySettingsStore();
             yield return SceneManager.LoadSceneAsync(SceneName);
             yield return null;
             director = Object.FindAnyObjectByType<RunDirector>();
@@ -45,6 +49,7 @@ namespace DeckArpg.Tests.PlayMode
                 menu.SelectTab(DebugTab.Run);
             }
             Time.timeScale = 1f;
+            RetroSettings.Store = savedStore;
             var scene = SceneManager.GetSceneByName(SceneName);
             if (!scene.IsValid() || !scene.isLoaded) yield break;
             var empty = SceneManager.CreateScene("Empty_" + Guid.NewGuid().ToString("N"));
@@ -54,6 +59,7 @@ namespace DeckArpg.Tests.PlayMode
 
         private void ResetDebugState()
         {
+            RetroSettings.ResetToDefaults();
             HitStop.Disabled = false;
             HitStop.SetBaseTimeScale(1f);
             TrainingDummyEnemy.DebugFreezeAI = false;
@@ -94,6 +100,41 @@ namespace DeckArpg.Tests.PlayMode
             yield return null;
             Assert.IsFalse(menu.PanelVisible);
             Assert.IsFalse(director.Player.DebugInputBlocked);
+        }
+
+        [Test]
+        public void RetroRows_FlipTheSavedSettings()
+        {
+            menu.RunCommand(Cmd("Retro look"));
+            Assert.IsFalse(RetroSettings.Enabled);
+            menu.RunCommand(Cmd("Retro look"));
+            Assert.IsTrue(RetroSettings.Enabled);
+
+            menu.RunCommand(Cmd("Retro dither"));
+            Assert.IsFalse(RetroSettings.Dither);
+        }
+
+        [Test]
+        public void RetroLinesRow_StepsThroughThePresets_AndClickResetsTo240()
+        {
+            var row = Cmd("Retro lines");
+            menu.StepCommand(row, +1);
+            Assert.AreEqual(270, RetroSettings.Lines);
+            menu.StepCommand(row, +1);
+            Assert.AreEqual(192, RetroSettings.Lines, "wraps around");
+            menu.StepCommand(row, -1);
+            Assert.AreEqual(270, RetroSettings.Lines);
+            menu.RunCommand(row);
+            Assert.AreEqual(240, RetroSettings.Lines);
+        }
+
+        [TestCase(240, 1, 270)]
+        [TestCase(230, 1, 270)]  // nearest preset is 240
+        [TestCase(192, -1, 270)] // wraps
+        [TestCase(205, -1, 192)] // nearest is 216
+        public void NextRetroLines_StepsFromTheNearestPreset(int lines, int direction, int expected)
+        {
+            Assert.AreEqual(expected, DebugCommands.NextRetroLines(lines, direction));
         }
 
         [Test]

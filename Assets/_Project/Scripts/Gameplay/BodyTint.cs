@@ -36,7 +36,8 @@ namespace DeckArpg.Gameplay
 
         private void Awake()
         {
-            renderers = GetComponentsInChildren<Renderer>();
+            // The blob shadow is ground, not body: flashes and variant colours must never reach it.
+            renderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(), r => r.GetComponent<BlobShadow>() == null);
             baseColors = new Color[renderers.Length];
             for (int i = 0; i < renderers.Length; i++)
             {

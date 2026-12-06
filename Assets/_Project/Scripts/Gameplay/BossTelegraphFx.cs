@@ -21,6 +21,7 @@ namespace DeckArpg.Gameplay
         private Transform root;
         private LineRenderer outer, inner;
         private TextMesh label;
+        private MeshRenderer labelRenderer;
         private int shownLabelValue = int.MinValue;
 
         public bool IsShowing => root != null && root.gameObject.activeSelf;
@@ -29,6 +30,13 @@ namespace DeckArpg.Gameplay
         /// <summary>0..1: how far the inner ring has grown toward the outer one.</summary>
         public float Progress { get; private set; }
         public GameObject Root => root != null ? root.gameObject : null;
+        /// <summary>
+        /// False once a screen-space view draws the label instead (UI's EnemyTelegraphView): the world text is then kept
+        /// up to date but not rendered, so fog and the low-res DS image can't hide it.
+        /// </summary>
+        public bool DrawLabelInWorld { get; set; } = true;
+        /// <summary>Where the "SLEIGHT N" label sits: on the ring's near edge, toward the camera.</summary>
+        public Vector3 LabelWorldPosition => label != null ? label.transform.position : transform.position;
 
         private void Awake()
         {
@@ -41,7 +49,8 @@ namespace DeckArpg.Gameplay
             labelGo.transform.SetParent(root, false);
             label = labelGo.AddComponent<TextMesh>();
             label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-            labelGo.GetComponent<MeshRenderer>().sharedMaterial = label.font.material;
+            labelRenderer = labelGo.GetComponent<MeshRenderer>();
+            labelRenderer.sharedMaterial = label.font.material;
             label.anchor = TextAnchor.MiddleCenter;
             label.alignment = TextAlignment.Center;
             label.fontSize = 64;
@@ -80,6 +89,7 @@ namespace DeckArpg.Gameplay
             outer.startWidth = outer.endWidth = sleight ? 0.2f : 0.12f;
 
             label.gameObject.SetActive(sleight);
+            labelRenderer.enabled = DrawLabelInWorld;
             if (sleight)
             {
                 int value = boss.PendingSleight.HasValue ? boss.PendingSleight.Value.Value : -1;

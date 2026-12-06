@@ -92,6 +92,8 @@ namespace DeckArpg.Gameplay
 
         public event Action<RunDirectorState> StateChanged;
         public event Action<MapCard> RoomStarted;
+        /// <summary>A new run was dealt (first door on offer).</summary>
+        public event Action RunStarted;
         public event Action<CombatReward> RewardReady;
         /// <summary>True on victory, false on defeat.</summary>
         public event Action<bool> RunEnded;
@@ -149,6 +151,7 @@ namespace DeckArpg.Gameplay
             PreparePlayerDeck(null);
             Run.DealOffer();
             SetState(RunDirectorState.ChoosingDoor);
+            RunStarted?.Invoke();
         }
 
         public void RestartRun(int runSeed = 0) => StartRun(runSeed);
