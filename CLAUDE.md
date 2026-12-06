@@ -108,5 +108,7 @@ test command and its latest result, and any failed approaches to avoid.
 - Character art (M5.3): import armatures with `bakeAxisConversion` **off**. On, a Blender character faces -Z.
   `BodyTint` multiplies colours, which can't show over a texture (a white flash changes nothing), so DS Lit has
   `_TintMix` for painted bodies. Pipeline steps are in `ArtSource/README.md`.
+- An imported rigged FBX's bones start in the pose it was exported in, not at rest. Anything that needs the rest pose
+  (attaching an accessory, art tests) reads `SkinnedMeshRenderer.sharedMesh.bindposes`.
 - Blender MCP: Blender Lab's own "MCP" extension also listens on port 9876, and the mcp-for-blender server then
   hangs on connect. Keep that extension disabled.
