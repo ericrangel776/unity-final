@@ -1,7 +1,7 @@
 """The shared humanoid rig (docs/design/art-direction.md, "Rigs and animation") and helpers for stepped actions.
 
 Build the template rig into a fresh .blend (Blender 5.3, from the repo root):
-    blender -b --factory-startup -P ArtSource/tools/rig_humanoid.py -- ArtSource/characters/rig_humanoid.blend [base|blot]
+    blender -b --factory-startup -P ArtSource/tools/rig_humanoid.py -- ArtSource/characters/rig_humanoid.blend [base|blot|ghosting|bleed]
 
 In a live session (the Blender MCP) or another script, import it instead:
     sys.path.insert(0, "<repo>/ArtSource/tools"); import rig_humanoid as rig
@@ -61,7 +61,46 @@ BLOT: Table = {
     "foot.L": ("shin.L", (0.2, 0, 0.07), (0.2, -0.17, 0.0)),
 }
 
-PRESETS: dict[str, Table] = {"base": BASE, "blot": BLOT}
+# The Ghosting (code: Caster): tall and thin, about 2.1 m at rest, to fill its 2.4 m capsule once it floats. Short legs
+# hidden under the robe, long thin arms (docs/specs/m5.4a-misprints.md).
+GHOSTING: Table = {
+    "root": (None, (0, 0, 0), (0, 0, 0.2)),
+    "hips": ("root", (0, 0, 0.85), (0, 0, 1.1)),
+    "spine": ("hips", (0, 0, 1.1), (0, 0, 1.35)),
+    "chest": ("spine", (0, 0, 1.35), (0, 0, 1.6)),
+    "neck": ("chest", (0, 0, 1.6), (0, 0, 1.7)),
+    "head": ("neck", (0, 0, 1.7), (0, 0, 2.1)),
+    "upper_arm.L": ("chest", (0.2, 0, 1.56), (0.34, 0, 1.22)),
+    "forearm.L": ("upper_arm.L", (0.34, 0, 1.22), (0.44, 0, 0.86)),
+    "hand.L": ("forearm.L", (0.44, 0, 0.86), (0.48, 0, 0.66)),
+    "thigh.L": ("hips", (0.1, 0, 0.85), (0.11, 0, 0.47)),
+    "shin.L": ("thigh.L", (0.11, 0, 0.47), (0.11, 0, 0.1)),
+    "foot.L": ("shin.L", (0.11, 0, 0.1), (0.11, -0.14, 0.0)),
+}
+
+# The Bleed (code: Rusher): a deep hunch about 1.1 m tall, the spine about 30 degrees from horizontal, the long arms
+# reaching the ground in front of the feet as front legs. Fits a 1.4 m capsule of radius 0.36.
+BLEED: Table = {
+    "root": (None, (0, 0, 0), (0, 0, 0.2)),
+    "hips": ("root", (0, 0.2, 0.52), (0, 0.04, 0.61)),
+    "spine": ("hips", (0, 0.04, 0.61), (0, -0.13, 0.71)),
+    "chest": ("spine", (0, -0.13, 0.71), (0, -0.3, 0.81)),
+    "neck": ("chest", (0, -0.3, 0.81), (0, -0.37, 0.88)),
+    "head": ("neck", (0, -0.37, 0.88), (0, -0.48, 1.1)),
+    "upper_arm.L": ("chest", (0.19, -0.24, 0.78), (0.25, -0.33, 0.47)),
+    "forearm.L": ("upper_arm.L", (0.25, -0.33, 0.47), (0.27, -0.38, 0.12)),
+    "hand.L": ("forearm.L", (0.27, -0.38, 0.12), (0.27, -0.52, 0.0)),
+    "thigh.L": ("hips", (0.14, 0.2, 0.52), (0.16, 0.1, 0.28)),
+    "shin.L": ("thigh.L", (0.16, 0.1, 0.28), (0.16, 0.2, 0.07)),
+    "foot.L": ("shin.L", (0.16, 0.2, 0.07), (0.16, 0.06, 0.0)),
+}
+
+PRESETS: dict[str, Table] = {
+    "base": BASE,
+    "blot": BLOT,
+    "ghosting": GHOSTING,
+    "bleed": BLEED,
+}
 WEAPON: tuple[str, Vec] = (
     "hand.R",
     (0, -0.25, 0),
@@ -194,7 +233,7 @@ if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     if not args or Path(args[0]).suffix != ".blend":
         raise SystemExit(
-            "usage: blender -b -P rig_humanoid.py -- <out.blend> [base|blot]"
+            "usage: blender -b -P rig_humanoid.py -- <out.blend> [base|blot|ghosting|bleed]"
         )
     out = Path(args[0]).resolve()
     preset = args[1] if len(args) > 1 else "base"

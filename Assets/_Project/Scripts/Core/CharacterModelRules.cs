@@ -26,7 +26,7 @@ namespace DeckArpg.Core
         {
             switch (trial)
             {
-                case EliteTrial.Veiled: return "head"; // Face Down: the mask sits on the face's bone
+                case EliteTrial.Veiled: return "chest"; // Face Down: the face (texel (32, 78)) is skinned to the chest band
                 case EliteTrial.Counterpuncher: return "hand.R"; // Blank Hand: the gauntlet
                 case EliteTrial.Hexer: return "chest"; // House Edge: trim band and brooch
                 default: return null;

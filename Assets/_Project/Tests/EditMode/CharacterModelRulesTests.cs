@@ -29,7 +29,7 @@ namespace DeckArpg.Tests.EditMode
             Assert.AreEqual(CharacterModel.None, CharacterModelRules.ModelFor(variant, MapCardKind.Boss));
         }
 
-        [TestCase(EliteTrial.Veiled, "head")]
+        [TestCase(EliteTrial.Veiled, "chest")]
         [TestCase(EliteTrial.Counterpuncher, "hand.R")]
         [TestCase(EliteTrial.Hexer, "chest")]
         public void EveryTrial_HasItsAccessoryBone(EliteTrial trial, string bone)

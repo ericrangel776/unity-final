@@ -92,7 +92,7 @@ namespace DeckArpg.Tests.PlayMode
             Assert.Greater(seen.Count, 1, $"a level-9 {kind} room mixes variants");
         }
 
-        [TestCase(EliteTrial.Veiled, "FaceDownMesh", "head")]
+        [TestCase(EliteTrial.Veiled, "FaceDownMesh", "chest")]
         [TestCase(EliteTrial.Counterpuncher, "BlankHandMesh", "hand.R")]
         [TestCase(EliteTrial.Hexer, "HouseEdgeMesh", "chest")]
         public void EliteRoom_TheEliteWearsTheBlotAndItsTrialAccessory(EliteTrial trial, string accessory, string bone)
