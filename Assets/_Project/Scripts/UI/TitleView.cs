@@ -42,7 +42,7 @@ namespace DeckArpg.UI
             intro = RunWidgets.Label(root, "Intro", centre, centre, new Vector2(0f, 200f), new Vector2(1300f, 80f), 28,
                 TextAnchor.MiddleCenter, RunWidgets.Muted, wrap: true);
             intro.text = "Every attack is a card. Clear six rooms and beat the boss.\n" +
-                         "Early build (v" + Application.version + "): greybox art.";
+                         "Early build (v" + Application.version + "): art in progress.";
             controls = RunWidgets.Label(root, "Controls", centre, centre, new Vector2(0f, -20f), new Vector2(1300f, 320f), 26,
                 TextAnchor.MiddleCenter, Color.white, wrap: true);
             controls.text = ControlsText;
