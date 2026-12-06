@@ -77,10 +77,12 @@ namespace DeckArpg.Gameplay
 
         /// <summary>
         /// Puts <paramref name="accessoryPrefab"/> (authored in the model's space) on the model's bone
-        /// <paramref name="boneName"/>, keeping its authored offset from that bone, and returns it
-        /// (docs/specs/m5.4a-misprints.md). Null, and nothing changes, with no model, no prefab or no such bone. Call it
-        /// in the spawn frame, before the Animator first poses the bones. The accessory is flashed and tinted with the
-        /// body; it needs no death pop of its own because it sits under the squashed model. Colliders are removed.
+        /// <paramref name="boneName"/>, keeping its authored offset from that bone's rest pose, and returns it
+        /// (docs/specs/m5.4a-misprints.md). Null, and nothing changes, with no model, no prefab or no such bone. The
+        /// offset comes from the skin's bind pose, because an imported model's bones start in whatever pose it was
+        /// exported in, not at rest; a bone no skin uses keeps its current pose as the rest. The accessory is flashed and
+        /// tinted with the body; it needs no death pop of its own because it sits under the squashed model. Colliders
+        /// are removed.
         /// </summary>
         public GameObject Attach(GameObject accessoryPrefab, string boneName)
         {
@@ -93,7 +95,14 @@ namespace DeckArpg.Gameplay
             accessory.transform.localPosition = Vector3.zero;
             accessory.transform.localRotation = Quaternion.identity;
             accessory.transform.localScale = Vector3.one;
-            accessory.transform.SetParent(bone, true);
+            if (TryRestFromBone(bone, out var fromBone))
+            {
+                accessory.transform.SetParent(bone, false);
+                accessory.transform.localPosition = fromBone.GetColumn(3);
+                accessory.transform.localRotation = fromBone.rotation;
+                accessory.transform.localScale = fromBone.lossyScale;
+            }
+            else accessory.transform.SetParent(bone, true);
             if (!accessory.activeSelf) accessory.SetActive(true);
 
             foreach (var c in accessory.GetComponentsInChildren<Collider>(true))
@@ -105,6 +114,25 @@ namespace DeckArpg.Gameplay
             var tint = GetComponent<BodyTint>();
             if (tint != null) tint.AddRenderers(accessory.GetComponentsInChildren<Renderer>(true));
             return accessory;
+        }
+
+        /// <summary>
+        /// The model's space seen from <paramref name="bone"/> at its rest pose: the skin's bind pose of the bone, carried
+        /// from the skin's space to the model's (a skin does not move inside its model). False if no skin uses the bone.
+        /// </summary>
+        private bool TryRestFromBone(Transform bone, out Matrix4x4 fromBone)
+        {
+            foreach (var skin in Model.GetComponentsInChildren<SkinnedMeshRenderer>(true))
+            {
+                if (skin.sharedMesh == null) continue;
+                var bindposes = skin.sharedMesh.bindposes;
+                int i = System.Array.IndexOf(skin.bones, bone);
+                if (i < 0 || i >= bindposes.Length) continue;
+                fromBone = bindposes[i] * skin.transform.worldToLocalMatrix * Model.transform.localToWorldMatrix;
+                return true;
+            }
+            fromBone = Matrix4x4.identity;
+            return false;
         }
 
         private static Transform FindDeep(Transform root, string name)

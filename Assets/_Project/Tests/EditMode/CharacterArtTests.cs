@@ -9,22 +9,68 @@ using UnityEngine;
 namespace DeckArpg.Tests.EditMode
 {
     /// <summary>
-    /// Guards the character pipeline with the Blot (ArtSource/characters/blot.blend, exported by
-    /// ArtSource/tools/export_character.py, built into a prefab by DeckArpg/Art/Build Character Models).
-    /// docs/specs/m5.3-pipeline-pilot.md. If these fail after a re-export, the export settings, the import rules
-    /// (ArtImportRules) or the character builder changed.
+    /// Guards the character pipeline with every enemy model: the Blot, the Ghosting and the Bleed
+    /// (ArtSource/characters/*.blend, exported by ArtSource/tools/export_character.py, built into prefabs by
+    /// DeckArpg/Art/Build Character Models). docs/specs/m5.3-pipeline-pilot.md, m5.4a-misprints.md. If these fail after
+    /// a re-export, the export settings, the import rules (ArtImportRules) or the character builder changed.
     /// </summary>
+    [TestFixtureSource(nameof(Cases))]
     public class CharacterArtTests
     {
-        private const string Fbx = "Assets/_Project/Art/Models/Characters/blot.fbx";
-        private const string Texture = "Assets/_Project/Art/Textures/Characters/blot.png";
-        private const string MaterialPath = "Assets/_Project/Art/Materials/Characters/blot.mat";
         private const string ModelSet = "Assets/_Project/ScriptableObjects/CharacterModels.asset";
         private const float Frame = 1f / 24f;
 
-        private static readonly Dictionary<string, float> ClipSeconds = new Dictionary<string, float>
+        /// <summary>What one character's art must be.</summary>
+        public sealed class Expectation
         {
-            { "Idle", 24 * Frame }, { "Walk", 16 * Frame }, { "WindUp", 12 * Frame },
+            public string Name;
+            public string File;
+            public int WalkFrames;
+            /// <summary>The lowest point in every clip frame: 0 for walkers, a float band for the Ghosting.</summary>
+            public float FloorMin, FloorMax;
+            /// <summary>The bone that the Swing's first frame carries forward (+Z), which proves the facing.</summary>
+            public string LungeBone;
+            public System.Func<CharacterModelSet, GameObject> Slot;
+
+            public string Fbx => $"Assets/_Project/Art/Models/Characters/{File}.fbx";
+            public string Texture => $"Assets/_Project/Art/Textures/Characters/{File}.png";
+            public string MaterialPath => $"Assets/_Project/Art/Materials/Characters/{File}.mat";
+            public bool Floats => FloorMin > 0f;
+            public override string ToString() => Name;
+        }
+
+        public static readonly Expectation[] Cases =
+        {
+            new Expectation
+            {
+                Name = "Blot", File = "blot", WalkFrames = 16, FloorMin = 0f, FloorMax = 0f, LungeBone = "head",
+                Slot = set => set.Brute,
+            },
+            new Expectation
+            {
+                Name = "Ghosting", File = "ghosting", WalkFrames = 16, FloorMin = 0.1f, FloorMax = 0.35f,
+                LungeBone = "hand.R", Slot = set => set.Caster,
+            },
+            new Expectation
+            {
+                Name = "Bleed", File = "bleed", WalkFrames = 12, FloorMin = 0f, FloorMax = 0f, LungeBone = "hand.R",
+                Slot = set => set.Rusher,
+            },
+        };
+
+        /// <summary>The Ghosting may dip below its float band, but never this close to the floor.</summary>
+        private const float GhostingHardFloor = 0.05f;
+
+        private readonly Expectation art;
+        private string Fbx => art.Fbx;
+        private string Texture => art.Texture;
+        private string MaterialPath => art.MaterialPath;
+
+        public CharacterArtTests(Expectation art) => this.art = art;
+
+        private Dictionary<string, float> ClipSeconds => new Dictionary<string, float>
+        {
+            { "Idle", 24 * Frame }, { "Walk", art.WalkFrames * Frame }, { "WindUp", 12 * Frame },
             { "Swing", 10 * Frame }, { "Hit", 8 * Frame }, { "Death", 12 * Frame },
         };
 
@@ -35,23 +81,32 @@ namespace DeckArpg.Tests.EditMode
             "thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R",
         };
 
-        private GameObject blot;
+        private GameObject model;
 
         [SetUp]
         public void SetUp()
         {
             var asset = AssetDatabase.LoadAssetAtPath<GameObject>(Fbx);
-            Assert.IsNotNull(asset, "Blot FBX missing: re-run ArtSource/tools/export_character.py");
-            blot = Object.Instantiate(asset);
+            Assert.IsNotNull(asset, $"{art.Name} FBX missing: re-run ArtSource/tools/export_character.py");
+            model = Object.Instantiate(asset);
         }
 
         [TearDown]
-        public void TearDown() => Object.DestroyImmediate(blot);
+        public void TearDown() => Object.DestroyImmediate(model);
 
         private Transform Bone(string name) =>
-            blot.GetComponentsInChildren<Transform>().First(t => t.name == name);
+            model.GetComponentsInChildren<Transform>().First(t => t.name == name);
 
-        private static Dictionary<string, AnimationClip> Clips() => CharacterAnimatorBuilder.ModelClips(Fbx);
+        /// <summary>Where a bone's joint is at the rest (bind) pose, in world space.</summary>
+        private Vector3 RestPosition(string name)
+        {
+            var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
+            int i = System.Array.IndexOf(skin.bones, Bone(name));
+            Assert.That(i, Is.GreaterThanOrEqualTo(0), name + " is not skinned");
+            return (skin.transform.localToWorldMatrix * skin.sharedMesh.bindposes[i].inverse).GetColumn(3);
+        }
+
+        private Dictionary<string, AnimationClip> Clips() => CharacterAnimatorBuilder.ModelClips(Fbx);
 
         [Test]
         public void Importer_IsAGenericRig_WithUncompressedClips_AndNoAxisBake()
@@ -102,26 +157,32 @@ namespace DeckArpg.Tests.EditMode
             foreach (var clip in Clips().Values)
                 for (float t = 0f; t <= clip.length + 1e-4f; t += Frame)
                 {
-                    clip.SampleAnimation(blot, t);
+                    clip.SampleAnimation(model, t);
                     Assert.AreEqual(rest.x, root.position.x, 1e-3f, $"{clip.name} at {t:F3}s: x travel");
                     Assert.AreEqual(rest.z, root.position.z, 1e-3f, $"{clip.name} at {t:F3}s: z travel");
                 }
         }
 
         [Test]
-        public void Clips_KeepTheFeetOnTheFloor()
+        public void Clips_KeepTheFeetOnTheFloor_OrTheGhostingInItsFloatBand()
         {
-            var mesh = blot.GetComponentInChildren<SkinnedMeshRenderer>();
+            var mesh = model.GetComponentInChildren<SkinnedMeshRenderer>();
             var baked = new Mesh();
             try
             {
                 foreach (var clip in Clips().Values)
                     for (float t = 0f; t <= clip.length + 1e-4f; t += 2 * Frame)
                     {
-                        clip.SampleAnimation(blot, t);
+                        clip.SampleAnimation(model, t);
                         mesh.BakeMesh(baked, true);
                         float low = baked.vertices.Min(v => mesh.transform.TransformPoint(v).y);
-                        Assert.AreEqual(0f, low, 0.01f, $"{clip.name} at {t:F3}s: lowest point");
+                        string at = $"{clip.name} at {t:F3}s: lowest point";
+                        if (!art.Floats) Assert.AreEqual(0f, low, 0.01f, at);
+                        else
+                        {
+                            Assert.That(low, Is.GreaterThanOrEqualTo(GhostingHardFloor), at + " touches the floor");
+                            Assert.That(low, Is.InRange(art.FloorMin - 0.005f, art.FloorMax + 0.005f), at);
+                        }
                     }
             }
             finally
@@ -133,35 +194,34 @@ namespace DeckArpg.Tests.EditMode
         [Test]
         public void Rig_HasEverySharedBone()
         {
-            var names = new HashSet<string>(blot.GetComponentsInChildren<Transform>().Select(t => t.name));
+            var names = new HashSet<string>(model.GetComponentsInChildren<Transform>().Select(t => t.name));
             foreach (var bone in Bones) Assert.IsTrue(names.Contains(bone), bone);
         }
 
         [Test]
         public void Model_IsOneSkinnedMesh_WithinTheEnemyTriangleBudget()
         {
-            var skins = blot.GetComponentsInChildren<SkinnedMeshRenderer>();
+            var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>();
             Assert.AreEqual(1, skins.Length);
             Assert.That(skins[0].sharedMesh.triangles.Length / 3, Is.InRange(500, 800), "art-direction.md budget");
-            Assert.AreEqual(0, blot.GetComponentsInChildren<MeshRenderer>().Length);
+            Assert.AreEqual(0, model.GetComponentsInChildren<MeshRenderer>().Length);
         }
 
         [Test]
         public void Model_StandsOnTheOrigin_FacingPlusZ_WithItsLeftAtMinusX()
         {
-            Assert.That(Quaternion.Angle(Quaternion.identity, blot.transform.localRotation), Is.LessThan(0.01f),
+            Assert.That(Quaternion.Angle(Quaternion.identity, model.transform.localRotation), Is.LessThan(0.01f),
                 "the model root must not carry the axis change");
-            var skin = blot.GetComponentInChildren<SkinnedMeshRenderer>();
-            var baked = new Mesh();
-            skin.BakeMesh(baked, true);
-            float low = baked.vertices.Min(v => skin.transform.TransformPoint(v).y);
-            Object.DestroyImmediate(baked);
-            Assert.AreEqual(0f, low, 0.01f, "feet on the origin");
-            Assert.That(Bone("upper_arm.L").position.x, Is.LessThan(-0.1f), ".L is the Blot's left: -X when facing +Z");
+            // The rest pose is the skin's bind pose: an imported FBX's bones start in the pose it was exported in.
+            var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
+            float low = skin.sharedMesh.vertices.Min(v => skin.transform.TransformPoint(v).y);
+            Assert.AreEqual(0f, low, 0.01f, "the rest mesh stands on the origin (the clips lift the Ghosting)");
+            Assert.That(RestPosition("upper_arm.L").x, Is.LessThan(-0.1f), ".L is the model's left: -X when facing +Z");
 
-            float restHead = Bone("head").position.z;
-            Clips()["Swing"].SampleAnimation(blot, 0f);
-            Assert.That(Bone("head").position.z, Is.GreaterThan(restHead + 0.1f), "the slam lunges forward, to +Z");
+            float rest = RestPosition(art.LungeBone).z;
+            Clips()["Swing"].SampleAnimation(model, 0f);
+            Assert.That(Bone(art.LungeBone).position.z, Is.GreaterThan(rest + 0.1f),
+                $"the swing carries {art.LungeBone} forward, to +Z");
         }
 
         [Test]
@@ -178,7 +238,7 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
-        public void Material_IsOutlinedDsLit_WithAWhiteBase_AndTheBlotTexture()
+        public void Material_IsOutlinedDsLit_WithAWhiteBase_AndItsTexture()
         {
             var mat = AssetDatabase.LoadAssetAtPath<Material>(MaterialPath);
             Assert.IsNotNull(mat, "run DeckArpg/Art/Build Character Models");
@@ -194,7 +254,7 @@ namespace DeckArpg.Tests.EditMode
         {
             var importer = (ModelImporter)AssetImporter.GetAtPath(Fbx);
             var remap = importer.GetExternalObjectMap()
-                .Where(kv => kv.Key.type == typeof(Material) && kv.Key.name == "blot")
+                .Where(kv => kv.Key.type == typeof(Material) && kv.Key.name == art.File)
                 .Select(kv => kv.Value).FirstOrDefault();
             Assert.IsNotNull(remap, "run DeckArpg/Art/Build Character Models");
             Assert.AreEqual(MaterialPath, AssetDatabase.GetAssetPath(remap));
@@ -210,10 +270,10 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
-        public void Override_GivesEveryControllerStateABlotClip()
+        public void Override_GivesEveryControllerStateOneOfItsClips()
         {
-            var blotCharacter = CharacterAnimatorBuilder.Characters.First(c => c.Name == "Blot");
-            var overrides = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(blotCharacter.OverridePath);
+            var character = CharacterAnimatorBuilder.Characters.First(c => c.Name == art.Name);
+            var overrides = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(character.OverridePath);
             Assert.IsNotNull(overrides, "run DeckArpg/Art/Build Character Models");
             Assert.AreEqual(CharacterAnimatorBuilder.ControllerPath,
                 AssetDatabase.GetAssetPath(overrides.runtimeAnimatorController));
@@ -230,15 +290,15 @@ namespace DeckArpg.Tests.EditMode
         [Test]
         public void Prefab_WearsTheOverride_WithoutRootMotion_AndTheRunUsesIt()
         {
-            var blotCharacter = CharacterAnimatorBuilder.Characters.First(c => c.Name == "Blot");
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(blotCharacter.PrefabPath);
+            var character = CharacterAnimatorBuilder.Characters.First(c => c.Name == art.Name);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(character.PrefabPath);
             Assert.IsNotNull(prefab);
             var animator = prefab.GetComponent<Animator>();
             Assert.IsNotNull(animator);
             Assert.IsFalse(animator.applyRootMotion, "gameplay moves the character, never the clip");
-            Assert.AreEqual(blotCharacter.OverridePath, AssetDatabase.GetAssetPath(animator.runtimeAnimatorController));
-            Assert.AreEqual(prefab, AssetDatabase.LoadAssetAtPath<CharacterModelSet>(ModelSet).Brute,
-                "Brutes and Elites wear the Blot");
+            Assert.AreEqual(character.OverridePath, AssetDatabase.GetAssetPath(animator.runtimeAnimatorController));
+            Assert.AreEqual(prefab, art.Slot(AssetDatabase.LoadAssetAtPath<CharacterModelSet>(ModelSet)),
+                $"the model set's slot for the {art.Name}");
         }
     }
 }

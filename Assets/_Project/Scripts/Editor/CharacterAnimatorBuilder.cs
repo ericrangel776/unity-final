@@ -101,6 +101,8 @@ namespace DeckArpg.Editor
             public string Name;
             public string Fbx;
             public System.Action<Gameplay.CharacterModelSet, GameObject> Assign;
+            /// <summary>Optional: adds components to the prefab contents before they are saved (the Ghosting's echo).</summary>
+            public System.Action<GameObject> Decorate;
 
             public string FbxPath => ModelFolder + Fbx;
             public string OverridePath => $"{AnimationFolder}/{Name}.overrideController";
@@ -110,12 +112,73 @@ namespace DeckArpg.Editor
         public static readonly Character[] Characters =
         {
             new Character { Name = "Blot", Fbx = "blot.fbx", Assign = (set, prefab) => set.Brute = prefab },
+            new Character
+            {
+                Name = "Ghosting", Fbx = "ghosting.fbx", Assign = (set, prefab) => set.Caster = prefab,
+                Decorate = AddGhostEcho,
+            },
+            new Character { Name = "Bleed", Fbx = "bleed.fbx", Assign = (set, prefab) => set.Rusher = prefab },
         };
+
+        // --- Elite accessories (docs/specs/m5.4a-misprints.md) -------------------------------------------------------
+
+        public const string AccessoryFolder = ArtImportRules.AccessoryRoot;
+
+        /// <summary>A static model one Elite trial's Blot wears, and where it goes in the model set.</summary>
+        public sealed class Accessory
+        {
+            public EliteTrial Trial;
+            public string Fbx;
+            public System.Action<Gameplay.CharacterModelSet, GameObject> Assign;
+
+            public string FbxPath => AccessoryFolder + Fbx;
+        }
+
+        public static readonly Accessory[] Accessories =
+        {
+            new Accessory { Trial = EliteTrial.Veiled, Fbx = "elite_face_down.fbx", Assign = (set, a) => set.FaceDown = a },
+            new Accessory { Trial = EliteTrial.Counterpuncher, Fbx = "elite_blank_hand.fbx", Assign = (set, a) => set.BlankHand = a },
+            new Accessory { Trial = EliteTrial.Hexer, Fbx = "elite_house_edge.fbx", Assign = (set, a) => set.HouseEdge = a },
+        };
+
+        // --- The Ghosting's echo ----------------------------------------------------------------------------------
+
+        public const string EchoMaterialPath = ArtImportRules.MaterialRoot + "Characters/ghosting_echo.mat";
+        public const string GhostingTexturePath = ArtImportRules.TextureRoot + "Characters/ghosting.png";
+        public static readonly Color EchoColor = new Color(0.75f, 0.95f, 1f, 0.35f);
+
+        /// <summary>
+        /// The echo's look: DS Unlit, transparent, the Ghosting texture tinted pale cyan at 35 % (no outline: DS Unlit has
+        /// none). Created once, then kept in step with these values.
+        /// </summary>
+        public static Material GetOrCreateEchoMaterial()
+        {
+            var mat = AssetDatabase.LoadAssetAtPath<Material>(EchoMaterialPath);
+            if (mat == null)
+            {
+                StarterContentBuilder.EnsureFolder(ArtImportRules.MaterialRoot + "Characters");
+                mat = new Material(Gameplay.DsShaders.Unlit) { name = "ghosting_echo" };
+                AssetDatabase.CreateAsset(mat, EchoMaterialPath);
+            }
+            if (mat.shader != Gameplay.DsShaders.Unlit) mat.shader = Gameplay.DsShaders.Unlit;
+            mat.mainTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(GhostingTexturePath);
+            mat.color = EchoColor;
+            Gameplay.DsShaders.ConfigureTransparent(mat);
+            EditorUtility.SetDirty(mat);
+            return mat;
+        }
+
+        private static void AddGhostEcho(GameObject model)
+        {
+            var echo = model.GetComponent<Gameplay.GhostEcho>();
+            if (echo == null) echo = model.AddComponent<Gameplay.GhostEcho>();
+            echo.EchoMaterial = GetOrCreateEchoMaterial();
+        }
 
         /// <summary>
         /// For every character whose FBX is imported: bind its materials, map the controller's placeholders to its clips
         /// in an override controller, save a model prefab (FBX + Animator, no root motion) and put it in the run's
-        /// <see cref="Gameplay.CharacterModelSet"/>. Leaves the controller graph alone (rebuilding it churns sub-asset
+        /// <see cref="Gameplay.CharacterModelSet"/>, with each Elite accessory's FBX. Leaves the controller graph alone (rebuilding it churns sub-asset
         /// ids). Batchmode: <c>-executeMethod DeckArpg.Editor.CharacterAnimatorBuilder.BuildCharacterModels</c>.
         /// </summary>
         [MenuItem("DeckArpg/Art/Build Character Models")]
@@ -140,6 +203,13 @@ namespace DeckArpg.Editor
                 var prefab = BuildModelPrefab(character, overrides);
                 character.Assign(set, prefab);
                 Debug.Log($"[CharacterAnimatorBuilder] {character.Name}: {character.PrefabPath}");
+            }
+            foreach (var accessory in Accessories)
+            {
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(accessory.FbxPath);
+                if (model == null) Debug.Log($"[CharacterAnimatorBuilder] {accessory.Trial}: no accessory at {accessory.FbxPath}");
+                else Debug.Log($"[CharacterAnimatorBuilder] {accessory.Trial}: {accessory.FbxPath}");
+                accessory.Assign(set, model); // a static model needs no prefab
             }
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
@@ -190,6 +260,7 @@ namespace DeckArpg.Editor
                 animator.runtimeAnimatorController = overrides;
                 animator.applyRootMotion = false;
                 animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                character.Decorate?.Invoke(instance);
                 return PrefabUtility.SaveAsPrefabAsset(instance, character.PrefabPath);
             }
             finally

@@ -200,6 +200,37 @@ namespace DeckArpg.Tests.PlayMode
             return model;
         }
 
+        /// <summary>
+        /// Like an imported rigged FBX: a skin bound to hips and head at the rest pose, but the bones left in another
+        /// pose (an FBX keeps the pose it was exported in). Returns the rest local positions to put the bones back.
+        /// </summary>
+        private GameObject PosedSkinnedStandIn(out Vector3 hipsRest, out Vector3 headRest)
+        {
+            var model = RiggedStandIn();
+            var hips = Bone(model, "hips");
+            var head = Bone(model, "head");
+            var body = new GameObject("Body").AddComponent<SkinnedMeshRenderer>();
+            body.transform.SetParent(model.transform, false);
+            var mesh = new Mesh { name = "BodyMesh" };
+            mesh.vertices = new[] { Vector3.zero, Vector3.up, Vector3.right };
+            mesh.triangles = new[] { 0, 1, 2 };
+            mesh.boneWeights = new[] { new BoneWeight { weight0 = 1f }, new BoneWeight { weight0 = 1f }, new BoneWeight { weight0 = 1f } };
+            mesh.bindposes = new[]
+            {
+                hips.worldToLocalMatrix * body.transform.localToWorldMatrix,
+                head.worldToLocalMatrix * body.transform.localToWorldMatrix,
+            };
+            body.sharedMesh = mesh;
+            body.bones = new[] { hips, head };
+            spawned.Add(mesh);
+            hipsRest = hips.localPosition;
+            headRest = head.localPosition;
+            hips.localRotation = Quaternion.Euler(70f, 0f, 30f); // the exported pose, not the rest
+            hips.localPosition += new Vector3(0.2f, -0.3f, 0.1f);
+            head.localPosition += new Vector3(0f, 0.4f, -0.2f);
+            return model;
+        }
+
         /// <summary>Like an imported static FBX: an empty root at the model origin, the mesh at its authored place.</summary>
         private GameObject StandInAccessory(bool withCollider = false)
         {
@@ -259,6 +290,26 @@ namespace DeckArpg.Tests.PlayMode
             // It now follows the bone.
             head.localPosition += Vector3.up * 0.5f;
             AssertNear(model.transform.TransformPoint(MaskOffset + Vector3.up * 0.5f), mask.position, "follows the bone");
+        }
+
+        [Test]
+        public void Attach_ToASkinnedModelExportedOffRest_KeepsTheOffsetFromTheBindPose()
+        {
+            var c = Greybox();
+            var model = c.Slot.Equip(PosedSkinnedStandIn(out var hipsRest, out var headRest));
+            var hips = Bone(model, "hips");
+            var head = Bone(model, "head");
+
+            var accessory = c.Slot.Attach(StandInAccessory(), "head");
+
+            Assert.AreSame(head, accessory.transform.parent);
+            // Back at rest, the piece is where it was authored, not shifted by the exported pose.
+            hips.localRotation = Quaternion.identity;
+            hips.localPosition = hipsRest;
+            head.localPosition = headRest;
+            var mask = accessory.GetComponentInChildren<Renderer>().transform;
+            AssertNear(model.transform.TransformPoint(MaskOffset), mask.position, "authored place at the bind pose");
+            AssertNear(Vector3.one * 0.2f, mask.lossyScale, "unscaled");
         }
 
         [Test]
