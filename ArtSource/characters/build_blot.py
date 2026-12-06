@@ -680,3 +680,5 @@ if __name__ == "__main__":
     args = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     if args:
         bpy.ops.wm.save_as_mainfile(filepath=str(Path(args[0]).resolve()))
+        bpy.ops.file.make_paths_relative()  # no home-folder paths in the committed .blend
+        bpy.ops.wm.save_mainfile()
