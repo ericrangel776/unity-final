@@ -1,0 +1,179 @@
+using System.Collections.Generic;
+using DeckArpg.Core;
+using UnityEditor;
+using UnityEditor.Animations;
+using UnityEngine;
+using P = DeckArpg.Gameplay.CharacterAnimatorParams;
+
+namespace DeckArpg.Editor
+{
+    /// <summary>
+    /// Generates the shared humanoid Animator controller (docs/specs/m5.3-pipeline-pilot.md). Every state plays its own
+    /// empty placeholder clip, so a character's <see cref="AnimatorOverrideController"/> can give each state a real
+    /// clip. Transitions are instant (stepped poses don't blend). The controller is rebuilt in place, so its GUID and
+    /// every override pointing at it survive. Batchmode: <c>-executeMethod DeckArpg.Editor.CharacterAnimatorBuilder.BuildAll</c>.
+    /// </summary>
+    public static class CharacterAnimatorBuilder
+    {
+        public const string AnimationFolder = "Assets/_Project/Art/Animation";
+        public const string PlaceholderFolder = AnimationFolder + "/Placeholders";
+        public const string ControllerPath = AnimationFolder + "/Humanoid.controller";
+        public const string PlaceholderPrefix = "Placeholder_";
+
+        private static readonly string[] states = BuildStateList();
+
+        /// <summary>Every state of the controller, in graph order.</summary>
+        public static IReadOnlyList<string> States => states;
+
+        private static string[] BuildStateList()
+        {
+            var list = new List<string>
+            {
+                P.IdleState, P.WalkState, P.WindUpState, P.SwingState, P.HitState, P.StunState, P.DeathState
+            };
+            foreach (CardShape shape in System.Enum.GetValues(typeof(CardShape))) list.Add(P.AttackState(shape));
+            return list.ToArray();
+        }
+
+        public static bool IsLooping(string state) => state == P.IdleState || state == P.WalkState;
+
+        public static string PlaceholderPath(string state) => $"{PlaceholderFolder}/{PlaceholderPrefix}{state}.anim";
+
+        /// <summary>
+        /// Which of a character's clips plays in <paramref name="state"/>: its own, or a stand-in (Stun uses Hit, every
+        /// Attack uses Swing). Null when the character has neither, so the state keeps its empty placeholder.
+        /// </summary>
+        public static string ClipFor(string state, ICollection<string> available)
+        {
+            if (available.Contains(state)) return state;
+            if (state == P.StunState && available.Contains(P.HitState)) return P.HitState;
+            if (state.StartsWith("Attack_") && available.Contains(P.SwingState)) return P.SwingState;
+            return null;
+        }
+
+        [MenuItem("DeckArpg/Art/Build Character Animators")]
+        public static void BuildAll()
+        {
+            BuildController(BuildPlaceholders());
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Character animators built: {ControllerPath}");
+        }
+
+        /// <summary>One empty clip per state, created once and then reused (so their GUIDs stay put).</summary>
+        public static Dictionary<string, AnimationClip> BuildPlaceholders()
+        {
+            StarterContentBuilder.EnsureFolder(PlaceholderFolder);
+            var clips = new Dictionary<string, AnimationClip>();
+            foreach (var state in states)
+            {
+                string path = PlaceholderPath(state);
+                var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
+                if (clip == null)
+                {
+                    clip = new AnimationClip { name = PlaceholderPrefix + state };
+                    AssetDatabase.CreateAsset(clip, path);
+                }
+                var settings = AnimationUtility.GetAnimationClipSettings(clip);
+                settings.loopTime = IsLooping(state);
+                AnimationUtility.SetAnimationClipSettings(clip, settings);
+                EditorUtility.SetDirty(clip);
+                clips[state] = clip;
+            }
+            return clips;
+        }
+
+        public static AnimatorController BuildController(IReadOnlyDictionary<string, AnimationClip> clips)
+        {
+            StarterContentBuilder.EnsureFolder(AnimationFolder);
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(ControllerPath);
+            var sm = controller.layers[0].stateMachine;
+            Clear(controller, sm);
+
+            controller.AddParameter(P.Speed, AnimatorControllerParameterType.Float);
+            controller.AddParameter(P.WindUp, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.WindingUp, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.WindUpTime, AnimatorControllerParameterType.Float);
+            controller.AddParameter(P.Swing, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Attack, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Shape, AnimatorControllerParameterType.Int);
+            controller.AddParameter(P.Hit, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Stun, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.Death, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Dead, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.BossState, AnimatorControllerParameterType.Int);
+
+            var map = new Dictionary<string, AnimatorState>();
+            for (int i = 0; i < states.Length; i++)
+            {
+                var state = sm.AddState(states[i], new Vector3(300f + 220f * (i % 4), 60f + 90f * (i / 4), 0f));
+                state.motion = clips[states[i]];
+                map[states[i]] = state;
+            }
+            sm.defaultState = map[P.IdleState];
+
+            // The wind-up pose follows the real telegraph (tempo, Elite extension, Chill), not a fixed clip speed.
+            var windUp = map[P.WindUpState];
+            windUp.timeParameterActive = true;
+            windUp.timeParameter = P.WindUpTime;
+
+            // Any State, in priority order: death beats everything, a hit beats a swing, a swing beats a wind-up.
+            FromAny(sm, map[P.DeathState], blockWhenDead: false).AddCondition(AnimatorConditionMode.If, 0f, P.Death);
+            FromAny(sm, map[P.HitState]).AddCondition(AnimatorConditionMode.If, 0f, P.Hit);
+            FromAny(sm, map[P.SwingState]).AddCondition(AnimatorConditionMode.If, 0f, P.Swing);
+            FromAny(sm, windUp).AddCondition(AnimatorConditionMode.If, 0f, P.WindUp);
+            foreach (CardShape shape in System.Enum.GetValues(typeof(CardShape)))
+            {
+                var t = FromAny(sm, map[P.AttackState(shape)]);
+                t.AddCondition(AnimatorConditionMode.If, 0f, P.Attack);
+                t.AddCondition(AnimatorConditionMode.Equals, (int)shape, P.Shape);
+                Link(map[P.AttackState(shape)], map[P.IdleState], exitTime: true);
+            }
+
+            Link(map[P.IdleState], map[P.WalkState], exitTime: false)
+                .AddCondition(AnimatorConditionMode.Greater, P.WalkThreshold, P.Speed);
+            Link(map[P.WalkState], map[P.IdleState], exitTime: false)
+                .AddCondition(AnimatorConditionMode.Less, P.WalkThreshold, P.Speed);
+            // A cancelled telegraph (stun, death) drops the held pose.
+            Link(windUp, map[P.IdleState], exitTime: false).AddCondition(AnimatorConditionMode.IfNot, 0f, P.WindingUp);
+            Link(map[P.SwingState], map[P.IdleState], exitTime: true);
+            Link(map[P.HitState], map[P.StunState], exitTime: true).AddCondition(AnimatorConditionMode.If, 0f, P.Stun);
+            Link(map[P.HitState], map[P.IdleState], exitTime: true).AddCondition(AnimatorConditionMode.IfNot, 0f, P.Stun);
+            Link(map[P.StunState], map[P.IdleState], exitTime: false).AddCondition(AnimatorConditionMode.IfNot, 0f, P.Stun);
+            // Death has no way out: Revived rebinds the Animator.
+
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
+        private static void Clear(AnimatorController controller, AnimatorStateMachine sm)
+        {
+            foreach (var p in controller.parameters) controller.RemoveParameter(p);
+            foreach (var t in sm.anyStateTransitions) sm.RemoveAnyStateTransition(t);
+            foreach (var t in sm.entryTransitions) sm.RemoveEntryTransition(t);
+            foreach (var s in sm.states) sm.RemoveState(s.state);
+            foreach (var m in sm.stateMachines) sm.RemoveStateMachine(m.stateMachine);
+        }
+
+        private static AnimatorStateTransition FromAny(AnimatorStateMachine sm, AnimatorState to, bool blockWhenDead = true)
+        {
+            var t = sm.AddAnyStateTransition(to);
+            t.hasExitTime = false;
+            t.duration = 0f;
+            t.hasFixedDuration = true;
+            t.canTransitionToSelf = false;
+            if (blockWhenDead) t.AddCondition(AnimatorConditionMode.IfNot, 0f, P.Dead);
+            return t;
+        }
+
+        private static AnimatorStateTransition Link(AnimatorState from, AnimatorState to, bool exitTime)
+        {
+            var t = from.AddTransition(to);
+            t.hasExitTime = exitTime;
+            t.exitTime = 1f;
+            t.duration = 0f;
+            t.hasFixedDuration = true;
+            return t;
+        }
+    }
+}
