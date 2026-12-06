@@ -26,6 +26,7 @@ namespace DeckArpg.Gameplay
         private MaterialPropertyBlock block;
         private bool applied;
         private bool hasBaseOverride;
+        private Color baseOverride;
 
         /// <summary>The body's tint owner, added on first use. Captures the renderers that exist at that moment.</summary>
         public static BodyTint For(GameObject body)
@@ -39,12 +40,34 @@ namespace DeckArpg.Gameplay
             // The blob shadow is ground, not body: flashes and variant colours must never reach it.
             renderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(), r => r.GetComponent<BlobShadow>() == null);
             baseColors = new Color[renderers.Length];
-            for (int i = 0; i < renderers.Length; i++)
-            {
-                var m = renderers[i].sharedMaterial;
-                baseColors[i] = m != null && m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : Color.white;
-            }
+            for (int i = 0; i < renderers.Length; i++) baseColors[i] = OwnColor(renderers[i]);
             block = new MaterialPropertyBlock();
+        }
+
+        private static Color OwnColor(Renderer r)
+        {
+            var m = r.sharedMaterial;
+            return m != null && m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : Color.white;
+        }
+
+        /// <summary>
+        /// Takes in renderers made after Awake (an equipped model, docs/specs/m5.3-pipeline-pilot.md). They start from
+        /// the base colour override if one is set, otherwise their own colour. Blob shadows are skipped.
+        /// </summary>
+        public void AddRenderers(Renderer[] more)
+        {
+            if (more == null || more.Length == 0) return;
+            if (renderers == null) return; // not awake yet (inactive): Awake will capture every child renderer then
+            var added = System.Array.FindAll(more, r => r != null && r.GetComponent<BlobShadow>() == null);
+            int start = renderers.Length;
+            System.Array.Resize(ref renderers, start + added.Length);
+            System.Array.Resize(ref baseColors, start + added.Length);
+            for (int i = 0; i < added.Length; i++)
+            {
+                renderers[start + i] = added[i];
+                baseColors[start + i] = hasBaseOverride ? baseOverride : OwnColor(added[i]);
+            }
+            if (!applied && hasBaseOverride) Release();
         }
 
         /// <summary>
@@ -68,6 +91,7 @@ namespace DeckArpg.Gameplay
         {
             for (int i = 0; i < baseColors.Length; i++) baseColors[i] = color;
             hasBaseOverride = true;
+            baseOverride = color;
             if (!applied) Release(); // no layer showing: put the base colour on now
         }
 

@@ -300,6 +300,9 @@ namespace DeckArpg.Editor
             nose.transform.localScale = new Vector3(0.3f, 0.2f, 0.3f);
             nose.GetComponent<Renderer>().sharedMaterial = accentMat;
 
+            // An authored model replaces these two when the character spawns (docs/specs/m5.3-pipeline-pilot.md).
+            root.AddComponent<CharacterModelSlot>().SetGreybox(body, nose);
+
             // Last child: tests and lookups that read the first renderer still find the body.
             BlobShadow.Create(root.transform, GetOrCreateBlobMaterial());
             return root;
