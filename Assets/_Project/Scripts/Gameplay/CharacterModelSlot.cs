@@ -8,7 +8,8 @@ namespace DeckArpg.Gameplay
     /// (capsule body and facing nose); <see cref="Equip"/> swaps them for a model when the character spawns. With no
     /// model the greybox stays, so tests and scenes never depend on art.
     /// The model goes in as the first child, so the first renderer is the model's and the blob shadow stays last. The
-    /// tint owner and the death pop cached their renderers in Awake, so the model is handed to them explicitly.
+    /// tint owner and the death pop cached their renderers in Awake, so the model is handed to them explicitly. A model
+    /// with an Animator gets a <see cref="CharacterAnimatorBridge"/>.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CharacterModelSlot : MonoBehaviour
@@ -53,6 +54,14 @@ namespace DeckArpg.Gameplay
             if (tint != null) tint.AddRenderers(renderers);
             var pop = GetComponent<DeathPop>();
             if (pop != null) pop.AddVisual(model.transform);
+
+            var animator = model.GetComponentInChildren<Animator>(true);
+            if (animator != null)
+            {
+                var bridge = GetComponent<CharacterAnimatorBridge>();
+                if (bridge == null) bridge = gameObject.AddComponent<CharacterAnimatorBridge>();
+                bridge.Bind(animator);
+            }
 
             Model = model;
             return model;
