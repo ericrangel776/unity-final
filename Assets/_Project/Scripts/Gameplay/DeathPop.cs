@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using Unity.Cinemachine;
 using UnityEngine;
 
@@ -23,9 +24,9 @@ namespace DeckArpg.Gameplay
         [SerializeField] private Material particleMaterial;
 
         private CombatantStatus status;
-        private Transform[] visuals;
-        private Renderer[] visualRenderers;
-        private Vector3[] restScales;
+        private readonly List<Transform> visuals = new List<Transform>();
+        private readonly List<Vector3> restScales = new List<Vector3>();
+        private readonly List<Renderer> visualRenderers = new List<Renderer>();
         private ParticleSystem burst;
         private CinemachineImpulseSource impulse;
         private float squashElapsed = -1f;
@@ -61,26 +62,26 @@ namespace DeckArpg.Gameplay
         /// <summary>The direct children that draw the body (captured before any hitbox or FX child exists).</summary>
         private void CacheVisuals()
         {
-            int n = 0;
-            var found = new Transform[transform.childCount];
-            var renderers = new Renderer[transform.childCount];
             foreach (Transform child in transform)
             {
                 var r = child.GetComponent<Renderer>();
-                if (r == null) continue;
-                found[n] = child;
-                renderers[n] = r;
-                n++;
+                if (r == null || visuals.Contains(child)) continue;
+                visuals.Add(child);
+                restScales.Add(child.localScale);
+                visualRenderers.Add(r);
             }
-            visuals = new Transform[n];
-            visualRenderers = new Renderer[n];
-            restScales = new Vector3[n];
-            for (int i = 0; i < n; i++)
-            {
-                visuals[i] = found[i];
-                visualRenderers[i] = renderers[i];
-                restScales[i] = found[i].localScale;
-            }
+        }
+
+        /// <summary>
+        /// Adds a visual made after Awake (an equipped model, docs/specs/m5.3-pipeline-pilot.md): the squash scales
+        /// <paramref name="visual"/> and the pop hides every renderer under it.
+        /// </summary>
+        public void AddVisual(Transform visual)
+        {
+            if (visual == null || visuals.Contains(visual)) return;
+            visuals.Add(visual);
+            restScales.Add(visual.localScale);
+            visualRenderers.AddRange(visual.GetComponentsInChildren<Renderer>(true));
         }
 
         private void BuildBurst()
@@ -125,11 +126,9 @@ namespace DeckArpg.Gameplay
         {
             squashElapsed = -1f;
             IsPopped = false;
-            for (int i = 0; i < visuals.Length; i++)
-            {
+            for (int i = 0; i < visuals.Count; i++)
                 if (visuals[i] != null) visuals[i].localScale = restScales[i];
-                if (visualRenderers[i] != null) visualRenderers[i].enabled = true;
-            }
+            foreach (var r in visualRenderers) if (r != null) r.enabled = true;
             if (burst == null) BuildBurst();
         }
 
@@ -141,7 +140,7 @@ namespace DeckArpg.Gameplay
             // Ease-in collapse, with a brief upward stretch before it flattens.
             float shrink = 1f - t * t;
             float stretchY = 1f + 0.4f * Mathf.Sin(t * Mathf.PI) * (1f - t);
-            for (int i = 0; i < visuals.Length; i++)
+            for (int i = 0; i < visuals.Count; i++)
             {
                 if (visuals[i] == null) continue;
                 var s = restScales[i];

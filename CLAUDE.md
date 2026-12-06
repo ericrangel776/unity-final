@@ -105,3 +105,8 @@ test command and its latest result, and any failed approaches to avoid.
   restore the old store, so batchmode runs never touch the user's real PlayerPrefs.
 - Headless (`-nographics`) PlayMode can't create RenderTextures once frames run, and
   `ShaderUtil.GetSRPBatcherCompatibilityCode` reports "Not initialized" for every shader in batchmode.
+- Character art (M5.3): import armatures with `bakeAxisConversion` **off**. On, a Blender character faces -Z.
+  `BodyTint` multiplies colours, which can't show over a texture (a white flash changes nothing), so DS Lit has
+  `_TintMix` for painted bodies. Pipeline steps are in `ArtSource/README.md`.
+- Blender MCP: Blender Lab's own "MCP" extension also listens on port 9876, and the mcp-for-blender server then
+  hangs on connect. Keep that extension disabled.

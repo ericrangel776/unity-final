@@ -40,7 +40,7 @@ Turn the greybox vertical slice into a game a stranger can download from itch.io
 
 | Event | Source | Animator |
 |---|---|---|
-| Wind-up starts | `TrainingDummyEnemy.TelegraphStarted` | `WindUp` trigger; speed = clip length / actual telegraph duration |
+| Wind-up | `TrainingDummyEnemy.TelegraphStarted` / `TelegraphEnded` | `WindUp` trigger + `WindingUp` bool; motion time = `TelegraphProgress` (see `m5.3-pipeline-pilot.md`) |
 | Swing | `TrainingDummyEnemy.Swung` | `Swing` trigger |
 | Player attack | `CombatActionController.HitboxSpawned` (payload shape) | `Attack` trigger + `Shape` int |
 | Card break / flinch | `CombatantStatus.Broken` / `Flinched` | `Hit` trigger (`Stun` bool while stunned) |

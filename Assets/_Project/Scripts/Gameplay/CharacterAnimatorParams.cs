@@ -1,0 +1,54 @@
+using DeckArpg.Core;
+using UnityEngine;
+
+namespace DeckArpg.Gameplay
+{
+    /// <summary>
+    /// The shared humanoid Animator's parameter and state names (docs/specs/m5.3-pipeline-pilot.md, animation contract
+    /// in docs/specs/m5-overview.md). The editor builds the controller from these, and <see cref="CharacterAnimatorBridge"/>
+    /// writes them, so the two can't drift apart.
+    /// </summary>
+    public static class CharacterAnimatorParams
+    {
+        // Parameters
+        public const string Speed = "Speed";           // float: ground speed in m/s
+        public const string WindUp = "WindUp";         // trigger: a telegraph started
+        public const string WindingUp = "WindingUp";   // bool: the telegraph is still running
+        public const string WindUpTime = "WindUpTime"; // float 0..1: telegraph progress, the WindUp state's motion time
+        public const string Swing = "Swing";           // trigger: the enemy swung (its hitbox spawns now)
+        public const string Attack = "Attack";         // trigger: a card's hitbox spawned (player)
+        public const string Shape = "Shape";           // int: CardShape of that card
+        public const string Hit = "Hit";               // trigger: flinched or card-broken
+        public const string Stun = "Stun";             // bool: stunned
+        public const string Death = "Death";           // trigger: died
+        public const string Dead = "Dead";             // bool: dead (blocks every other state)
+        public const string BossState = "BossState";   // int: BossEnemy.State (no states use it yet)
+
+        public static readonly int SpeedId = Animator.StringToHash(Speed);
+        public static readonly int WindUpId = Animator.StringToHash(WindUp);
+        public static readonly int WindingUpId = Animator.StringToHash(WindingUp);
+        public static readonly int WindUpTimeId = Animator.StringToHash(WindUpTime);
+        public static readonly int SwingId = Animator.StringToHash(Swing);
+        public static readonly int AttackId = Animator.StringToHash(Attack);
+        public static readonly int ShapeId = Animator.StringToHash(Shape);
+        public static readonly int HitId = Animator.StringToHash(Hit);
+        public static readonly int StunId = Animator.StringToHash(Stun);
+        public static readonly int DeathId = Animator.StringToHash(Death);
+        public static readonly int DeadId = Animator.StringToHash(Dead);
+        public static readonly int BossStateId = Animator.StringToHash(BossState);
+
+        /// <summary>Above this ground speed (m/s) the character walks.</summary>
+        public const float WalkThreshold = 0.1f;
+
+        // States (one clip each, so an override controller can give every state its own clip)
+        public const string IdleState = "Idle";
+        public const string WalkState = "Walk";
+        public const string WindUpState = "WindUp";
+        public const string SwingState = "Swing";
+        public const string HitState = "Hit";
+        public const string StunState = "Stun";
+        public const string DeathState = "Death";
+
+        public static string AttackState(CardShape shape) => "Attack_" + shape;
+    }
+}

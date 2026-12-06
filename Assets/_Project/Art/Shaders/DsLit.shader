@@ -9,6 +9,7 @@ Shader "DeckArpg/DS Lit"
         _VertexColorWeight("Vertex colour weight", Range(0, 1)) = 0
         _OutlineColor("Outline colour", Color) = (0.1, 0.08, 0.14, 1)
         _OutlineWidth("Outline width (DS pixels)", Range(0, 4)) = 0
+        _TintMix("Tint over texture (BodyTint)", Range(0, 1)) = 0
     }
 
     SubShader
@@ -30,6 +31,7 @@ Shader "DeckArpg/DS Lit"
             half4 _OutlineColor;
             half _OutlineWidth;
             half _VertexColorWeight;
+            half _TintMix;
         CBUFFER_END
 
         TEXTURE2D(_BaseMap);
@@ -90,7 +92,10 @@ Shader "DeckArpg/DS Lit"
             half4 Frag(Varyings input) : SV_Target
             {
                 UNITY_SETUP_STEREO_EYE_INDEX_POST_VERTEX(input);
-                half4 color = SAMPLE_TEXTURE2D(_BaseMap, sampler_PointRepeat, input.uv) * _BaseColor;
+                half4 texel = SAMPLE_TEXTURE2D(_BaseMap, sampler_PointRepeat, input.uv);
+                // _TintMix lets BodyTint cover a painted body: a white flash or a status colour must show over the
+                // texture, which a plain multiply can't do. On a white (greybox) texture both ends are the same colour.
+                half4 color = lerp(texel * _BaseColor, _BaseColor, _TintMix);
                 color.rgb *= input.light;
                 color.rgb = MixFog(color.rgb, input.fogFactor);
                 return half4(color.rgb, 1.0);

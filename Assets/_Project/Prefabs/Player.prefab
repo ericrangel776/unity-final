@@ -100,6 +100,7 @@ GameObject:
   m_Component:
   - component: {fileID: 5783547288697158413}
   - component: {fileID: 7770060624006147725}
+  - component: {fileID: 6788683447069638467}
   - component: {fileID: 1974628967359001895}
   - component: {fileID: 2210356174249282608}
   - component: {fileID: 4566514264567665511}
@@ -160,6 +161,21 @@ CharacterController:
   m_SkinWidth: 0.08
   m_MinMoveDistance: 0
   m_Center: {x: 0, y: 1, z: 0}
+--- !u!114 &6788683447069638467
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4220050465038504828}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fa5f40712db975f4d8be8c49a869c649, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: DeckArpg.Gameplay::DeckArpg.Gameplay.CharacterModelSlot
+  greybox:
+  - {fileID: 5937457132148451322}
+  - {fileID: 3372027250259148278}
 --- !u!114 &1974628967359001895
 MonoBehaviour:
   m_ObjectHideFlags: 0
