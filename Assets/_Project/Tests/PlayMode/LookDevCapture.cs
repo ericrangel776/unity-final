@@ -99,6 +99,82 @@ namespace DeckArpg.Tests.PlayMode
             Debug.Log($"Look-dev screenshots written to {dir}");
         }
 
+        /// <summary>
+        /// The Blot in the game (docs/specs/m5.3-pipeline-pilot.md): a Vanguard group, the Elite's tint, the held
+        /// wind-up, the swing and the hit flash on the textured body. Writes blot_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureBlot()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            Assert.IsNotNull(director.Models != null ? director.Models.Brute : null, "the run has no Blot model");
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            director.RestartRun(5);
+
+            director.DebugEnterRoom(new MapCard(MapCardKind.Vanguard, 9));
+            yield return Settle();
+            var blot = Wearing(director.Enemies);
+            Assert.IsNotNull(blot, "no Blot in the Vanguard room");
+            yield return Face(blot, 3.2f);
+            yield return Capture(dir, "blot_01_vanguard_idle_retro");
+            RetroSettings.Enabled = false;
+            yield return Capture(dir, "blot_01_vanguard_idle_clean");
+            RetroSettings.Enabled = true;
+
+            director.RestartRun(5);
+            director.DebugEnterRoom(new MapCard(MapCardKind.EliteTrial, 5, EliteTrial.Hexer));
+            yield return Settle();
+            var elite = Wearing(director.Enemies);
+            Assert.IsNotNull(elite, "the Elite should wear the Blot");
+            yield return Face(elite, 2.8f);
+            yield return Capture(dir, "blot_02_elite_idle_retro");
+
+            int swung = -1;
+            elite.Swung += _ => swung = Time.frameCount;
+            TrainingDummyEnemy.DebugFreezeAI = false;
+            Assert.IsTrue(elite.DebugForceTelegraph(), "the Elite should start a wind-up");
+            float until = Time.realtimeSinceStartup + 4f;
+            while (elite.TelegraphProgress < 0.8f && swung < 0 && Time.realtimeSinceStartup < until) yield return null;
+            yield return Capture(dir, "blot_03_elite_windup_hold_retro");
+            RetroSettings.Enabled = false;
+            yield return Capture(dir, "blot_03_elite_windup_hold_clean");
+            RetroSettings.Enabled = true;
+
+            until = Time.realtimeSinceStartup + 4f;
+            while (swung < 0 && Time.realtimeSinceStartup < until) yield return null;
+            yield return null; // the Animator takes the Swing trigger on its next update
+            yield return Capture(dir, "blot_04_elite_swing_retro");
+
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            yield return Settle();
+            elite.Status.TakeHit(new AttackPayload(director.Player.GetComponent<CombatantStatus>().OwnerId, Team.Player,
+                2, false, false, Time.frameCount, CardShape.Strike, Element.Physical));
+            yield return Capture(dir, "blot_05_elite_hit_flash_retro");
+            Debug.Log($"Blot screenshots written to {dir}");
+        }
+
+        private static TrainingDummyEnemy Wearing(IReadOnlyList<TrainingDummyEnemy> enemies)
+        {
+            foreach (var e in enemies)
+                if (e.GetComponent<CharacterModelSlot>() is CharacterModelSlot slot && slot.HasModel) return e;
+            return null;
+        }
+
+        /// <summary>Puts the player <paramref name="distance"/> in front of <paramref name="enemy"/>; the camera follows.</summary>
+        private IEnumerator Face(TrainingDummyEnemy enemy, float distance)
+        {
+            var forward = enemy.transform.forward;
+            forward.y = 0f;
+            RunTestHelpers.Place(director.Player, enemy.transform.position + forward.normalized * distance);
+            yield return Settle();
+        }
+
         private IEnumerator Enter(MapCardKind kind)
         {
             if (kind == MapCardKind.Boss) director.RestartRun(5); // the boss can be forced from any room
