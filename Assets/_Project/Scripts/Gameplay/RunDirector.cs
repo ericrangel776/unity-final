@@ -46,6 +46,8 @@ namespace DeckArpg.Gameplay
         [SerializeField] private int enemyBaseHp = 60;
         [SerializeField] private float eliteScale = 1.4f;
         [SerializeField] private float bossScale = 1.8f;
+        [Tooltip("Authored enemy models (docs/specs/m5.3-pipeline-pilot.md). Empty = every enemy stays greybox.")]
+        [SerializeField] private CharacterModelSet models;
 
         private readonly List<TrainingDummyEnemy> enemies = new List<TrainingDummyEnemy>();
         private CombatantStatus playerStatus;
@@ -71,6 +73,8 @@ namespace DeckArpg.Gameplay
         public ExitDoor Door => door;
         /// <summary>Spawned enemies of the current room that haven't been removed yet.</summary>
         public IReadOnlyList<TrainingDummyEnemy> Enemies => enemies;
+        /// <summary>The enemy models; tests swap in a stand-in set or null (greybox).</summary>
+        public CharacterModelSet Models { get => models; set => models = value; }
         /// <summary>The boss of the current room, or null outside the boss fight.</summary>
         public BossEnemy Boss { get; private set; }
         /// <summary>Raised once the boss is spawned and dealt (boss HUD/FX bind to it).</summary>
@@ -315,6 +319,9 @@ namespace DeckArpg.Gameplay
             facing.y = 0f;
             var enemy = Instantiate(enemyPrefab, position, Quaternion.LookRotation(facing));
             enemy.name = $"{room.Kind} {variant} Enemy {index + 1}";
+            // Before the tint, size and look: the model must be in place when they apply to the body.
+            var slot = enemy.GetComponent<CharacterModelSlot>();
+            if (slot != null && models != null) slot.Equip(models.For(variant, room.Kind));
             enemy.transform.localScale *= scale;
             var pop = enemy.GetComponent<DeathPop>();
             if (pop != null)

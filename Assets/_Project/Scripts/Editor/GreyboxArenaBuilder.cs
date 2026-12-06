@@ -25,6 +25,7 @@ namespace DeckArpg.Editor
         public const string MaterialFolder = "Assets/_Project/Art/Materials";
         public const string PlayerPrefabPath = PrefabFolder + "/Player.prefab";
         public const string DummyPrefabPath = PrefabFolder + "/TrainingDummy.prefab";
+        public const string CharacterModelsPath = "Assets/_Project/ScriptableObjects/CharacterModels.asset";
 
         private const float ArenaHalfSize = 12f;
         private static readonly Quaternion IsoRotation = Quaternion.Euler(50f, 45f, 0f);
@@ -116,6 +117,7 @@ namespace DeckArpg.Editor
             so.FindProperty("content").objectReferenceValue = content;
             so.FindProperty("enemyPrefab").objectReferenceValue = dummyPrefab.GetComponent<TrainingDummyEnemy>();
             so.FindProperty("player").objectReferenceValue = player.GetComponent<PlayerCombatInput>();
+            so.FindProperty("models").objectReferenceValue = GetOrCreateCharacterModels();
             so.ApplyModifiedPropertiesWithoutUndo();
             BuildRunUi(director);
 
@@ -306,6 +308,20 @@ namespace DeckArpg.Editor
             // Last child: tests and lookups that read the first renderer still find the body.
             BlobShadow.Create(root.transform, GetOrCreateBlobMaterial());
             return root;
+        }
+
+        /// <summary>
+        /// The run's enemy model set (docs/specs/m5.3-pipeline-pilot.md). Created empty (all greybox); the character
+        /// animator builder fills it once a model is imported. An existing asset is kept as it is.
+        /// </summary>
+        public static CharacterModelSet GetOrCreateCharacterModels()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<CharacterModelSet>(CharacterModelsPath);
+            if (set != null) return set;
+            StarterContentBuilder.EnsureFolder(CharacterModelsPath.Substring(0, CharacterModelsPath.LastIndexOf('/')));
+            set = ScriptableObject.CreateInstance<CharacterModelSet>();
+            AssetDatabase.CreateAsset(set, CharacterModelsPath);
+            return set;
         }
 
         private static void AssignDeck(DeckRuntimeManager manager, List<CardData> deck)
