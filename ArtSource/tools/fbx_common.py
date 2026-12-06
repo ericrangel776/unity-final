@@ -1,9 +1,11 @@
-"""Helpers shared by the headless FBX exporters (export_fbx.py for props, export_character.py for characters).
+"""Helpers shared by the headless FBX exporters (export_fbx.py for props and accessories, export_character.py for
+characters).
 
 Scripts run with `blender -b <file> -P tools/<script>.py`, which does not put tools/ on sys.path, so each exporter adds
 its own folder before importing this module.
 """
 
+import shutil
 from pathlib import Path
 
 import bpy
@@ -64,3 +66,27 @@ def scrub_source_path(out: Path) -> None:
         if variant.encode("utf-8") in data:
             raise ExportError(f"the FBX still contains a local path under {variant}")
     out.write_bytes(data)
+
+
+def texture_of(material: bpy.types.Material) -> bpy.types.Image | None:
+    if material.node_tree is None:
+        return None
+    images = [
+        n.image for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image
+    ]
+    return images[0] if images else None
+
+
+def copy_texture(image: bpy.types.Image, out: Path, material: str) -> Path:
+    """Art/Models/<sub>/x.fbx -> Art/Textures/<sub>/<material>.png."""
+    target = out.parents[2] / "Textures" / out.parent.name / f"{material}.png"
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if image.packed_file is not None:
+        target.write_bytes(image.packed_file.data)
+    else:
+        source = Path(bpy.path.abspath(image.filepath)).resolve()
+        if not source.is_file():
+            raise ExportError(f"texture file not found: {source}")
+        if source != target:
+            shutil.copyfile(source, target)
+    return target

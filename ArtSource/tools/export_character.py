@@ -15,7 +15,6 @@ settings are the ones the 2-bone probe proved: front -Y in Blender faces +Z in U
 Exits with code 1 on any failure.
 """
 
-import shutil
 import sys
 import traceback
 from pathlib import Path
@@ -24,7 +23,14 @@ import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import rig_humanoid as rig
-from fbx_common import ExportError, parse_output, scrub_source_path, unlink_textures
+from fbx_common import (
+    ExportError,
+    copy_texture,
+    parse_output,
+    scrub_source_path,
+    texture_of,
+    unlink_textures,
+)
 
 DEFAULT_TRIS = (500, 800)
 MAX_TEXTURE = 128
@@ -92,15 +98,6 @@ def check_mesh(
         problems.append(f"expected one material, found {len(mesh.materials)}")
 
 
-def texture_of(material: bpy.types.Material) -> bpy.types.Image | None:
-    if material.node_tree is None:
-        return None
-    images = [
-        n.image for n in material.node_tree.nodes if n.type == "TEX_IMAGE" and n.image
-    ]
-    return images[0] if images else None
-
-
 def check_texture(
     mesh_obj: bpy.types.Object, problems: list[str]
 ) -> bpy.types.Image | None:
@@ -145,21 +142,6 @@ def check_actions(problems: list[str]) -> None:
                 abs(v - 1) > EPS for v in values
             ):
                 problems.append(f"{where} scales")
-
-
-def copy_texture(image: bpy.types.Image, out: Path, material: str) -> Path:
-    """Art/Models/<sub>/x.fbx -> Art/Textures/<sub>/<material>.png."""
-    target = out.parents[2] / "Textures" / out.parent.name / f"{material}.png"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    if image.packed_file is not None:
-        target.write_bytes(image.packed_file.data)
-    else:
-        source = Path(bpy.path.abspath(image.filepath)).resolve()
-        if not source.is_file():
-            raise ExportError(f"texture file not found: {source}")
-        if source != target:
-            shutil.copyfile(source, target)
-    return target
 
 
 def export(out: Path, tris: tuple[int, int]) -> str:

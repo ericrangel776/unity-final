@@ -78,21 +78,21 @@ GHOSTING: Table = {
     "foot.L": ("shin.L", (0.11, 0, 0.1), (0.11, -0.14, 0.0)),
 }
 
-# The Bleed (code: Rusher): a deep hunch about 1.1 m tall, the spine about 30 degrees from horizontal, the long arms
+# The Bleed (code: Rusher): a deep hunch, about 1.1 m to the tips of its back streaks, the spine about 30 degrees from horizontal, the long arms
 # reaching the ground in front of the feet as front legs. Fits a 1.4 m capsule of radius 0.36.
 BLEED: Table = {
     "root": (None, (0, 0, 0), (0, 0, 0.2)),
-    "hips": ("root", (0, 0.2, 0.52), (0, 0.04, 0.61)),
-    "spine": ("hips", (0, 0.04, 0.61), (0, -0.13, 0.71)),
-    "chest": ("spine", (0, -0.13, 0.71), (0, -0.3, 0.81)),
-    "neck": ("chest", (0, -0.3, 0.81), (0, -0.37, 0.88)),
-    "head": ("neck", (0, -0.37, 0.88), (0, -0.48, 1.1)),
-    "upper_arm.L": ("chest", (0.19, -0.24, 0.78), (0.25, -0.33, 0.47)),
-    "forearm.L": ("upper_arm.L", (0.25, -0.33, 0.47), (0.27, -0.38, 0.12)),
-    "hand.L": ("forearm.L", (0.27, -0.38, 0.12), (0.27, -0.52, 0.0)),
-    "thigh.L": ("hips", (0.14, 0.2, 0.52), (0.16, 0.1, 0.28)),
-    "shin.L": ("thigh.L", (0.16, 0.1, 0.28), (0.16, 0.2, 0.07)),
-    "foot.L": ("shin.L", (0.16, 0.2, 0.07), (0.16, 0.06, 0.0)),
+    "hips": ("root", (0, 0.22, 0.42), (0, 0.06, 0.51)),
+    "spine": ("hips", (0, 0.06, 0.51), (0, -0.11, 0.61)),
+    "chest": ("spine", (0, -0.11, 0.61), (0, -0.28, 0.71)),
+    "neck": ("chest", (0, -0.28, 0.71), (0, -0.36, 0.77)),
+    "head": ("neck", (0, -0.36, 0.77), (0, -0.5, 0.86)),
+    "upper_arm.L": ("chest", (0.18, -0.22, 0.68), (0.24, -0.32, 0.4)),
+    "forearm.L": ("upper_arm.L", (0.24, -0.32, 0.4), (0.26, -0.38, 0.1)),
+    "hand.L": ("forearm.L", (0.26, -0.38, 0.1), (0.26, -0.52, 0.0)),
+    "thigh.L": ("hips", (0.13, 0.22, 0.42), (0.15, 0.12, 0.24)),
+    "shin.L": ("thigh.L", (0.15, 0.12, 0.24), (0.15, 0.22, 0.07)),
+    "foot.L": ("shin.L", (0.15, 0.22, 0.07), (0.15, 0.08, 0.0)),
 }
 
 PRESETS: dict[str, Table] = {
