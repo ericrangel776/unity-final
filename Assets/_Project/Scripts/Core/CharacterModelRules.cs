@@ -1,13 +1,36 @@
 namespace DeckArpg.Core
 {
+    /// <summary>The authored bodies an enemy can wear (docs/specs/m5.4a-misprints.md). None = the greybox capsule.</summary>
+    public enum CharacterModel { None, Blot, Ghosting, Bleed }
+
     /// <summary>
-    /// Which enemies wear an authored model (docs/specs/m5.3-pipeline-pilot.md). The M5.3 pilot has only the Blot
-    /// (code: Brute): Brutes and Elites wear it. Elites and the boss are always Brutes, so the boss is excluded by room
-    /// kind; it keeps the greybox until its own model arrives in M5.4, as do Caster and Rusher.
+    /// Which enemy wears which model, and where an Elite trial's accessory goes (docs/specs/m5.4a-misprints.md).
+    /// Elites and the boss are always Brutes, so the boss is excluded by room kind: Belfry keeps the greybox until M5.4c.
     /// </summary>
     public static class CharacterModelRules
     {
-        public static bool UsesBruteModel(EnemyVariant variant, MapCardKind kind) =>
-            variant == EnemyVariant.Brute && kind != MapCardKind.Boss;
+        public static CharacterModel ModelFor(EnemyVariant variant, MapCardKind kind)
+        {
+            if (kind == MapCardKind.Boss) return CharacterModel.None;
+            switch (variant)
+            {
+                case EnemyVariant.Brute: return CharacterModel.Blot;
+                case EnemyVariant.Caster: return CharacterModel.Ghosting;
+                case EnemyVariant.Rusher: return CharacterModel.Bleed;
+                default: return CharacterModel.None;
+            }
+        }
+
+        /// <summary>The Blot's bone an Elite trial's accessory is parented to, or null for no trial.</summary>
+        public static string AccessoryBone(EliteTrial trial)
+        {
+            switch (trial)
+            {
+                case EliteTrial.Veiled: return "head"; // Face Down: the mask sits on the face's bone
+                case EliteTrial.Counterpuncher: return "hand.R"; // Blank Hand: the gauntlet
+                case EliteTrial.Hexer: return "chest"; // House Edge: trim band and brooch
+                default: return null;
+            }
+        }
     }
 }

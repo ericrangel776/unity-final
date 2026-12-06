@@ -22,13 +22,27 @@ namespace DeckArpg.Gameplay
         public static Vector3 ScaleOf(EnemyVariant v) =>
             v == EnemyVariant.Caster ? CasterScale : v == EnemyVariant.Rusher ? RusherScale : Vector3.one;
 
-        /// <summary>Tints and scales <paramref name="enemy"/>. A Brute is left as it is.</summary>
+        /// <summary>
+        /// The scale an authored model takes under a <paramref name="v"/> root: the inverse of <see cref="ScaleOf"/>, so
+        /// the model is not squashed by the root scale that sizes the hitbox (docs/specs/m5.4a-misprints.md).
+        /// </summary>
+        public static Vector3 ModelScaleOf(EnemyVariant v)
+        {
+            var s = ScaleOf(v);
+            return new Vector3(1f / s.x, 1f / s.y, 1f / s.z);
+        }
+
+        /// <summary>
+        /// Tints and scales <paramref name="enemy"/>. A Brute is left as it is. A body wearing an authored model keeps its
+        /// texture: only the greybox gets the variant colour.
+        /// </summary>
         public static void Apply(TrainingDummyEnemy enemy, EnemyVariant v)
         {
             if (enemy == null || v == EnemyVariant.Brute) return;
             var scale = ScaleOf(v);
             enemy.transform.localScale = Vector3.Scale(enemy.transform.localScale, scale);
-            BodyTint.For(enemy.gameObject).SetBaseColor(ColorOf(v));
+            var slot = enemy.GetComponent<CharacterModelSlot>();
+            if (slot == null || !slot.HasModel) BodyTint.For(enemy.gameObject).SetBaseColor(ColorOf(v));
             var pop = enemy.GetComponent<DeathPop>();
             if (pop != null) pop.Scale = (scale.x + scale.y + scale.z) / 3f;
         }

@@ -236,6 +236,70 @@ namespace DeckArpg.Tests.PlayMode
             Assert.That(Vector4.Distance(EnemyVariantLook.CasterColor, shown), Is.LessThan(1e-3f), shown.ToString());
         }
 
+        // ---- look with an authored model (docs/specs/m5.4a-misprints.md) ----
+
+        /// <summary>A variant enemy with a greybox body and a model slot; equipped with a stand-in model when asked.</summary>
+        private TrainingDummyEnemy MakeSlotted(Vector3 position, EnemyVariant variant, bool withModel)
+        {
+            var enemy = MakeEnemy(position, null, variant);
+            var body = FxShapes.CreateVisual(PrimitiveType.Capsule, "Body", enemy.transform, Color.red);
+            var tint = BodyTint.For(enemy.gameObject); // captures the greybox body, like the prefab's HitFlash does
+            Assert.IsNotNull(tint);
+            var slot = enemy.gameObject.AddComponent<CharacterModelSlot>();
+            slot.SetGreybox(body);
+            if (withModel)
+            {
+                var template = new GameObject("LookStandIn");
+                spawned.Add(template);
+                var mesh = FxShapes.CreateVisual(PrimitiveType.Sphere, "Mesh", template.transform, Color.white);
+                mesh.transform.localPosition = Vector3.up;
+                template.SetActive(false);
+                slot.Equip(template, EnemyVariantLook.ModelScaleOf(variant));
+            }
+            return enemy;
+        }
+
+        [TestCase(EnemyVariant.Caster)]
+        [TestCase(EnemyVariant.Rusher)]
+        [TestCase(EnemyVariant.Brute)]
+        public void ModelScale_UndoesTheRootScale(EnemyVariant variant)
+        {
+            var product = Vector3.Scale(EnemyVariantLook.ScaleOf(variant), EnemyVariantLook.ModelScaleOf(variant));
+            Assert.Less(Vector3.Distance(Vector3.one, product), 1e-5f, product.ToString());
+        }
+
+        [UnityTest]
+        public IEnumerator Look_WithoutAModel_KeepsTheVariantColour()
+        {
+            var rusher = MakeSlotted(new Vector3(5f, 0f, 0f), EnemyVariant.Rusher, withModel: false);
+            EnemyVariantLook.Apply(rusher, EnemyVariant.Rusher);
+            yield return null;
+
+            Assert.AreEqual(EnemyVariantLook.RusherScale, rusher.transform.localScale);
+            var block = new MaterialPropertyBlock();
+            rusher.GetComponentInChildren<Renderer>().GetPropertyBlock(block);
+            var shown = block.GetColor(Shader.PropertyToID("_BaseColor"));
+            Assert.That(Vector4.Distance(EnemyVariantLook.RusherColor, shown), Is.LessThan(1e-3f), shown.ToString());
+        }
+
+        [UnityTest]
+        public IEnumerator Look_WithAModel_SkipsTheColour_ButStillScalesTheRoot()
+        {
+            var caster = MakeSlotted(new Vector3(-5f, 0f, 0f), EnemyVariant.Caster, withModel: true);
+            var pop = caster.gameObject.AddComponent<DeathPop>();
+            EnemyVariantLook.Apply(caster, EnemyVariant.Caster);
+            yield return null;
+
+            Assert.AreEqual(EnemyVariantLook.CasterScale, caster.transform.localScale, "the hitbox keeps its size");
+            var s = EnemyVariantLook.CasterScale;
+            Assert.AreEqual((s.x + s.y + s.z) / 3f, pop.Scale, 1e-5f, "the pop is sized as before");
+            var model = caster.GetComponent<CharacterModelSlot>().Model;
+            var block = new MaterialPropertyBlock();
+            model.GetComponentInChildren<Renderer>().GetPropertyBlock(block);
+            Assert.IsTrue(block.isEmpty, "the model keeps its own texture colour");
+            Assert.Less(Vector3.Distance(Vector3.one, model.transform.lossyScale), 1e-4f, "the model is not squashed");
+        }
+
         // ---- mid-air clash ----
 
         private CombatActionController MakePlayer(Vector3 position)

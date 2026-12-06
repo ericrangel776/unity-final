@@ -321,7 +321,14 @@ namespace DeckArpg.Gameplay
             enemy.name = $"{room.Kind} {variant} Enemy {index + 1}";
             // Before the tint, size and look: the model must be in place when they apply to the body.
             var slot = enemy.GetComponent<CharacterModelSlot>();
-            if (slot != null && models != null) slot.Equip(models.For(variant, room.Kind));
+            if (slot != null && models != null)
+            {
+                // The model takes the inverse of the variant's root scale, so the hitbox keeps its size.
+                slot.Equip(models.For(variant, room.Kind), EnemyVariantLook.ModelScaleOf(variant));
+                // Only the Elite itself (always a Brute) wears its trial's accessory, never an add.
+                if (variant == EnemyVariant.Brute && room.Trial != EliteTrial.None)
+                    slot.Attach(models.AccessoryFor(room.Trial), CharacterModelRules.AccessoryBone(room.Trial));
+            }
             enemy.transform.localScale *= scale;
             var pop = enemy.GetComponent<DeathPop>();
             if (pop != null)

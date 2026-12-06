@@ -179,5 +179,158 @@ namespace DeckArpg.Tests.PlayMode
             Assert.IsTrue(mesh.enabled);
             Assert.AreEqual(Vector3.one, model.transform.localScale);
         }
+
+        // --- M5.4a: counter-scale and accessories (docs/specs/m5.4a-misprints.md) ----------------------------------
+
+        private static readonly Vector3 HeadRest = new Vector3(0f, 1.6f, 0f);
+        private static readonly Vector3 MaskOffset = new Vector3(0f, 1.6f, 0.35f); // in model space, in front of the face
+
+        /// <summary>A stand-in shaped like a rigged FBX: Armature/hips/head, the mesh beside the armature.</summary>
+        private GameObject RiggedStandIn()
+        {
+            var model = StandInModel();
+            var armature = new GameObject("Armature").transform;
+            armature.SetParent(model.transform, false);
+            var hips = new GameObject("hips").transform;
+            hips.SetParent(armature, false);
+            hips.localPosition = new Vector3(0f, 0.9f, 0f);
+            var head = new GameObject("head").transform;
+            head.SetParent(hips, false);
+            head.position = hips.position + (HeadRest - hips.localPosition);
+            return model;
+        }
+
+        /// <summary>Like an imported static FBX: an empty root at the model origin, the mesh at its authored place.</summary>
+        private GameObject StandInAccessory(bool withCollider = false)
+        {
+            var accessory = new GameObject("MaskStandIn");
+            spawned.Add(accessory);
+            var mesh = FxShapes.CreateVisual(PrimitiveType.Cube, "Mask", accessory.transform, Color.white);
+            mesh.transform.localPosition = MaskOffset;
+            mesh.transform.localScale = Vector3.one * 0.2f;
+            if (withCollider) mesh.AddComponent<BoxCollider>();
+            accessory.SetActive(false);
+            return accessory;
+        }
+
+        private static Transform Bone(GameObject model, string name)
+        {
+            foreach (var t in model.GetComponentsInChildren<Transform>(true)) if (t.name == name) return t;
+            return null;
+        }
+
+        private static void AssertNear(Vector3 expected, Vector3 actual, string message = null)
+        {
+            Assert.Less(Vector3.Distance(expected, actual), 1e-4f, $"{message} expected {expected} got {actual}");
+        }
+
+        [UnityTest]
+        public IEnumerator CounterScale_IsKept_AfterDeathAndRevive()
+        {
+            var c = Greybox();
+            var counter = EnemyVariantLook.ModelScaleOf(EnemyVariant.Caster);
+            var model = c.Slot.Equip(StandInModel(), counter);
+            Assert.AreEqual(counter, model.transform.localScale);
+            var mesh = ModelRenderer(c.Slot);
+
+            c.Status.TakeHit(Lethal());
+            yield return TestWait.UntilRealtime(() => !mesh.enabled, 1f);
+            Assert.IsFalse(mesh.enabled);
+
+            c.Status.Revive();
+            AssertNear(counter, model.transform.localScale, "the pop restores the counter-scale");
+        }
+
+        [Test]
+        public void Attach_PutsTheAccessoryUnderTheBone_WithItsAuthoredOffset()
+        {
+            var c = Greybox();
+            var model = c.Slot.Equip(RiggedStandIn());
+            var head = Bone(model, "head");
+
+            var accessory = c.Slot.Attach(StandInAccessory(), "head");
+
+            Assert.IsNotNull(accessory);
+            Assert.IsTrue(accessory.activeSelf);
+            Assert.AreSame(head, accessory.transform.parent);
+            var mask = accessory.GetComponentInChildren<Renderer>().transform;
+            AssertNear(model.transform.TransformPoint(MaskOffset), mask.position, "authored place at the rest pose");
+
+            // It now follows the bone.
+            head.localPosition += Vector3.up * 0.5f;
+            AssertNear(model.transform.TransformPoint(MaskOffset + Vector3.up * 0.5f), mask.position, "follows the bone");
+        }
+
+        [Test]
+        public void Attach_UnderACounterScaledModel_KeepsItsAuthoredPlace()
+        {
+            var c = Greybox();
+            c.Root.transform.localScale = EnemyVariantLook.ScaleOf(EnemyVariant.Rusher);
+            var model = c.Slot.Equip(RiggedStandIn(), EnemyVariantLook.ModelScaleOf(EnemyVariant.Rusher));
+
+            var accessory = c.Slot.Attach(StandInAccessory(), "head");
+
+            var mask = accessory.GetComponentInChildren<Renderer>().transform;
+            AssertNear(c.Root.transform.position + MaskOffset, mask.position, "world size, unsquashed");
+            AssertNear(Vector3.one * 0.2f, mask.lossyScale, "unsquashed");
+        }
+
+        [Test]
+        public void Attach_WithNoModel_ReturnsNull()
+        {
+            var c = Greybox();
+
+            Assert.IsNull(c.Slot.Attach(StandInAccessory(), "head"));
+            Assert.IsNull(c.Root.GetComponentInChildren<BoxCollider>());
+        }
+
+        [Test]
+        public void Attach_NullPrefab_ReturnsNull()
+        {
+            var c = Greybox();
+            c.Slot.Equip(RiggedStandIn());
+
+            Assert.IsNull(c.Slot.Attach(null, "head"));
+        }
+
+        [Test]
+        public void Attach_MissingBone_ReturnsNull_AndAddsNothing()
+        {
+            var c = Greybox();
+            var model = c.Slot.Equip(RiggedStandIn());
+            int renderers = model.GetComponentsInChildren<Renderer>(true).Length;
+
+            Assert.IsNull(c.Slot.Attach(StandInAccessory(), "hand.R"));
+            Assert.IsNull(c.Slot.Attach(StandInAccessory(), null));
+            Assert.AreEqual(renderers, model.GetComponentsInChildren<Renderer>(true).Length);
+        }
+
+        [UnityTest]
+        public IEnumerator Attach_RemovesColliders()
+        {
+            var c = Greybox();
+            c.Slot.Equip(RiggedStandIn());
+
+            var accessory = c.Slot.Attach(StandInAccessory(withCollider: true), "head");
+
+            var collider = accessory.GetComponentInChildren<Collider>();
+            Assert.IsTrue(collider == null || !collider.enabled, "off at once");
+            yield return null;
+            Assert.IsNull(accessory.GetComponentInChildren<Collider>(), "destroyed");
+        }
+
+        [UnityTest]
+        public IEnumerator Flash_ReachesTheAccessory()
+        {
+            var c = Greybox();
+            c.Slot.Equip(RiggedStandIn());
+            var accessory = c.Slot.Attach(StandInAccessory(), "head");
+            var tint = c.Root.GetComponent<BodyTint>();
+
+            tint.Set(BodyTint.Layer.Flash, Color.cyan);
+            yield return null;
+
+            AssertColor(Color.cyan, BlockColor(accessory.GetComponentInChildren<Renderer>()));
+        }
     }
 }
