@@ -75,17 +75,21 @@ namespace DeckArpg.Editor
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePathFor(modelPath, name));
             if (tex != null) mat.mainTexture = tex; // _BaseMap
             else Debug.LogWarning($"[ArtMaterialBinder] no texture at {TexturePathFor(modelPath, name)}");
-            ConfigureDsLit(mat);
+            ConfigureDsLit(mat, ArtImportRules.IsCharacter(modelPath) ? GreyboxArenaBuilder.OutlinePixels : 0f);
             AssetDatabase.CreateAsset(mat, path);
             return mat;
         }
 
-        /// <summary>White base colour (BodyTint drives it at runtime), no vertex colours, no outline.</summary>
-        private static void ConfigureDsLit(Material mat)
+        /// <summary>
+        /// White base colour (BodyTint drives it at runtime), no vertex colours. Characters get the ink outline the
+        /// greybox characters have (docs/specs/m5.3-pipeline-pilot.md); props get none.
+        /// </summary>
+        private static void ConfigureDsLit(Material mat, float outlinePixels = 0f)
         {
             mat.color = Color.white;
             mat.SetFloat(DsShaders.VertexColorWeightId, 0f);
-            DsShaders.ConfigureOutline(mat, 0f, Color.black);
+            DsShaders.ConfigureOutline(mat, outlinePixels,
+                outlinePixels > 0f ? GreyboxArenaBuilder.OutlineColor : Color.black);
         }
 
         /// <summary>

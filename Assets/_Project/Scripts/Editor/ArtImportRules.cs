@@ -10,6 +10,11 @@ namespace DeckArpg.Editor
     /// lines. They are capped at 128 px, and prop textures (<c>Art/Textures/Props</c>) at 64 px.</item>
     /// <item>Models under <c>Art/Models</c> skip cameras and lights. Their materials are remapped to committed
     /// <c>.mat</c> assets by <see cref="ArtMaterialBinder"/>.</item>
+    /// <item>Characters (<c>Art/Models/Characters</c>, docs/specs/m5.3-pipeline-pilot.md) import as a Generic rig with
+    /// their own avatar, no root motion and no animation compression. Clips are named after the Blender action and
+    /// only Idle and Walk loop. Every key gets constant tangents, so the stepped poses hold exactly until the next key.
+    /// Front is -Y in Blender and +Z in Unity, as for props. Unity's axis bake stays off: on an armature it turns the
+    /// character to face -Z (found with a 2-bone probe, docs/specs/m5.3-pipeline-pilot.md).</item>
     /// </list>
     /// </summary>
     public class ArtImportRules : AssetPostprocessor
@@ -19,12 +24,25 @@ namespace DeckArpg.Editor
         public const string MaterialRoot = "Assets/_Project/Art/Materials/";
         public const string PropRoot = ModelRoot + "Props/";
         public const string PropTextureRoot = TextureRoot + "Props/";
+        public const string CharacterRoot = ModelRoot + "Characters/";
         public const int MaxTextureSize = 128;
         public const int MaxPropTextureSize = 64;
 
         // Bump to reimport after changing a rule. Unity then reimports every texture and model in the project,
         // packages included (about 15 s), so bump it rarely.
-        public override uint GetVersion() => 4;
+        public override uint GetVersion() => 5;
+
+        public static bool IsCharacter(string path) => path.StartsWith(CharacterRoot);
+
+        /// <summary>Blender names FBX takes "Armature|Action"; the clip keeps the action's name.</summary>
+        public static string ClipName(string takeName)
+        {
+            if (string.IsNullOrEmpty(takeName)) return takeName;
+            int bar = takeName.LastIndexOf('|');
+            return bar < 0 ? takeName : takeName.Substring(bar + 1);
+        }
+
+        public static bool IsLoopingClip(string clipName) => CharacterAnimatorBuilder.IsLooping(clipName);
 
         private void OnPreprocessTexture()
         {
@@ -47,6 +65,64 @@ namespace DeckArpg.Editor
             {
                 importer.animationType = ModelImporterAnimationType.None;
                 importer.importAnimation = false;
+            }
+            else if (IsCharacter(assetPath))
+            {
+                importer.animationType = ModelImporterAnimationType.Generic;
+                importer.avatarSetup = ModelImporterAvatarSetup.CreateFromThisModel;
+                importer.importAnimation = true;
+                importer.animationCompression = ModelImporterAnimationCompression.Off;
+                importer.importBlendShapes = false;
+                importer.importVisibility = false;
+                importer.importConstraints = false;
+                importer.addCollider = false;
+                importer.optimizeGameObjects = false; // M5.4 hangs weapons off the hand bones
+                // Unity's own axis bake turns a Blender armature to face -Z. Without it the FBX root stays identity
+                // (the axis change sits on the Armature node, undone by the root bone) and -Y in Blender faces +Z.
+                importer.bakeAxisConversion = false;
+                importer.motionNodeName = "";
+            }
+        }
+
+        private void OnPreprocessAnimation()
+        {
+            if (!IsCharacter(assetPath)) return;
+            var importer = (ModelImporter)assetImporter;
+            var clips = importer.defaultClipAnimations;
+            foreach (var clip in clips)
+            {
+                clip.name = ClipName(clip.takeName);
+                clip.loopTime = IsLoopingClip(clip.name);
+                // In-place clips: keep the root where the code puts it.
+                clip.lockRootRotation = true;
+                clip.lockRootHeightY = false;
+                clip.lockRootPositionXZ = true;
+                clip.keepOriginalOrientation = true;
+                clip.keepOriginalPositionY = true;
+                clip.keepOriginalPositionXZ = true;
+            }
+            importer.clipAnimations = clips;
+        }
+
+        /// <summary>Stepped keys (docs/design/art-direction.md): every key holds its value until the next one.</summary>
+        private void OnPostprocessAnimation(GameObject root, AnimationClip clip)
+        {
+            if (!IsCharacter(assetPath)) return;
+            MakeStepped(clip);
+        }
+
+        public static void MakeStepped(AnimationClip clip)
+        {
+            foreach (var binding in AnimationUtility.GetCurveBindings(clip))
+            {
+                var curve = AnimationUtility.GetEditorCurve(clip, binding);
+                if (curve == null) continue;
+                for (int i = 0; i < curve.length; i++)
+                {
+                    AnimationUtility.SetKeyLeftTangentMode(curve, i, AnimationUtility.TangentMode.Constant);
+                    AnimationUtility.SetKeyRightTangentMode(curve, i, AnimationUtility.TangentMode.Constant);
+                }
+                AnimationUtility.SetEditorCurve(clip, binding, curve);
             }
         }
     }
