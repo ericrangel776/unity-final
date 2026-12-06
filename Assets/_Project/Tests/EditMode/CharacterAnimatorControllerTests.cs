@@ -80,6 +80,13 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
+        public void Placeholders_HaveALength_SoExitTimesWork()
+        {
+            foreach (var name in CharacterAnimatorBuilder.States)
+                Assert.AreEqual(CharacterAnimatorBuilder.PlaceholderSeconds, State(name).motion.averageDuration, 1e-4f, name);
+        }
+
+        [Test]
         public void DefaultState_IsIdle()
         {
             Assert.AreEqual(P.IdleState, sm.defaultState.name);

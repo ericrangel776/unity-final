@@ -19,6 +19,11 @@ namespace DeckArpg.Editor
         public const string PlaceholderFolder = AnimationFolder + "/Placeholders";
         public const string ControllerPath = AnimationFolder + "/Humanoid.controller";
         public const string PlaceholderPrefix = "Placeholder_";
+        public const float PlaceholderSeconds = 1f;
+        public const string PlaceholderCurvePath = "__placeholder";
+
+        private static readonly EditorCurveBinding PlaceholderBinding =
+            EditorCurveBinding.FloatCurve(PlaceholderCurvePath, typeof(Transform), "m_LocalPosition.x");
 
         private static readonly string[] states = BuildStateList();
 
@@ -73,6 +78,9 @@ namespace DeckArpg.Editor
                     clip = new AnimationClip { name = PlaceholderPrefix + state };
                     AssetDatabase.CreateAsset(clip, path);
                 }
+                // An empty clip is 0 s long, which makes exit-time transitions fire at once. A constant curve on a path no
+                // model has gives it a length without animating anything.
+                AnimationUtility.SetEditorCurve(clip, PlaceholderBinding, AnimationCurve.Constant(0f, PlaceholderSeconds, 0f));
                 var settings = AnimationUtility.GetAnimationClipSettings(clip);
                 settings.loopTime = IsLooping(state);
                 AnimationUtility.SetAnimationClipSettings(clip, settings);
