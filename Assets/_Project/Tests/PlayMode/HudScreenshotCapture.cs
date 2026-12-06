@@ -60,6 +60,15 @@ namespace DeckArpg.Tests.PlayMode
             Assert.IsNotNull(cam, "Main camera missing.");
             rt = new RenderTexture(1920, 1080, 24);
             cam.targetTexture = rt;
+            MoveOverlaysToCamera();
+        }
+
+        /// <summary>
+        /// Moves overlay canvases onto the capture camera. Also run before each shot: some overlays are made later
+        /// (the enemy label canvas comes with the first enemy).
+        /// </summary>
+        private void MoveOverlaysToCamera()
+        {
             foreach (var canvas in Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None))
             {
                 if (canvas.renderMode != RenderMode.ScreenSpaceOverlay) continue;
@@ -631,6 +640,7 @@ namespace DeckArpg.Tests.PlayMode
         private IEnumerator Capture(string dir, string name)
         {
             Time.timeScale = 0f;
+            MoveOverlaysToCamera();
             Canvas.ForceUpdateCanvases();
             yield return null;
             yield return null;
