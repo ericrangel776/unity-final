@@ -16,6 +16,10 @@ namespace DeckArpg.UI
         public const int FieldFontSize = 26;
         /// <summary>The relic row shrinks to fit its cell, but never below 70% of the field size.</summary>
         public const int MinRelicsFontSize = 18;
+        /// <summary>Where the strip sits, in reference pixels (1920x1080) down from the top of the screen.</summary>
+        public const float TopOffset = 84f, Height = 56f;
+        /// <summary>The strip's bottom edge, down from the top: on-screen labels stay below it.</summary>
+        public const float BottomFromTop = TopOffset + Height;
         private static readonly Color Back = new Color(0.05f, 0.06f, 0.08f, 0.75f);
         private static readonly Color Momentum = new Color(1f, 0.55f, 0.25f);
 
@@ -55,7 +59,7 @@ namespace DeckArpg.UI
         {
             var canvas = UiFactory.CreateOverlayCanvas(transform, "RunHudCanvas", SortingOrder);
             var rect = UiFactory.CreateImage(canvas.transform, "Strip", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -84f), new Vector2(1400f, 56f), Back).rectTransform;
+                new Vector2(0f, -TopOffset), new Vector2(1400f, Height), Back).rectTransform;
             strip = rect.gameObject;
 
             room = Field(rect, "Room", 0f, 220f, Color.white);
