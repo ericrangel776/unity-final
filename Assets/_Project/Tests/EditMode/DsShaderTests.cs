@@ -53,6 +53,16 @@ namespace DeckArpg.Tests.EditMode
             finally { Object.DestroyImmediate(material); }
         }
 
+        // BodyTint covers a painted body with _TintMix (flash, Elite and status cues); 0 by default = plain texture.
+        [Test]
+        public void DsLit_ExposesTintMix_DefaultingToTheTexture()
+        {
+            var shader = Load(DsShaders.LitName);
+            int index = shader.FindPropertyIndex("_TintMix");
+            Assert.GreaterOrEqual(index, 0, "no _TintMix");
+            Assert.AreEqual(0f, shader.GetPropertyDefaultFloatValue(index));
+        }
+
         [Test]
         public void DsLit_HasAnOutlinePassThatUrpDrawsWithTheForwardPass()
         {

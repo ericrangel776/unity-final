@@ -7,6 +7,9 @@ namespace DeckArpg.Gameplay
     /// <see cref="ElementStatusFx"/> each set a layer; the highest active layer is applied once per frame through a
     /// <see cref="MaterialPropertyBlock"/> (shared materials are never modified). A flash ending hands the body back to
     /// whatever tint is still active, instead of wiping it. Added on demand by <see cref="For"/>.
+    /// On a painted model a colour multiplied over the texture barely shows (and white not at all), so each layer also
+    /// sets DS Lit's <c>_TintMix</c>: the flash covers the texture, other tints blend <see cref="TextureTintMix"/> of the
+    /// way. A greybox body has a white texture, where the mix changes nothing.
     /// </summary>
     [DefaultExecutionOrder(1000)] // after every FX LateUpdate that sets a layer this frame
     public sealed class BodyTint : MonoBehaviour
@@ -15,6 +18,9 @@ namespace DeckArpg.Gameplay
         public enum Layer { Status = 0, State = 1, Flash = 2 }
 
         private const int LayerCount = 3;
+
+        /// <summary>How far a full-strength status or state tint covers a painted body's texture (a flash covers all).</summary>
+        public const float TextureTintMix = 0.6f;
         private static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
 
         private readonly bool[] active = new bool[LayerCount];
@@ -116,10 +122,14 @@ namespace DeckArpg.Gameplay
                 if (renderers[r] == null) continue;
                 var from = fromWhite[top] ? Color.white : baseColors[r];
                 block.SetColor(BaseColorId, Color.Lerp(from, colors[top], amounts[top]));
+                block.SetFloat(DsShaders.TintMixId, MixFor(top));
                 renderers[r].SetPropertyBlock(block);
             }
             applied = true;
         }
+
+        private float MixFor(int layer) =>
+            Mathf.Clamp01(amounts[layer] * (layer == (int)Layer.Flash ? 1f : TextureTintMix));
 
         private void OnDisable()
         {
@@ -136,6 +146,7 @@ namespace DeckArpg.Gameplay
                 if (hasBaseOverride)
                 {
                     block.SetColor(BaseColorId, baseColors[r]);
+                    block.SetFloat(DsShaders.TintMixId, 0f); // the block is reused: drop the last layer's mix
                     renderers[r].SetPropertyBlock(block);
                 }
                 else renderers[r].SetPropertyBlock(null);

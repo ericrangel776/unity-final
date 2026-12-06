@@ -23,6 +23,8 @@ namespace DeckArpg.Gameplay
         public static readonly int VertexColorWeightId = Shader.PropertyToID("_VertexColorWeight");
         public static readonly int OutlineColorId = Shader.PropertyToID("_OutlineColor");
         public static readonly int OutlineWidthId = Shader.PropertyToID("_OutlineWidth");
+        /// <summary>DS Lit: how far a painted body's texture gives way to <c>_BaseColor</c> (BodyTint, 0 = texture).</summary>
+        public static readonly int TintMixId = Shader.PropertyToID("_TintMix");
         private static readonly int SrcBlendId = Shader.PropertyToID("_SrcBlend");
         private static readonly int DstBlendId = Shader.PropertyToID("_DstBlend");
         private static readonly int ZWriteId = Shader.PropertyToID("_ZWrite");
