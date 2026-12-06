@@ -12,4 +12,4 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b7e99d731aa14c499f05f6fd782f228, type: 3}
   m_Name: CharacterModels
   m_EditorClassIdentifier: DeckArpg.Gameplay::DeckArpg.Gameplay.CharacterModelSet
-  brute: {fileID: 0}
+  brute: {fileID: 3539013650745870991, guid: b882effb750265e49a9cf250f5583497, type: 3}

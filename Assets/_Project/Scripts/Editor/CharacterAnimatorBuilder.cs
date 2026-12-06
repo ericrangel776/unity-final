@@ -90,6 +90,114 @@ namespace DeckArpg.Editor
             return clips;
         }
 
+        // --- Characters -------------------------------------------------------------------------------------------
+
+        public const string ModelFolder = ArtImportRules.CharacterRoot;
+        public const string ModelPrefabFolder = GreyboxArenaBuilder.PrefabFolder + "/Models";
+
+        /// <summary>A character model the run can wear: its FBX, and where it goes in the <see cref="CharacterModelSet"/>.</summary>
+        public sealed class Character
+        {
+            public string Name;
+            public string Fbx;
+            public System.Action<Gameplay.CharacterModelSet, GameObject> Assign;
+
+            public string FbxPath => ModelFolder + Fbx;
+            public string OverridePath => $"{AnimationFolder}/{Name}.overrideController";
+            public string PrefabPath => $"{ModelPrefabFolder}/{Name}.prefab";
+        }
+
+        public static readonly Character[] Characters =
+        {
+            new Character { Name = "Blot", Fbx = "blot.fbx", Assign = (set, prefab) => set.Brute = prefab },
+        };
+
+        /// <summary>
+        /// For every character whose FBX is imported: bind its materials, map the controller's placeholders to its clips
+        /// in an override controller, save a model prefab (FBX + Animator, no root motion) and put it in the run's
+        /// <see cref="Gameplay.CharacterModelSet"/>. Leaves the controller graph alone (rebuilding it churns sub-asset
+        /// ids). Batchmode: <c>-executeMethod DeckArpg.Editor.CharacterAnimatorBuilder.BuildCharacterModels</c>.
+        /// </summary>
+        [MenuItem("DeckArpg/Art/Build Character Models")]
+        public static void BuildCharacterModels()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            if (controller == null)
+            {
+                BuildAll();
+                controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
+            }
+            ArtMaterialBinder.BindAll();
+            var set = GreyboxArenaBuilder.GetOrCreateCharacterModels();
+            foreach (var character in Characters)
+            {
+                if (AssetDatabase.LoadAssetAtPath<GameObject>(character.FbxPath) == null)
+                {
+                    Debug.Log($"[CharacterAnimatorBuilder] {character.Name}: no model at {character.FbxPath}, stays greybox");
+                    continue;
+                }
+                var overrides = BuildOverride(character, controller);
+                var prefab = BuildModelPrefab(character, overrides);
+                character.Assign(set, prefab);
+                Debug.Log($"[CharacterAnimatorBuilder] {character.Name}: {character.PrefabPath}");
+            }
+            EditorUtility.SetDirty(set);
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>The clips imported from an FBX, by name (Unity's internal preview clips skipped).</summary>
+        public static Dictionary<string, AnimationClip> ModelClips(string fbxPath)
+        {
+            var clips = new Dictionary<string, AnimationClip>();
+            foreach (var asset in AssetDatabase.LoadAllAssetsAtPath(fbxPath))
+                if (asset is AnimationClip clip && !clip.name.StartsWith("__preview__")) clips[clip.name] = clip;
+            return clips;
+        }
+
+        public static AnimatorOverrideController BuildOverride(Character character, RuntimeAnimatorController controller)
+        {
+            var clips = ModelClips(character.FbxPath);
+            var overrides = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(character.OverridePath);
+            if (overrides == null)
+            {
+                overrides = new AnimatorOverrideController(controller) { name = character.Name };
+                AssetDatabase.CreateAsset(overrides, character.OverridePath);
+            }
+            overrides.runtimeAnimatorController = controller;
+            var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>();
+            foreach (var state in states)
+            {
+                var placeholder = AssetDatabase.LoadAssetAtPath<AnimationClip>(PlaceholderPath(state));
+                string clip = ClipFor(state, clips.Keys);
+                pairs.Add(new KeyValuePair<AnimationClip, AnimationClip>(placeholder, clip != null ? clips[clip] : null));
+            }
+            overrides.ApplyOverrides(pairs);
+            EditorUtility.SetDirty(overrides);
+            return overrides;
+        }
+
+        /// <summary>A prefab variant of the FBX with the character's override controller and root motion off.</summary>
+        public static GameObject BuildModelPrefab(Character character, RuntimeAnimatorController overrides)
+        {
+            StarterContentBuilder.EnsureFolder(ModelPrefabFolder);
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(character.FbxPath);
+            var instance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+            try
+            {
+                instance.name = character.Name;
+                var animator = instance.GetComponent<Animator>();
+                if (animator == null) animator = instance.AddComponent<Animator>();
+                animator.runtimeAnimatorController = overrides;
+                animator.applyRootMotion = false;
+                animator.cullingMode = AnimatorCullingMode.CullUpdateTransforms;
+                return PrefabUtility.SaveAsPrefabAsset(instance, character.PrefabPath);
+            }
+            finally
+            {
+                Object.DestroyImmediate(instance);
+            }
+        }
+
         public static AnimatorController BuildController(IReadOnlyDictionary<string, AnimationClip> clips)
         {
             StarterContentBuilder.EnsureFolder(AnimationFolder);
