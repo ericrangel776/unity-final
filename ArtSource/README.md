@@ -39,7 +39,9 @@ review cameras. The study scenes (the old sculpt, the base model's source parts)
 model can be downloaded again (see Credits).
 - **Clips.** The 15 player clips are keyed from `characters/build_nico.py` (the poses, `KEYS` and `CONTACT`). In the
   live Blender with `nico.blend` open: `import build_nico; build_nico.build_actions(Armature, Nico)`, then save. Each
-  key is grounded against the real mesh (the root bob puts the lowest vertex on the floor).
+  key is grounded against the real mesh (the root bob puts the lowest vertex on the floor). Headless, from the repo
+  root: `blender -b ArtSource/characters/nico.blend -P ArtSource/characters/build_nico.py -- --save` (re-keying the
+  committed file changes no key).
 - **Export.** `blender -b ArtSource/characters/nico.blend -P ArtSource/tools/export_character.py -- Assets/_Project/Art/Models/Characters/nico.fbx --clips player --tris 600-1350 --max-texture 256`
 - **Texture.** One 256 px atlas: the head top-left, the hair top-right, the body's parts packed into the bottom half.
   The atlas is built outside Blender from the base model's textures (recoloured, with Nico's outfit painted over).
