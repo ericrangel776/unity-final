@@ -55,7 +55,9 @@ namespace DeckArpg.Editor
             return bar < 0 ? takeName : takeName.Substring(bar + 1);
         }
 
-        public static bool IsLoopingClip(string clipName) => CharacterAnimatorBuilder.IsLooping(clipName);
+        /// <summary>An enemy's Idle and Walk, and the player's Idle, Run, Stun and Reload (docs/specs/m5.4b-nico.md).</summary>
+        public static bool IsLoopingClip(string clipName) =>
+            CharacterAnimatorBuilder.IsLooping(clipName) || CharacterAnimatorBuilder.IsPlayerLooping(clipName);
 
         private void OnPreprocessTexture()
         {

@@ -25,6 +25,18 @@ namespace DeckArpg.Tests.EditMode
         public void OnlyIdleAndWalk_Loop(string clip, bool loops) =>
             Assert.AreEqual(loops, ArtImportRules.IsLoopingClip(clip));
 
+        // Nico's clips (docs/specs/m5.4b-nico.md): Dash, Death and Victory hold; the rest play once.
+        [TestCase("Run", true)]
+        [TestCase("Stun", true)]
+        [TestCase("Reload", true)]
+        [TestCase("Dash", false)]
+        [TestCase("Heal", false)]
+        [TestCase("Victory", false)]
+        [TestCase("Attack_Strike", false)]
+        [TestCase("Sleight_Throw", false)]
+        public void PlayerClips_IdleRunStunAndReload_Loop(string clip, bool loops) =>
+            Assert.AreEqual(loops, ArtImportRules.IsLoopingClip(clip));
+
         [TestCase("Assets/_Project/Art/Models/Characters/blot.fbx", true)]
         [TestCase("Assets/_Project/Art/Models/Props/prop_chest.fbx", false)]
         [TestCase("Assets/_Project/Art/Models/blot.fbx", false)]
