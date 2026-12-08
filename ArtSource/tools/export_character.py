@@ -2,10 +2,11 @@
 
 Usage (from the repo root; Blender 5.3):
     blender -b ArtSource/characters/blot.blend -P ArtSource/tools/export_character.py -- \
-        Assets/_Project/Art/Models/Characters/blot.fbx [--tris 500-800]
+        Assets/_Project/Art/Models/Characters/blot.fbx [--tris 500-800] [--clips enemy|player]
 
 The .blend must hold one armature built by rig_humanoid.py, one mesh skinned to it with one material and a <=128 px
-image texture, and exactly the actions in rig_humanoid.CLIPS. The checks (all reported at once):
+image texture, and exactly the actions of one clip set: rig_humanoid.CLIPS for an enemy (the default), or
+rig_humanoid.PLAYER_CLIPS with `--clips player` (docs/specs/m5.4b-nico.md). The checks (all reported at once):
 - every rig bone present, no extra bones except `weapon`;
 - mesh tris within budget, smooth shading (the outline hull needs shared normals), feet on the ground (min z = 0),
   rigid skinning (each vertex on one bone);
@@ -38,13 +39,27 @@ EPS = 1e-4
 GROUND_TOLERANCE = 0.01
 
 
-def parse_tris(extra: list[str]) -> tuple[int, int]:
-    if not extra:
-        return DEFAULT_TRIS
-    if len(extra) != 2 or extra[0] != "--tris":
-        raise SystemExit("options: --tris MIN-MAX")
-    low, high = (int(x) for x in extra[1].split("-"))
-    return low, high
+USAGE = "options: [--tris MIN-MAX] [--clips enemy|player]"
+
+
+def parse_options(extra: list[str]) -> tuple[tuple[int, int], tuple[str, ...]]:
+    """The tri budget and the expected clip set, from `--tris MIN-MAX` and `--clips enemy|player` in any order."""
+    tris, clips = DEFAULT_TRIS, rig.CLIPS
+    seen: set[str] = set()
+    if len(extra) % 2:
+        raise SystemExit(USAGE)
+    for flag, value in zip(extra[::2], extra[1::2]):
+        if flag in seen:
+            raise SystemExit(USAGE)
+        seen.add(flag)
+        if flag == "--tris":
+            low, high = (int(x) for x in value.split("-"))
+            tris = (low, high)
+        elif flag == "--clips" and value in rig.CLIP_SETS:
+            clips = rig.CLIP_SETS[value]
+        else:
+            raise SystemExit(USAGE)
+    return tris, clips
 
 
 def the_one(kind: str) -> bpy.types.Object:
@@ -114,7 +129,7 @@ def check_texture(
     return image
 
 
-def check_actions(problems: list[str]) -> None:
+def check_actions(clips: tuple[str, ...], problems: list[str]) -> None:
     if (
         bpy.context.scene.render.fps != rig.FPS
         or bpy.context.scene.render.fps_base != 1.0
@@ -123,8 +138,8 @@ def check_actions(problems: list[str]) -> None:
             f"scene runs at {bpy.context.scene.render.fps} fps, expected {rig.FPS}"
         )
     names = sorted(a.name for a in bpy.data.actions)
-    if names != sorted(rig.CLIPS):
-        problems.append(f"actions {names}, expected exactly {sorted(rig.CLIPS)}")
+    if names != sorted(clips):
+        problems.append(f"actions {names}, expected exactly {sorted(clips)}")
     for action in bpy.data.actions:
         for fc in rig.action_fcurves(action):
             where = f"{action.name}: {fc.data_path}[{fc.array_index}]"
@@ -144,14 +159,14 @@ def check_actions(problems: list[str]) -> None:
                 problems.append(f"{where} scales")
 
 
-def export(out: Path, tris: tuple[int, int]) -> str:
+def export(out: Path, tris: tuple[int, int], clips: tuple[str, ...]) -> str:
     armature = the_one("ARMATURE")
     mesh_obj = the_one("MESH")
     problems: list[str] = []
     check_rig(armature, problems)
     check_mesh(mesh_obj, armature, tris, problems)
     image = check_texture(mesh_obj, problems)
-    check_actions(problems)
+    check_actions(clips, problems)
     if problems:
         raise ExportError("refused:\n  - " + "\n  - ".join(problems))
 
@@ -197,7 +212,7 @@ def export(out: Path, tris: tuple[int, int]) -> str:
 if __name__ == "__main__":
     try:
         target, extra = parse_output(sys.argv, "export_character.py")
-        summary = export(target, parse_tris(extra))
+        summary = export(target, *parse_options(extra))
         print(f"[export_character] {target}: {summary}")
     except (
         ExportError,
