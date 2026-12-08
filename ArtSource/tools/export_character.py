@@ -2,11 +2,12 @@
 
 Usage (from the repo root; Blender 5.3):
     blender -b ArtSource/characters/blot.blend -P ArtSource/tools/export_character.py -- \
-        Assets/_Project/Art/Models/Characters/blot.fbx [--tris 500-800] [--clips enemy|player]
+        Assets/_Project/Art/Models/Characters/blot.fbx [--tris 500-800] [--clips enemy|player] [--max-texture 128]
 
 The .blend must hold one armature built by rig_humanoid.py, one mesh skinned to it with one material and a <=128 px
-image texture, and exactly the actions of one clip set: rig_humanoid.CLIPS for an enemy (the default), or
-rig_humanoid.PLAYER_CLIPS with `--clips player` (docs/specs/m5.4b-nico.md). The checks (all reported at once):
+image texture (`--max-texture 256` for the player, docs/specs/m5.4b-nico.md), and exactly the actions of one clip
+set: rig_humanoid.CLIPS for an enemy (the default), or rig_humanoid.PLAYER_CLIPS with `--clips player`
+(docs/specs/m5.4b-nico.md). The checks (all reported at once):
 - every rig bone present, no extra bones except `weapon`;
 - mesh tris within budget, smooth shading (the outline hull needs shared normals), feet on the ground (min z = 0),
   rigid skinning (each vertex on one bone);
@@ -39,12 +40,15 @@ EPS = 1e-4
 GROUND_TOLERANCE = 0.01
 
 
-USAGE = "options: [--tris MIN-MAX] [--clips enemy|player]"
+USAGE = "options: [--tris MIN-MAX] [--clips enemy|player] [--max-texture PX]"
 
 
-def parse_options(extra: list[str]) -> tuple[tuple[int, int], tuple[str, ...]]:
-    """The tri budget and the expected clip set, from `--tris MIN-MAX` and `--clips enemy|player` in any order."""
-    tris, clips = DEFAULT_TRIS, rig.CLIPS
+def parse_options(
+    extra: list[str],
+) -> tuple[tuple[int, int], tuple[str, ...], int]:
+    """The tri budget, the expected clip set and the largest texture side, from `--tris MIN-MAX`,
+    `--clips enemy|player` and `--max-texture PX` in any order."""
+    tris, clips, max_texture = DEFAULT_TRIS, rig.CLIPS, MAX_TEXTURE
     seen: set[str] = set()
     if len(extra) % 2:
         raise SystemExit(USAGE)
@@ -57,9 +61,11 @@ def parse_options(extra: list[str]) -> tuple[tuple[int, int], tuple[str, ...]]:
             tris = (low, high)
         elif flag == "--clips" and value in rig.CLIP_SETS:
             clips = rig.CLIP_SETS[value]
+        elif flag == "--max-texture" and value.isdigit():
+            max_texture = int(value)
         else:
             raise SystemExit(USAGE)
-    return tris, clips
+    return tris, clips, max_texture
 
 
 def the_one(kind: str) -> bpy.types.Object:
@@ -114,7 +120,7 @@ def check_mesh(
 
 
 def check_texture(
-    mesh_obj: bpy.types.Object, problems: list[str]
+    mesh_obj: bpy.types.Object, max_texture: int, problems: list[str]
 ) -> bpy.types.Image | None:
     if len(mesh_obj.data.materials) != 1 or mesh_obj.data.materials[0] is None:
         return None
@@ -122,9 +128,9 @@ def check_texture(
     if image is None:
         problems.append("the material has no image texture")
         return None
-    if max(image.size) > MAX_TEXTURE:
+    if max(image.size) > max_texture:
         problems.append(
-            f"texture {image.size[0]}x{image.size[1]}, max {MAX_TEXTURE} px"
+            f"texture {image.size[0]}x{image.size[1]}, max {max_texture} px"
         )
     return image
 
@@ -159,13 +165,15 @@ def check_actions(clips: tuple[str, ...], problems: list[str]) -> None:
                 problems.append(f"{where} scales")
 
 
-def export(out: Path, tris: tuple[int, int], clips: tuple[str, ...]) -> str:
+def export(
+    out: Path, tris: tuple[int, int], clips: tuple[str, ...], max_texture: int
+) -> str:
     armature = the_one("ARMATURE")
     mesh_obj = the_one("MESH")
     problems: list[str] = []
     check_rig(armature, problems)
     check_mesh(mesh_obj, armature, tris, problems)
-    image = check_texture(mesh_obj, problems)
+    image = check_texture(mesh_obj, max_texture, problems)
     check_actions(clips, problems)
     if problems:
         raise ExportError("refused:\n  - " + "\n  - ".join(problems))
