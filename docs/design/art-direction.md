@@ -15,7 +15,7 @@ upscaled with hard pixels, in a soft dream palette that fades into fog.
 | Upscaling | Point (nearest) through the URP render scale | Hard pixels, no blur |
 | HUD | native resolution | Card values and timers must stay legible |
 | Lighting | per-vertex Lambert + ambient + vertex colour; no real-time shadows on characters, a blob shadow instead | DS hardware lit per vertex |
-| Textures | point-sampled, no mipmaps, at most 128 px (64 px for props) | Crisp texels, no shimmer filtering |
+| Textures | point-sampled, no mipmaps, at most 128 px (256 px for the player, 64 px for props) | Crisp texels, no shimmer filtering |
 | Fog | linear, to the palette's horizon colour | Hides the arena edge and adds the dream haze |
 | Outline | optional thin inverted-hull outline on characters | DS "edge marking" (DQ IX, Days) |
 | Vertex snap | optional, very light (to the low-res grid) | A hint of the period; never PS1-level wobble |
@@ -25,7 +25,7 @@ upscaled with hard pixels, in a soft dream palette that fades into fog.
 ## Models
 | Item | Tris | Texture | Notes |
 |---|---|---|---|
-| Wayfarer (player) | 600-900 | 1x128 px | the most detail goes on the face and hands |
+| Wayfarer (player) | 600-1350 | 1x256 px | the most detail goes on the face and hands; the body's parts share the bottom half (m5.4b-nico.md) |
 | Brute / Caster / Rusher | 500-800 | 1x128 px | distinct silhouettes: bulk, robe or staff, lean and low |
 | Elite | Brute + 50-150 | shared + accessory | one readable accessory per trial (Veiled, Counterpuncher, Hexer) |
 | The Warden | 1500-2000 | up to 2x128 px | about 1.8x player height, own rig |
