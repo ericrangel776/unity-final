@@ -4,8 +4,9 @@ Usage (from the repo root; Blender 5.3):
     blender -b ArtSource/environment/prop_chest.blend -P ArtSource/tools/export_fbx.py -- Assets/_Project/Art/Models/Props/prop_chest.fbx
 
 Conventions (docs/design/art-direction.md): 1 unit = 1 m, the base at the origin, the front facing -Y in Blender,
-which becomes +Z in Unity. Textures are not referenced in the FBX. Unity binds Art/Textures/<sub>/<material>.png to
-Art/Models/<sub>/*.fbx by name. Exits with code 1 on any failure, so a shell or CI can catch it.
+which becomes +Z in Unity. Textures are not referenced in the FBX: each material's image texture is copied to
+Art/Textures/<sub>/<material>.png, where Unity's ArtMaterialBinder binds it to Art/Models/<sub>/*.fbx by name.
+Exits with code 1 on any failure, so a shell or CI can catch it.
 """
 
 import sys
@@ -15,13 +16,24 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from fbx_common import ExportError, parse_output, scrub_source_path, unlink_textures
+from fbx_common import (
+    ExportError,
+    copy_texture,
+    parse_output,
+    scrub_source_path,
+    texture_of,
+    unlink_textures,
+)
 
 
 def export(out: Path) -> int:
     meshes = [o for o in bpy.context.scene.objects if o.type == "MESH"]
     if not meshes:
         raise ExportError(f"no mesh objects in {bpy.data.filepath}")
+    for material in {m for o in meshes for m in o.data.materials if m is not None}:
+        image = texture_of(material)
+        if image is not None:
+            copy_texture(image, out, material.name)
     unlink_textures()
 
     out.parent.mkdir(parents=True, exist_ok=True)

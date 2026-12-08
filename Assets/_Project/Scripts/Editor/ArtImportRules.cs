@@ -7,7 +7,8 @@ namespace DeckArpg.Editor
     /// Import rules for Blender art (docs/design/art-direction.md).
     /// <list type="bullet">
     /// <item>Textures under <c>Art/Textures</c> are point-sampled with no mipmaps, so texels stay crisp at about 240
-    /// lines. They are capped at 128 px, and prop textures (<c>Art/Textures/Props</c>) at 64 px.</item>
+    /// lines. They are capped at 128 px, and prop and accessory textures (<c>Art/Textures/Props</c>,
+    /// <c>Art/Textures/Accessories</c>) at 64 px.</item>
     /// <item>Models under <c>Art/Models</c> skip cameras and lights. Their materials are remapped to committed
     /// <c>.mat</c> assets by <see cref="ArtMaterialBinder"/>.</item>
     /// <item>Characters (<c>Art/Models/Characters</c>, docs/specs/m5.3-pipeline-pilot.md) import as a Generic rig with
@@ -15,6 +16,8 @@ namespace DeckArpg.Editor
     /// only Idle and Walk loop. Every key gets constant tangents, so the stepped poses hold exactly until the next key.
     /// Front is -Y in Blender and +Z in Unity, as for props. Unity's axis bake stays off: on an armature it turns the
     /// character to face -Z (found with a 2-bone probe, docs/specs/m5.3-pipeline-pilot.md).</item>
+    /// <item>Elite accessories (<c>Art/Models/Accessories</c>, docs/specs/m5.4a-misprints.md) are static models, imported
+    /// like props: no rig, no animation. They are attached to a character's bone at runtime.</item>
     /// </list>
     /// </summary>
     public class ArtImportRules : AssetPostprocessor
@@ -25,14 +28,24 @@ namespace DeckArpg.Editor
         public const string PropRoot = ModelRoot + "Props/";
         public const string PropTextureRoot = TextureRoot + "Props/";
         public const string CharacterRoot = ModelRoot + "Characters/";
+        public const string AccessoryRoot = ModelRoot + "Accessories/";
+        public const string AccessoryTextureRoot = TextureRoot + "Accessories/";
         public const int MaxTextureSize = 128;
         public const int MaxPropTextureSize = 64;
 
         // Bump to reimport after changing a rule. Unity then reimports every texture and model in the project,
         // packages included (about 15 s), so bump it rarely.
-        public override uint GetVersion() => 5;
+        public override uint GetVersion() => 6;
 
         public static bool IsCharacter(string path) => path.StartsWith(CharacterRoot);
+        public static bool IsAccessory(string path) => path.StartsWith(AccessoryRoot);
+
+        /// <summary>A model imported without a rig or animation: props and Elite accessories.</summary>
+        public static bool IsStaticModel(string path) => path.StartsWith(PropRoot) || IsAccessory(path);
+
+        /// <summary>The import size cap of a texture under <see cref="TextureRoot"/>.</summary>
+        public static int MaxTextureSizeFor(string path) =>
+            path.StartsWith(PropTextureRoot) || path.StartsWith(AccessoryTextureRoot) ? MaxPropTextureSize : MaxTextureSize;
 
         /// <summary>Blender names FBX takes "Armature|Action"; the clip keeps the action's name.</summary>
         public static string ClipName(string takeName)
@@ -51,7 +64,7 @@ namespace DeckArpg.Editor
             importer.filterMode = FilterMode.Point;
             importer.mipmapEnabled = false;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
-            importer.maxTextureSize = assetPath.StartsWith(PropTextureRoot) ? MaxPropTextureSize : MaxTextureSize;
+            importer.maxTextureSize = MaxTextureSizeFor(assetPath);
         }
 
         private void OnPreprocessModel()
@@ -61,7 +74,7 @@ namespace DeckArpg.Editor
             importer.importCameras = false;
             importer.importLights = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;
-            if (assetPath.StartsWith(PropRoot))
+            if (IsStaticModel(assetPath))
             {
                 importer.animationType = ModelImporterAnimationType.None;
                 importer.importAnimation = false;

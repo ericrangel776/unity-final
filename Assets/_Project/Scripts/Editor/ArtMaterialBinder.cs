@@ -75,10 +75,17 @@ namespace DeckArpg.Editor
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(TexturePathFor(modelPath, name));
             if (tex != null) mat.mainTexture = tex; // _BaseMap
             else Debug.LogWarning($"[ArtMaterialBinder] no texture at {TexturePathFor(modelPath, name)}");
-            ConfigureDsLit(mat, ArtImportRules.IsCharacter(modelPath) ? GreyboxArenaBuilder.OutlinePixels : 0f);
+            ConfigureDsLit(mat, OutlinePixelsFor(modelPath));
             AssetDatabase.CreateAsset(mat, path);
             return mat;
         }
+
+        /// <summary>
+        /// The ink outline width of a model's material: characters and the accessories worn on them get the greybox
+        /// characters' outline (docs/specs/m5.4a-misprints.md); props get none.
+        /// </summary>
+        public static float OutlinePixelsFor(string modelPath) =>
+            ArtImportRules.IsCharacter(modelPath) || ArtImportRules.IsAccessory(modelPath) ? GreyboxArenaBuilder.OutlinePixels : 0f;
 
         /// <summary>
         /// White base colour (BodyTint drives it at runtime), no vertex colours. Characters get the ink outline the

@@ -44,8 +44,12 @@ namespace DeckArpg.Tests.PlayMode
             public Trace Trace = new Trace();
         }
 
-        /// <summary>An enemy at <paramref name="origin"/> with a player body 1.2 m in front, every event recorded once.</summary>
-        private Twin MakeTwin(string name, Vector3 origin, GameObject model)
+        /// <summary>
+        /// An enemy at <paramref name="origin"/> with a player body 1.2 m in front, every event recorded once. A
+        /// <paramref name="variant"/> other than the Brute is applied as the run does: the model counter-scaled, then
+        /// the variant's stats and look.
+        /// </summary>
+        private Twin MakeTwin(string name, Vector3 origin, GameObject model, EnemyVariant variant = EnemyVariant.Brute)
         {
             var root = new GameObject(name);
             spawned.Add(root);
@@ -65,7 +69,7 @@ namespace DeckArpg.Tests.PlayMode
             enemy.Deck.SetStartingDeck(cards, newSeed: 7);
             var slot = root.AddComponent<CharacterModelSlot>();
             slot.SetGreybox(body);
-            slot.Equip(model);
+            slot.Equip(model, EnemyVariantLook.ModelScaleOf(variant));
 
             var target = new GameObject(name + "_Target");
             spawned.Add(target);
@@ -76,6 +80,11 @@ namespace DeckArpg.Tests.PlayMode
             targetStatus.SetMaxHp(1000);
             enemy.Target = target.transform;
             enemy.ApplyTempo(1.25f);
+            if (variant != EnemyVariant.Brute)
+            {
+                enemy.ApplyVariant(variant);
+                EnemyVariantLook.Apply(enemy, variant);
+            }
 
             var twin = new Twin { Enemy = enemy, Slot = slot };
             var t = twin.Trace;
@@ -152,6 +161,35 @@ namespace DeckArpg.Tests.PlayMode
             if (set == null || set.Brute == null) Assert.Ignore("The Blot is not imported yet.");
             var greybox = MakeTwin("Greybox", new Vector3(-20f, 0f, 0f), null);
             var modelled = MakeTwin("Blot", new Vector3(20f, 0f, 0f), set.Brute);
+            Assert.IsTrue(modelled.Slot.HasModel);
+
+            yield return Fight(greybox, modelled);
+
+            AssertSameTiming(greybox.Trace, modelled.Trace);
+        }
+
+        [UnityTest]
+        public IEnumerator RealGhosting_ChangesNoTiming()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<CharacterModelSet>(ModelSetPath);
+            if (set == null || set.Caster == null) Assert.Ignore("The Ghosting is not imported yet.");
+            var greybox = MakeTwin("Greybox", new Vector3(-20f, 0f, 0f), null, EnemyVariant.Caster);
+            var modelled = MakeTwin("Ghosting", new Vector3(20f, 0f, 0f), set.Caster, EnemyVariant.Caster);
+            Assert.IsTrue(modelled.Slot.HasModel);
+            Assert.IsNotNull(modelled.Slot.Model.GetComponent<GhostEcho>(), "the Ghosting prefab carries its echo");
+
+            yield return Fight(greybox, modelled);
+
+            AssertSameTiming(greybox.Trace, modelled.Trace);
+        }
+
+        [UnityTest]
+        public IEnumerator RealBleed_ChangesNoTiming()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<CharacterModelSet>(ModelSetPath);
+            if (set == null || set.Rusher == null) Assert.Ignore("The Bleed is not imported yet.");
+            var greybox = MakeTwin("Greybox", new Vector3(-20f, 0f, 0f), null, EnemyVariant.Rusher);
+            var modelled = MakeTwin("Bleed", new Vector3(20f, 0f, 0f), set.Rusher, EnemyVariant.Rusher);
             Assert.IsTrue(modelled.Slot.HasModel);
 
             yield return Fight(greybox, modelled);
