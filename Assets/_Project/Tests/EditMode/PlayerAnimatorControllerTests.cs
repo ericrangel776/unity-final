@@ -326,6 +326,32 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
+        public void CommittedMask_FromNicosModel_EnablesTheSpineAndBelowIt_Only()
+        {
+            var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(CharacterAnimatorBuilder.UpperBodyMaskPath);
+            Assert.IsNotNull(mask, "run DeckArpg/Art/Build Character Models (it fills the mask from nico.fbx)");
+            var model = AssetDatabase.LoadAssetAtPath<GameObject>(
+                CharacterAnimatorBuilder.Characters.Single(c => c.Name == "Nico").FbxPath);
+            Assert.IsNotNull(model, "nico.fbx missing");
+            Assert.AreEqual(model.GetComponentsInChildren<Transform>(true).Length, mask.transformCount,
+                "one entry per transform of the model");
+
+            var on = new List<string>();
+            for (int i = 0; i < mask.transformCount; i++)
+            {
+                string path = mask.GetTransformPath(i);
+                bool underSpine = path.Split('/').Contains(CharacterAnimatorBuilder.UpperBodyRootBone);
+                Assert.AreEqual(underSpine, mask.GetTransformActive(i), path);
+                if (underSpine) on.Add(path.Substring(path.LastIndexOf('/') + 1));
+            }
+            CollectionAssert.AreEquivalent(new[]
+            {
+                "spine", "chest", "neck", "head",
+                "upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R",
+            }, on, "the upper body: the spine and its children, never the hips or legs");
+        }
+
+        [Test]
         public void BuildUpperBodyMask_WithNoModelOrNoSpine_IsNull()
         {
             Assert.IsNull(CharacterAnimatorBuilder.BuildUpperBodyMask(null));

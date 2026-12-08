@@ -622,7 +622,7 @@ AnimatorController:
   - serializedVersion: 5
     m_Name: UpperBody
     m_StateMachine: {fileID: -3072868491142505883}
-    m_Mask: {fileID: 0}
+    m_Mask: {fileID: 31900000, guid: 3786b653b8210ce47b28a3aa49a84511, type: 2}
     m_Motions: []
     m_Behaviours: []
     m_BlendingMode: 0

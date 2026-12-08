@@ -15,7 +15,7 @@ MonoBehaviour:
   brute: {fileID: 3539013650745870991, guid: b882effb750265e49a9cf250f5583497, type: 3}
   caster: {fileID: 4618017898349220107, guid: 0c596e4be661aab4e903b29abc2c243d, type: 3}
   rusher: {fileID: 4237465232099552333, guid: f754034b9febfb5429bb05988d71f68b, type: 3}
-  player: {fileID: 0}
+  player: {fileID: 4818474252382957812, guid: f54e05eea7def6f408f229e360816652, type: 3}
   faceDown: {fileID: 919132149155446097, guid: 3aeae972e2072504a93dd506944e3f0d, type: 3}
   blankHand: {fileID: 919132149155446097, guid: d9a39ff828c8af84f940b08afc881b99, type: 3}
   houseEdge: {fileID: 919132149155446097, guid: b1c9e97dece052443a8b7425b33c3483, type: 3}
