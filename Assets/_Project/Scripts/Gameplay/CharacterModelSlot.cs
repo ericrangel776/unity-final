@@ -9,7 +9,8 @@ namespace DeckArpg.Gameplay
     /// model the greybox stays, so tests and scenes never depend on art.
     /// The model goes in as the first child, so the first renderer is the model's and the blob shadow stays last. The
     /// tint owner and the death pop cached their renderers in Awake, so the model is handed to them explicitly. A model
-    /// with an Animator gets a <see cref="CharacterAnimatorBridge"/>.
+    /// with an Animator gets a <see cref="CharacterAnimatorBridge"/>, and a player (a root with a <see cref="PlayerMotor"/>)
+    /// gets a <see cref="PlayerModelFacing"/>.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class CharacterModelSlot : MonoBehaviour
@@ -70,6 +71,9 @@ namespace DeckArpg.Gameplay
                 if (bridge == null) bridge = gameObject.AddComponent<CharacterAnimatorBridge>();
                 bridge.Bind(animator);
             }
+            // The player's model turns to its movement; the root keeps the aim (docs/specs/m5.4b-nico.md).
+            if (GetComponent<PlayerMotor>() != null && GetComponent<PlayerModelFacing>() == null)
+                gameObject.AddComponent<PlayerModelFacing>();
 
             Model = model;
             return model;
