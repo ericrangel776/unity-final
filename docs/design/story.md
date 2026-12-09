@@ -225,12 +225,32 @@ Strange, with an early-2000s edge, but fun and earnest. It should have aura, be 
 - The Lobby showing world changes across runs (meta-progression). For the slice, the guest book tally plays that role.
 
 ## Text the game needs (filled from canon)
-Not written yet. The user can write these, or ask Claude for drafts to edit.
-- Title intro (3-5 lines):
-- Victory outro (2-4 lines):
-- Defeat line (1-2 lines), for the guest-book moment:
-- Ante's boss introduction (1-3 lines):
-- One-line flavour: each room, relic, enemy type and VEND-O greeting.
+**Drafted by Claude for M5.7 and approved by the user (2026-12-09).**
+
+- **Title hook** (one line under the title): *The world was dealt into a deck. Climb the tower and win it back.*
+- **Title intro** (3-5 lines, shown after Start):
+  > On an ordinary night, the whole world fell asleep.
+  > Everyone woke at the foot of a tower, inside the same dream.
+  > While they slept, The House took the world apart and dealt it into one big deck.
+  > Nico's friends are somewhere in that deck. So is everything else.
+  > Climb the tower. Play the hand you're dealt.
+- **Victory outro** (2-4 lines):
+  > Belfry's last chime fades, and its cards scatter like loose pages.
+  > Somewhere far below, a piece of the world shuffles back into place.
+  > Ante tips his visor. "Not bad, kiddo. But the house always wins... eventually."
+- **Defeat line** (1-2 lines, above the guest book):
+  > Nico nearly wakes into the void, then falls back asleep in the Lobby.
+  > A desk bell dings. In the guest book, someone has added another mark beside his name.
+- **How to Play rules** (6 lines, beside the controls):
+  > Every attack is a card. You hold 3; play one and the next is drawn.
+  > The higher number wins a clash: it breaks the other card and stuns its owner. Equal numbers start a Deadlock.
+  > The 0 is a Blank. It breaks anything, but only if you play it after the enemy swings.
+  > Stock 3 cards to fire a Sleight. Their numbers add up, and the first one burns for the room.
+  > When your deck runs dry, reload. Press R again in the sweet spot to reload instantly.
+  > At each door, pick a Map Card. Red: harder fights. Green: room buffs. Blue: shop, forge or rest. Six rooms, then the boss.
+- Ante's boss introduction (1-3 lines, for M5.4c, not used in M5.7):
+  > "Evening, kiddo. Tonight's house special: a whole clock tower, bound into one deck. Mind the chimes."
+- One-line flavour (each room, relic, enemy type and VEND-O greeting): not written yet (not needed for M5.7).
 
 ## Art briefs (DRAFT from canon; feed M5.4-M5.5; the user approves)
 Shared rules: `art-direction.md` (DS look, about 3.5 heads tall, silhouette first, faces painted on). Every design is
