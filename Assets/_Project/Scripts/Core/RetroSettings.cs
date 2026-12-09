@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace DeckArpg.Core
 {
@@ -54,6 +55,22 @@ namespace DeckArpg.Core
         }
 
         public static int ClampLines(int lines) => Math.Max(MinLines, Math.Min(MaxLines, lines));
+
+        /// <summary>The line counts Options and the debug menu step through: each is a whole-number scale of 1080p.</summary>
+        public static readonly IReadOnlyList<int> LinePresets = new[] { 192, 216, 240, 270 };
+
+        /// <summary>
+        /// The preset after (<paramref name="direction"/> +1) or before (-1) the one nearest to <paramref name="lines"/>,
+        /// wrapping around the ends.
+        /// </summary>
+        public static int NextLines(int lines, int direction)
+        {
+            int nearest = 0;
+            for (int i = 1; i < LinePresets.Count; i++)
+                if (Math.Abs(LinePresets[i] - lines) < Math.Abs(LinePresets[nearest] - lines)) nearest = i;
+            int n = LinePresets.Count;
+            return LinePresets[((nearest + Math.Sign(direction)) % n + n) % n];
+        }
 
         public static void ResetToDefaults()
         {

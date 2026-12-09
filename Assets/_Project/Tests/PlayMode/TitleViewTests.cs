@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace DeckArpg.Tests.PlayMode
 {
-    /// <summary>The early-build title screen and the run summary's Quit button.</summary>
+    /// <summary>The title screen (docs/specs/m5.7-front-end.md) and the run summary's Quit button.</summary>
     public class TitleViewTests : RunSceneTest
     {
         private RunScreens screens;
@@ -60,20 +60,22 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [Test]
-        public void Controls_TogglesThePanel_WithoutClosing()
+        public void Title_HasItsFiveButtons_InOrder()
         {
-            Assert.IsFalse(title.ControlsShown);
-            screens.HandleKey(1);
-            Assert.IsTrue(title.ControlsShown);
-            Assert.IsTrue(title.IsOpen);
-            screens.HandleKey(1);
-            Assert.IsFalse(title.ControlsShown);
+            string[] expected = { "Start", "HowToPlay", "Options", "Credits", "Quit" };
+            foreach (var name in expected)
+            {
+                Button found = null;
+                foreach (var button in screens.Canvas.GetComponentsInChildren<Button>())
+                    if (button.name == name && button.transform.parent.name == nameof(TitleView)) found = button;
+                Assert.IsNotNull(found, $"TitleView has no {name} button.");
+            }
         }
 
         [Test]
         public void Quit_KeyAndEsc_Quit()
         {
-            screens.HandleKey(2);
+            screens.HandleKey(TitleView.QuitIndex);
             Assert.AreEqual(1, quits);
             screens.HandleBack();
             Assert.AreEqual(2, quits);

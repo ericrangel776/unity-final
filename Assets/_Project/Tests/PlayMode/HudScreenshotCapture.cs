@@ -394,7 +394,7 @@ namespace DeckArpg.Tests.PlayMode
 
         /// <summary>Freezes the world, lets the views lay out for two frames, then saves the camera's texture.</summary>
         /// <summary>
-        /// The Deadlock ring with its controls hint, then the title's Controls panel (which lists the Deadlock), as
+        /// The Deadlock ring with its controls hint, then the title's How to Play page (which lists the Deadlock), as
         /// deadlock_*.png.
         /// </summary>
         [UnityTest]
@@ -427,15 +427,49 @@ namespace DeckArpg.Tests.PlayMode
             float done = Time.realtimeSinceStartup + 3f;
             while (deadlock.IsActive && Time.realtimeSinceStartup < done) yield return null;
 
-            // The title's Controls panel, which now lists the Deadlock.
+            // The title's How to Play page, whose controls list the Deadlock.
             var screens = Object.FindAnyObjectByType<RunScreens>();
-            var title = screens.gameObject.AddComponent<TitleView>();
-            screens.Show(title);
-            screens.HandleKey(1); // Controls
+            TitleView.Open(screens);
+            screens.HandleKey(TitleView.HowToPlayIndex);
             RenderOverlaysToTexture(); // the title canvas is new
             yield return null;
             yield return Capture(dir, "deadlock_2_title_controls");
             Debug.Log($"Deadlock screenshots written to {dir}");
+        }
+
+        /// <summary>
+        /// The M5.7 front-end (docs/specs/m5.7-front-end.md): the title and its How to Play, Options and Credits pages,
+        /// as m57_*.png. Options shows retro off (this fixture turns it off) and the window override's Fullscreen.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureFrontEnd()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            DisplayMode.Override = true;
+            try
+            {
+                var screens = Object.FindAnyObjectByType<RunScreens>();
+                RenderOverlaysToTexture();
+                string dir = ScreensDir();
+                TitleView.Open(screens);
+                yield return null;
+                yield return Capture(dir, "m57_1_title");
+                string[] pages = { "m57_2_how_to_play", "m57_3_options", "m57_4_credits" };
+                int[] keys = { TitleView.HowToPlayIndex, TitleView.OptionsIndex, TitleView.CreditsIndex };
+                for (int i = 0; i < pages.Length; i++)
+                {
+                    screens.HandleKey(keys[i]);
+                    yield return null;
+                    yield return Capture(dir, pages[i]);
+                    screens.HandleBack();
+                }
+                Debug.Log($"Front-end screenshots written to {dir}");
+            }
+            finally
+            {
+                DisplayMode.Override = null;
+            }
         }
 
         /// <summary>

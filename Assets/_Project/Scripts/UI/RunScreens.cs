@@ -74,6 +74,15 @@ namespace DeckArpg.UI
             roots[screen] = root;
         }
 
+        /// <summary>The <typeparamref name="T"/> screen on this object, added and attached the first time it's asked for.</summary>
+        public T Get<T>() where T : RunScreen
+        {
+            var screen = GetComponent<T>();
+            if (screen == null) screen = gameObject.AddComponent<T>();
+            Attach(screen);
+            return screen;
+        }
+
         /// <summary>Shows <paramref name="screen"/> (closing any other) and blocks player input right away.</summary>
         public void Show(RunScreen screen)
         {
