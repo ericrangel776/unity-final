@@ -438,8 +438,8 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         /// <summary>
-        /// The M5.7 front-end (docs/specs/m5.7-front-end.md): the title and its How to Play, Options and Credits pages,
-        /// as m57_*.png. Options shows retro off (this fixture turns it off) and the window override's Fullscreen.
+        /// The M5.7 front-end (docs/specs/m5.7-front-end.md): the title, its How to Play, Options and Credits pages, and
+        /// the intro, as m57_*.png. Options shows retro off (this fixture turns it off) and the window override's Fullscreen.
         /// </summary>
         [UnityTest]
         public IEnumerator CaptureFrontEnd()
@@ -464,6 +464,9 @@ namespace DeckArpg.Tests.PlayMode
                     yield return Capture(dir, pages[i]);
                     screens.HandleBack();
                 }
+                screens.HandleKey(TitleView.StartIndex); // the intro
+                yield return null;
+                yield return Capture(dir, "m57_5_intro");
                 Debug.Log($"Front-end screenshots written to {dir}");
             }
             finally

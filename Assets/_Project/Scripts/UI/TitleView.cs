@@ -86,10 +86,10 @@ namespace DeckArpg.UI
             }
         }
 
-        /// <summary>Start: close the title; the first door is already on offer.</summary>
+        /// <summary>Start: the story intro replaces the title; closing it puts the player in the first room.</summary>
         public override void Confirm()
         {
-            if (IsOpen) Screens.Hide();
+            if (IsOpen) IntroView.Open(Screens);
         }
 
         public override void Back() => GameQuit.Quit();

@@ -40,14 +40,14 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Start_ClosesTheTitle_AndReleasesInput()
+        public IEnumerator Start_ShowsTheIntro_WithInputStillBlocked()
         {
-            screens.HandleKey(0);
+            screens.HandleKey(TitleView.StartIndex);
             Assert.IsFalse(title.IsOpen);
-            Assert.IsTrue(director.Player.InputBlocked, "Released only in LateUpdate, so the `1` isn't read as a card.");
+            Assert.IsInstanceOf<IntroView>(screens.Current);
             yield return null;
             yield return null;
-            Assert.IsFalse(director.Player.InputBlocked);
+            Assert.IsTrue(director.Player.InputBlocked, "The intro holds the input until it closes.");
             Assert.AreEqual(RunDirectorState.ChoosingDoor, director.State);
         }
 
@@ -56,6 +56,7 @@ namespace DeckArpg.Tests.PlayMode
         {
             screens.HandleConfirm();
             Assert.IsFalse(title.IsOpen);
+            Assert.IsInstanceOf<IntroView>(screens.Current);
             Assert.AreEqual(0, quits);
         }
 
