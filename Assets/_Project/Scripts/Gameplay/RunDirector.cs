@@ -483,6 +483,7 @@ namespace DeckArpg.Gameplay
         {
             if (State == RunDirectorState.Victory || State == RunDirectorState.Defeat) return;
             Run.SetHp(0);
+            GuestBook.AddAttempt(); // The House keeps count: one mark per defeat (docs/specs/m5.7-front-end.md)
             SetState(RunDirectorState.Defeat);
             RunEnded?.Invoke(false);
         }
