@@ -25,6 +25,27 @@ namespace DeckArpg.Tests.EditMode
         public void OnlyIdleAndWalk_Loop(string clip, bool loops) =>
             Assert.AreEqual(loops, ArtImportRules.IsLoopingClip(clip));
 
+        // Nico's clips (docs/specs/m5.4b-nico.md): Dash, Death and Victory hold; the rest play once.
+        [TestCase("Run", true)]
+        [TestCase("Stun", true)]
+        [TestCase("Reload", true)]
+        [TestCase("Dash", false)]
+        [TestCase("Heal", false)]
+        [TestCase("Victory", false)]
+        [TestCase("Attack_Strike", false)]
+        [TestCase("Sleight_Throw", false)]
+        public void PlayerClips_IdleRunStunAndReload_Loop(string clip, bool loops) =>
+            Assert.AreEqual(loops, ArtImportRules.IsLoopingClip(clip));
+
+        // Only the player's atlas gets 256 px (docs/specs/m5.4b-nico.md); every other character texture stays 128.
+        [TestCase("Assets/_Project/Art/Textures/Characters/nico.png", 256)]
+        [TestCase("Assets/_Project/Art/Textures/Characters/blot.png", 128)]
+        [TestCase("Assets/_Project/Art/Textures/Characters/nico_extra.png", 128)]
+        [TestCase("Assets/_Project/Art/Textures/nico.png", 128)]
+        [TestCase("Assets/_Project/Art/Textures/Props/nico.png", 64)]
+        public void PlayerAtlas_IsCappedAt256_OtherTexturesKeepTheirCaps(string path, int max) =>
+            Assert.AreEqual(max, ArtImportRules.MaxTextureSizeFor(path));
+
         [TestCase("Assets/_Project/Art/Models/Characters/blot.fbx", true)]
         [TestCase("Assets/_Project/Art/Models/Props/prop_chest.fbx", false)]
         [TestCase("Assets/_Project/Art/Models/blot.fbx", false)]

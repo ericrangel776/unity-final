@@ -26,6 +26,17 @@ namespace DeckArpg.UI
             "Shift + R   Overdraw reload: pay HP to get burned cards back\n" +
             "Equal cards clash: DEADLOCK! Left click or 1/2/3 once, when the ring meets the circle";
 
+        /// <summary>
+        /// Third-party credits, shown under the buttons at every boot until the full front-end (M5.7) has a credits
+        /// page. CC BY 4.0 asks for the title, author, source, licence (with a link) and whether it was changed.
+        /// Keep in step with the Credits section of ArtSource/README.md.
+        /// </summary>
+        public const string CreditsText =
+            "Nico's model is based on \"Anime male character - PSX style\" by Wandergeist, licensed under CC BY 4.0, " +
+            "modified (refitted, reshaped, recoloured and repainted).\n" +
+            "sketchfab.com/3d-models/anime-male-character-psx-style-2481e2e3fb094b4183bdd87fd00a9cba   ·   " +
+            "creativecommons.org/licenses/by/4.0";
+
         private static bool shownThisSession;
 
         private Text controls, intro;
@@ -54,6 +65,9 @@ namespace DeckArpg.UI
                 "2  Controls", () => Select(1), out _);
             RunWidgets.TextButton(root, "Quit", centre, centre, new Vector2(380f, -260f), new Vector2(320f, 70f),
                 "3  Quit", () => Select(2), out _);
+            var bottom = new Vector2(0.5f, 0f);
+            RunWidgets.Label(root, "Credits", bottom, bottom, new Vector2(0f, RunWidgets.HintY + 50f),
+                new Vector2(1600f, 60f), 18, TextAnchor.MiddleCenter, RunWidgets.Muted, wrap: true).text = CreditsText;
             RunWidgets.Hint(root).text = "Enter: start   ·   Esc: quit";
         }
 

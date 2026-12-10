@@ -7,8 +7,9 @@ namespace DeckArpg.Editor
     /// Import rules for Blender art (docs/design/art-direction.md).
     /// <list type="bullet">
     /// <item>Textures under <c>Art/Textures</c> are point-sampled with no mipmaps, so texels stay crisp at about 240
-    /// lines. They are capped at 128 px, and prop and accessory textures (<c>Art/Textures/Props</c>,
-    /// <c>Art/Textures/Accessories</c>) at 64 px.</item>
+    /// lines. They are capped at 128 px, prop and accessory textures (<c>Art/Textures/Props</c>,
+    /// <c>Art/Textures/Accessories</c>) at 64 px, and the player's atlas (<c>Art/Textures/Characters/nico.png</c>,
+    /// docs/specs/m5.4b-nico.md) at 256 px.</item>
     /// <item>Models under <c>Art/Models</c> skip cameras and lights. Their materials are remapped to committed
     /// <c>.mat</c> assets by <see cref="ArtMaterialBinder"/>.</item>
     /// <item>Characters (<c>Art/Models/Characters</c>, docs/specs/m5.3-pipeline-pilot.md) import as a Generic rig with
@@ -32,10 +33,12 @@ namespace DeckArpg.Editor
         public const string AccessoryTextureRoot = TextureRoot + "Accessories/";
         public const int MaxTextureSize = 128;
         public const int MaxPropTextureSize = 64;
+        public const string PlayerTexturePath = TextureRoot + "Characters/nico.png";
+        public const int MaxPlayerTextureSize = 256;
 
         // Bump to reimport after changing a rule. Unity then reimports every texture and model in the project,
         // packages included (about 15 s), so bump it rarely.
-        public override uint GetVersion() => 6;
+        public override uint GetVersion() => 7;
 
         public static bool IsCharacter(string path) => path.StartsWith(CharacterRoot);
         public static bool IsAccessory(string path) => path.StartsWith(AccessoryRoot);
@@ -44,8 +47,11 @@ namespace DeckArpg.Editor
         public static bool IsStaticModel(string path) => path.StartsWith(PropRoot) || IsAccessory(path);
 
         /// <summary>The import size cap of a texture under <see cref="TextureRoot"/>.</summary>
-        public static int MaxTextureSizeFor(string path) =>
-            path.StartsWith(PropTextureRoot) || path.StartsWith(AccessoryTextureRoot) ? MaxPropTextureSize : MaxTextureSize;
+        public static int MaxTextureSizeFor(string path)
+        {
+            if (path == PlayerTexturePath) return MaxPlayerTextureSize;
+            return path.StartsWith(PropTextureRoot) || path.StartsWith(AccessoryTextureRoot) ? MaxPropTextureSize : MaxTextureSize;
+        }
 
         /// <summary>Blender names FBX takes "Armature|Action"; the clip keeps the action's name.</summary>
         public static string ClipName(string takeName)
@@ -55,7 +61,9 @@ namespace DeckArpg.Editor
             return bar < 0 ? takeName : takeName.Substring(bar + 1);
         }
 
-        public static bool IsLoopingClip(string clipName) => CharacterAnimatorBuilder.IsLooping(clipName);
+        /// <summary>An enemy's Idle and Walk, and the player's Idle, Run, Stun and Reload (docs/specs/m5.4b-nico.md).</summary>
+        public static bool IsLoopingClip(string clipName) =>
+            CharacterAnimatorBuilder.IsLooping(clipName) || CharacterAnimatorBuilder.IsPlayerLooping(clipName);
 
         private void OnPreprocessTexture()
         {

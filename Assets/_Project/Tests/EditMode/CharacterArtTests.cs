@@ -9,10 +9,11 @@ using UnityEngine;
 namespace DeckArpg.Tests.EditMode
 {
     /// <summary>
-    /// Guards the character pipeline with every enemy model: the Blot, the Ghosting and the Bleed
+    /// Guards the character pipeline with every character model: the Blot, the Ghosting, the Bleed and Nico, the player
     /// (ArtSource/characters/*.blend, exported by ArtSource/tools/export_character.py, built into prefabs by
-    /// DeckArpg/Art/Build Character Models). docs/specs/m5.3-pipeline-pilot.md, m5.4a-misprints.md. If these fail after
-    /// a re-export, the export settings, the import rules (ArtImportRules) or the character builder changed.
+    /// DeckArpg/Art/Build Character Models). docs/specs/m5.3-pipeline-pilot.md, m5.4a-misprints.md, m5.4b-nico.md. If
+    /// these fail after a re-export, the export settings, the import rules (ArtImportRules) or the character builder
+    /// changed.
     /// </summary>
     [TestFixtureSource(nameof(Cases))]
     public class CharacterArtTests
@@ -25,11 +26,17 @@ namespace DeckArpg.Tests.EditMode
         {
             public string Name;
             public string File;
-            public int WalkFrames;
+            /// <summary>Every clip the FBX must carry, and its length in frames (24 fps).</summary>
+            public Dictionary<string, int> ClipFrames;
+            /// <summary>Which of those clips loop.</summary>
+            public System.Func<string, bool> Loops;
+            public int MinTris, MaxTris;
+            public int TextureSize;
             /// <summary>The lowest point in every clip frame: 0 for walkers, a float band for the Ghosting.</summary>
             public float FloorMin, FloorMax;
-            /// <summary>The bone that the Swing's first frame carries forward (+Z), which proves the facing.</summary>
+            /// <summary>The bone that <see cref="LungeClip"/>'s first frame carries forward (+Z), which proves the facing.</summary>
             public string LungeBone;
+            public string LungeClip;
             public System.Func<CharacterModelSet, GameObject> Slot;
 
             public string Fbx => $"Assets/_Project/Art/Models/Characters/{File}.fbx";
@@ -39,22 +46,37 @@ namespace DeckArpg.Tests.EditMode
             public override string ToString() => Name;
         }
 
+        /// <summary>A Misprint: the six enemy clips (art-direction.md), 500-800 tris, a 128 px texture.</summary>
+        private static Expectation Enemy(string name, int walkFrames, float floorMin, float floorMax, string lungeBone,
+            System.Func<CharacterModelSet, GameObject> slot) => new Expectation
+        {
+            Name = name, File = name.ToLowerInvariant(),
+            ClipFrames = new Dictionary<string, int>
+            {
+                { "Idle", 24 }, { "Walk", walkFrames }, { "WindUp", 12 }, { "Swing", 10 }, { "Hit", 8 }, { "Death", 12 },
+            },
+            Loops = CharacterAnimatorBuilder.IsLooping, MinTris = 500, MaxTris = 800, TextureSize = 128,
+            FloorMin = floorMin, FloorMax = floorMax, LungeBone = lungeBone, LungeClip = "Swing", Slot = slot,
+        };
+
         public static readonly Expectation[] Cases =
         {
+            Enemy("Blot", 16, 0f, 0f, "head", set => set.Brute),
+            Enemy("Ghosting", 16, 0.1f, 0.35f, "hand.R", set => set.Caster),
+            Enemy("Bleed", 12, 0f, 0f, "hand.R", set => set.Rusher),
+            // The player (docs/specs/m5.4b-nico.md "Clips"): 15 clips, 600-1350 tris, a 256 px atlas.
             new Expectation
             {
-                Name = "Blot", File = "blot", WalkFrames = 16, FloorMin = 0f, FloorMax = 0f, LungeBone = "head",
-                Slot = set => set.Brute,
-            },
-            new Expectation
-            {
-                Name = "Ghosting", File = "ghosting", WalkFrames = 16, FloorMin = 0.1f, FloorMax = 0.35f,
-                LungeBone = "hand.R", Slot = set => set.Caster,
-            },
-            new Expectation
-            {
-                Name = "Bleed", File = "bleed", WalkFrames = 12, FloorMin = 0f, FloorMax = 0f, LungeBone = "hand.R",
-                Slot = set => set.Rusher,
+                Name = "Nico", File = "nico",
+                ClipFrames = new Dictionary<string, int>
+                {
+                    { "Idle", 24 }, { "Run", 12 }, { "Dash", 4 },
+                    { "Attack_Strike", 6 }, { "Attack_Throw", 6 }, { "Attack_Arcana", 6 },
+                    { "Sleight_Strike", 10 }, { "Sleight_Throw", 10 }, { "Sleight_Arcana", 10 },
+                    { "Heal", 12 }, { "Reload", 12 }, { "Hit", 4 }, { "Stun", 12 }, { "Death", 16 }, { "Victory", 24 },
+                },
+                Loops = CharacterAnimatorBuilder.IsPlayerLooping, MinTris = 600, MaxTris = 1350, TextureSize = 256,
+                FloorMin = 0f, FloorMax = 0f, LungeBone = "hand.R", LungeClip = "Attack_Strike", Slot = set => set.Player,
             },
         };
 
@@ -67,12 +89,6 @@ namespace DeckArpg.Tests.EditMode
         private string MaterialPath => art.MaterialPath;
 
         public CharacterArtTests(Expectation art) => this.art = art;
-
-        private Dictionary<string, float> ClipSeconds => new Dictionary<string, float>
-        {
-            { "Idle", 24 * Frame }, { "Walk", art.WalkFrames * Frame }, { "WindUp", 12 * Frame },
-            { "Swing", 10 * Frame }, { "Hit", 8 * Frame }, { "Death", 12 * Frame },
-        };
 
         private static readonly string[] Bones =
         {
@@ -122,14 +138,14 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
-        public void Clips_AreTheSixActions_WithTheirLengths_AndOnlyIdleAndWalkLoop()
+        public void Clips_AreTheCharactersActions_WithTheirLengths_AndLoopFlags()
         {
             var clips = Clips();
-            CollectionAssert.AreEquivalent(ClipSeconds.Keys, clips.Keys);
-            foreach (var pair in ClipSeconds)
+            CollectionAssert.AreEquivalent(art.ClipFrames.Keys, clips.Keys);
+            foreach (var pair in art.ClipFrames)
             {
-                Assert.AreEqual(pair.Value, clips[pair.Key].length, Frame / 2, pair.Key + " length");
-                Assert.AreEqual(pair.Key == "Idle" || pair.Key == "Walk", clips[pair.Key].isLooping, pair.Key + " loop");
+                Assert.AreEqual(pair.Value * Frame, clips[pair.Key].length, Frame / 2, pair.Key + " length");
+                Assert.AreEqual(art.Loops(pair.Key), clips[pair.Key].isLooping, pair.Key + " loop");
             }
         }
 
@@ -199,11 +215,12 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
-        public void Model_IsOneSkinnedMesh_WithinTheEnemyTriangleBudget()
+        public void Model_IsOneSkinnedMesh_WithinItsTriangleBudget()
         {
             var skins = model.GetComponentsInChildren<SkinnedMeshRenderer>();
             Assert.AreEqual(1, skins.Length);
-            Assert.That(skins[0].sharedMesh.triangles.Length / 3, Is.InRange(500, 800), "art-direction.md budget");
+            Assert.That(skins[0].sharedMesh.triangles.Length / 3, Is.InRange(art.MinTris, art.MaxTris),
+                "art-direction.md budget");
             Assert.AreEqual(0, model.GetComponentsInChildren<MeshRenderer>().Length);
         }
 
@@ -219,22 +236,22 @@ namespace DeckArpg.Tests.EditMode
             Assert.That(RestPosition("upper_arm.L").x, Is.LessThan(-0.1f), ".L is the model's left: -X when facing +Z");
 
             float rest = RestPosition(art.LungeBone).z;
-            Clips()["Swing"].SampleAnimation(model, 0f);
+            Clips()[art.LungeClip].SampleAnimation(model, 0f);
             Assert.That(Bone(art.LungeBone).position.z, Is.GreaterThan(rest + 0.1f),
-                $"the swing carries {art.LungeBone} forward, to +Z");
+                $"{art.LungeClip} carries {art.LungeBone} forward, to +Z");
         }
 
         [Test]
-        public void Texture_IsPointSampled128px_WithoutMipmaps()
+        public void Texture_IsPointSampled_AtItsSize_WithoutMipmaps()
         {
             var importer = (TextureImporter)AssetImporter.GetAtPath(Texture);
             Assert.IsNotNull(importer, "texture missing: export_character.py copies it");
             Assert.AreEqual(FilterMode.Point, importer.filterMode);
             Assert.IsFalse(importer.mipmapEnabled);
-            Assert.AreEqual(128, importer.maxTextureSize);
+            Assert.AreEqual(art.TextureSize, importer.maxTextureSize);
             var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(Texture);
-            Assert.AreEqual(128, tex.width);
-            Assert.AreEqual(128, tex.height);
+            Assert.AreEqual(art.TextureSize, tex.width);
+            Assert.AreEqual(art.TextureSize, tex.height);
         }
 
         [Test]
@@ -265,9 +282,17 @@ namespace DeckArpg.Tests.EditMode
         {
             string text = System.Text.Encoding.ASCII.GetString(System.IO.File.ReadAllBytes(Fbx));
             StringAssert.DoesNotContain(".png", text);
-            Assert.IsFalse(System.Text.RegularExpressions.Regex.IsMatch(text, @"[A-Za-z]:[\\/]"),
+            Assert.IsFalse(HasLocalPath(text),
                 "found a drive-letter path in the FBX: re-export with ArtSource/tools/export_character.py");
         }
+
+        /// <summary>
+        /// A drive-letter path in text decoded from a binary FBX: a drive, a separator and a run of path characters.
+        /// The run keeps binary node ids out (an int64 type code <c>L</c> plus id bytes can read <c>L:/</c>, and the
+        /// ASCII decoder turns other bytes into <c>?</c>, which no Windows path holds).
+        /// </summary>
+        public static bool HasLocalPath(string text) =>
+            System.Text.RegularExpressions.Regex.IsMatch(text, @"[A-Za-z]:[\\/][A-Za-z0-9 _.()\-\\/]{3,}");
 
         [Test]
         public void Override_GivesEveryControllerStateOneOfItsClips()
@@ -275,12 +300,11 @@ namespace DeckArpg.Tests.EditMode
             var character = CharacterAnimatorBuilder.Characters.First(c => c.Name == art.Name);
             var overrides = AssetDatabase.LoadAssetAtPath<AnimatorOverrideController>(character.OverridePath);
             Assert.IsNotNull(overrides, "run DeckArpg/Art/Build Character Models");
-            Assert.AreEqual(CharacterAnimatorBuilder.ControllerPath,
-                AssetDatabase.GetAssetPath(overrides.runtimeAnimatorController));
+            Assert.AreEqual(character.Controller.Path, AssetDatabase.GetAssetPath(overrides.runtimeAnimatorController));
             var clips = Clips();
-            foreach (var state in CharacterAnimatorBuilder.States)
+            foreach (var state in character.Controller.States)
             {
-                var placeholder = AssetDatabase.LoadAssetAtPath<AnimationClip>(CharacterAnimatorBuilder.PlaceholderPath(state));
+                var placeholder = AssetDatabase.LoadAssetAtPath<AnimationClip>(character.Controller.PlaceholderPath(state));
                 string expected = CharacterAnimatorBuilder.ClipFor(state, clips.Keys);
                 Assert.IsNotNull(expected, state);
                 Assert.AreEqual(clips[expected], overrides[placeholder], state);
@@ -300,5 +324,19 @@ namespace DeckArpg.Tests.EditMode
             Assert.AreEqual(prefab, art.Slot(AssetDatabase.LoadAssetAtPath<CharacterModelSet>(ModelSet)),
                 $"the model set's slot for the {art.Name}");
         }
+    }
+
+    /// <summary><see cref="CharacterArtTests.HasLocalPath"/> catches real paths and ignores binary FBX bytes.</summary>
+    public class FbxLocalPathPatternTests
+    {
+        [TestCase(@"Filename: C:\Users\someone\art\nico.png", true)]
+        [TestCase("RelativeFilename: D:/art/textures/x.png", true)]
+        [TestCase(@"e:\Projects (old)\a.fbx", true)]
+        [TestCase("AnimationCurveL:/?\u000f\u0000\u0000", false)]
+        [TestCase("OPL:/???\u0000L", false)]
+        [TestCase("textures/nico.png", false)]
+        [TestCase("", false)]
+        public void HasLocalPath_MatchesDrivePaths_NotBinaryIds(string text, bool expected) =>
+            Assert.AreEqual(expected, CharacterArtTests.HasLocalPath(text));
     }
 }

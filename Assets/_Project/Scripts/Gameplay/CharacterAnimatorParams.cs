@@ -23,6 +23,12 @@ namespace DeckArpg.Gameplay
         public const string Death = "Death";           // trigger: died
         public const string Dead = "Dead";             // bool: dead (blocks every other state)
         public const string BossState = "BossState";   // int: BossEnemy.State (no states use it yet)
+        // The player's own (docs/specs/m5.4b-nico.md); the enemy controller lacks them, so the bridge skips them there.
+        public const string Sleight = "Sleight";       // trigger: a Sleight fired (Shape holds its pose)
+        public const string Dashing = "Dashing";       // bool: the i-frame dash is running
+        public const string Healing = "Healing";       // bool: a hand heal is channelling
+        public const string Reloading = "Reloading";   // bool: the Active Reload is running (bar, jam or Overburn)
+        public const string Victory = "Victory";       // bool: the run was won
 
         public static readonly int SpeedId = Animator.StringToHash(Speed);
         public static readonly int WindUpId = Animator.StringToHash(WindUp);
@@ -36,6 +42,11 @@ namespace DeckArpg.Gameplay
         public static readonly int DeathId = Animator.StringToHash(Death);
         public static readonly int DeadId = Animator.StringToHash(Dead);
         public static readonly int BossStateId = Animator.StringToHash(BossState);
+        public static readonly int SleightId = Animator.StringToHash(Sleight);
+        public static readonly int DashingId = Animator.StringToHash(Dashing);
+        public static readonly int HealingId = Animator.StringToHash(Healing);
+        public static readonly int ReloadingId = Animator.StringToHash(Reloading);
+        public static readonly int VictoryId = Animator.StringToHash(Victory);
 
         /// <summary>Above this ground speed (m/s) the character walks.</summary>
         public const float WalkThreshold = 0.1f;
@@ -48,7 +59,17 @@ namespace DeckArpg.Gameplay
         public const string HitState = "Hit";
         public const string StunState = "Stun";
         public const string DeathState = "Death";
+        // The player's (Player.controller)
+        public const string RunState = "Run";
+        public const string DashState = "Dash";
+        public const string HealState = "Heal";
+        public const string ReloadState = "Reload";
+        public const string VictoryState = "Victory";
 
         public static string AttackState(CardShape shape) => "Attack_" + shape;
+        public static string SleightState(CardShape shape) => "Sleight_" + shape;
+
+        /// <summary>The index of Player.controller's upper-body layer (Heal and Reload), whose weight the bridge drives.</summary>
+        public const int UpperBodyLayer = 1;
     }
 }

@@ -30,7 +30,7 @@ Turn the greybox vertical slice into a game a stranger can download from itch.io
 | M5.2 | DS look-dev | - | Low-res render (URP render scale + Point upscaling), `DS Lit`/`DS Unlit` shaders, texture import rules, palette and fog, retro toggle |
 | M5.3 | Pipeline pilot | M5.2 | Shared humanoid rig, Brute model and 6 stepped clips, FBX export script, import rules, `CharacterAnimatorBridge`, model slot |
 | M5.4a | Misprints (`m5.4a-misprints.md`) | M5.3 | Ghosting (Caster) and Bleed (Rusher) on the shared rig, 6 clips each; the Ghosting's lagging echo; one Elite accessory per trial on the Blot |
-| M5.4b | Nico (spec when it starts) | M5.4a | The player: 13 clips (Idle, Run, Dash, Attack_Strike/Throw/Arcana, Sleight, Heal, Reload, Hit, Stun, Death, Victory), empty-handed; the card shows through M5.6 VFX |
+| M5.4b | Nico (`m5.4b-nico.md`) | M5.4a | The player: 15 clips (Idle, Run, Dash, Attack_ and Sleight_ Strike/Throw/Arcana, Heal, Reload, Hit, Stun, Death, Victory) on a separate `Player.controller`; the model turns to its movement and back to the aim for actions; empty-handed, the card shows through M5.6 VFX |
 | M5.4c | Belfry (spec when it starts) | M5.4a | The boss: own rig, 10 clips, fills its 1.8x capsule (about 3.6 m) so what you see is what you can hit |
 | M5.5 | Floor-1 environment | M5.1, M5.2 | Modular arena kit and props for the Stall, Forge and Still Waters |
 | M5.6 | VFX restyle | M5.2 | Point-sampled sprite and flipbook FX, swing arcs per card shape; same timings |

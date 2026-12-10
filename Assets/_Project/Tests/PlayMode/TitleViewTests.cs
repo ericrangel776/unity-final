@@ -70,6 +70,45 @@ namespace DeckArpg.Tests.PlayMode
             Assert.IsFalse(title.ControlsShown);
         }
 
+        /// <summary>
+        /// CC BY 4.0 for Nico's base model (ArtSource/README.md, Credits): the title and author, the source, the licence
+        /// with its link, and a note that it was changed, on screen at every boot.
+        /// </summary>
+        [Test]
+        public void Credits_NameTheBaseModel_ItsSource_TheLicence_AndTheChanges()
+        {
+            var credits = TitleCredits(includeInactive: true);
+            Assert.IsNotNull(credits, "The title has no Credits label.");
+            Assert.IsTrue(credits.gameObject.activeInHierarchy, "The credits should show with the title.");
+            StringAssert.Contains("\"Anime male character - PSX style\"", credits.text);
+            StringAssert.Contains("by Wandergeist", credits.text);
+            StringAssert.Contains("sketchfab.com/3d-models/anime-male-character-psx-style-2481e2e3fb094b4183bdd87fd00a9cba",
+                credits.text);
+            StringAssert.Contains("CC BY 4.0", credits.text);
+            StringAssert.Contains("creativecommons.org/licenses/by/4.0", credits.text);
+            StringAssert.Contains("modified", credits.text);
+        }
+
+        [Test]
+        public void Credits_StayUp_WhileTheControlsShow()
+        {
+            screens.HandleKey(1);
+            Assert.IsTrue(title.ControlsShown);
+            Assert.IsNotNull(TitleCredits(includeInactive: false), "The credits should stay up while the controls panel shows.");
+        }
+
+        /// <summary>The title's credits text (RunWidgets.Label puts it on a "CreditsText" child of the "Credits" rect).</summary>
+        private Text TitleCredits(bool includeInactive)
+        {
+            foreach (var text in screens.Canvas.GetComponentsInChildren<Text>(includeInactive))
+            {
+                var rect = text.transform.parent;
+                if (rect != null && rect.name == "Credits" && rect.parent != null && rect.parent.name == nameof(TitleView))
+                    return text;
+            }
+            return null;
+        }
+
         [Test]
         public void Quit_KeyAndEsc_Quit()
         {

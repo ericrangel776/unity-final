@@ -13,6 +13,8 @@ namespace DeckArpg.Tests.PlayMode
     /// <summary>
     /// The M5 gate (docs/specs/m5-overview.md, "Done when"): wearing a model changes no gameplay timing. A greybox enemy
     /// and an identical twin wearing an animated model wind up, swing and hit on the same frames, with the same hitbox.
+    /// Two players, greybox and modelled, run the same script (move, cards, a Sleight, dash, heal, reload) and spawn the
+    /// same hitboxes, take the same i-frames and finish the heal and reload on the same frames.
     /// </summary>
     public class ModelSwapTimingTests
     {
@@ -195,6 +197,185 @@ namespace DeckArpg.Tests.PlayMode
             yield return Fight(greybox, modelled);
 
             AssertSameTiming(greybox.Trace, modelled.Trace);
+        }
+
+        // ---- the player (docs/specs/m5.4b-nico.md, step 7) ----
+
+        /// <summary>One player hitbox as it spawned: its frame, its place relative to the player, and its payload.</summary>
+        private struct PlayerHitbox
+        {
+            public int Frame;
+            public Vector3 Offset;
+            public float Radius;
+            public int Value;
+            public Delivery Delivery;
+            public CardShape Shape;
+            public Element Element;
+            public bool IsSleight;
+
+            public override string ToString() =>
+                $"f{Frame} {Delivery} {Shape}/{Element} v{Value} r{Radius:F3} sleight {IsSleight} at {Offset}";
+        }
+
+        private sealed class PlayerTrace
+        {
+            public readonly List<PlayerHitbox> Hitboxes = new List<PlayerHitbox>();
+            public readonly List<int> InvulnerableFrames = new List<int>();
+            public int HealCompleted = -1, ReloadCompleted = -1;
+            public Vector3 EndOffset;
+            public Quaternion EndRotation;
+            /// <summary>How far the model had turned from the root after the walk away from the aim (0 for a greybox).</summary>
+            public float ModelTurnDegrees;
+        }
+
+        /// <summary>A stand-in player at <paramref name="origin"/> (the deck seed is fixed), every event recorded.</summary>
+        private (PlayerStandIn Rig, PlayerTrace Trace) MakePlayerTwin(string name, Vector3 origin, GameObject model)
+        {
+            var rig = PlayerStandIn.Make(spawned, model, origin, name);
+            var trace = new PlayerTrace();
+            rig.Combat.HitboxSpawned += h => trace.Hitboxes.Add(new PlayerHitbox
+            {
+                Frame = Time.frameCount, Offset = h.transform.position - rig.Root.transform.position, Radius = h.Radius,
+                Value = h.Payload.Value, Delivery = h.Payload.Delivery, Shape = h.Payload.Shape,
+                Element = h.Payload.Element, IsSleight = h.Payload.IsSleight,
+            });
+            rig.Heal.Completed += _ => { if (trace.HealCompleted < 0) trace.HealCompleted = Time.frameCount; };
+            rig.Deck.Reload.Completed += _ => { if (trace.ReloadCompleted < 0) trace.ReloadCompleted = Time.frameCount; };
+            return (rig, trace);
+        }
+
+        /// <summary>Back and to the left of the +Z aim, so a modelled player's model turns away from its root.</summary>
+        private static readonly Vector2 AwayFromAim = new Vector2(-1f, -1f).normalized;
+
+        /// <summary>
+        /// The scripted input, given to both players in the same frame: walk away from the aim, play a Strike card,
+        /// then a Fire card, fire a Strike Sleight, dash, heal and reload, then stop. Records the i-frames every frame.
+        /// </summary>
+        private static IEnumerator PlayScript((PlayerStandIn Rig, PlayerTrace Trace) a, (PlayerStandIn Rig, PlayerTrace Trace) b)
+        {
+            var twins = new[] { a, b };
+            void RecordIFrames()
+            {
+                foreach (var t in twins)
+                    if (t.Rig.Status.IsInvulnerable) t.Trace.InvulnerableFrames.Add(Time.frameCount);
+            }
+            // Game seconds, not frame counts: the headless runner's frames can be far shorter than a real frame.
+            // Both players share every frame, so the comparison stays exact either way.
+            IEnumerator Seconds(float seconds)
+            {
+                float end = Time.time + seconds;
+                float realEnd = Time.realtimeSinceStartup + seconds + 5f;
+                while (Time.time < end && Time.realtimeSinceStartup < realEnd)
+                {
+                    yield return null;
+                    RecordIFrames();
+                }
+            }
+            IEnumerator Until(System.Func<bool> done, float timeout)
+            {
+                float realEnd = Time.realtimeSinceStartup + timeout;
+                while (!done() && Time.realtimeSinceStartup < realEnd)
+                {
+                    yield return null;
+                    RecordIFrames();
+                }
+            }
+
+            yield return null; // Start runs on both
+            foreach (var t in twins) t.Rig.Motor.SetMoveInput(AwayFromAim);
+            yield return Seconds(0.3f);
+            foreach (var t in twins)
+                if (t.Rig.Model != null)
+                    t.Trace.ModelTurnDegrees = Quaternion.Angle(t.Rig.Model.transform.localRotation, Quaternion.identity);
+            foreach (var t in twins) t.Rig.Combat.Spawn(t.Rig.Card(), t.Rig.Motor.AimDirection);
+            yield return Seconds(0.25f);
+            foreach (var t in twins) t.Rig.Combat.Spawn(t.Rig.Card(Element.Fire), t.Rig.Motor.AimDirection);
+            yield return Seconds(0.25f);
+            foreach (var t in twins) t.Rig.Combat.SpawnSleight(t.Rig.StrikeSleight(), t.Rig.Motor.AimDirection);
+            yield return Seconds(0.5f); // three hits 0.12 s apart
+            foreach (var t in twins) Assert.IsTrue(t.Rig.Motor.TryDash(), "Setup: the dash should start");
+            yield return Seconds(0.4f);
+            foreach (var t in twins) Assert.IsTrue(t.Rig.BeginHeal(), "Setup: the heal should start");
+            yield return Until(() => a.Trace.HealCompleted >= 0 && b.Trace.HealCompleted >= 0, 3f);
+            foreach (var t in twins) Assert.IsTrue(t.Rig.BeginReload(), "Setup: the reload should start");
+            // Unpressed, the bar jams: at most 1.6 s + 0.8 s.
+            yield return Until(() => a.Trace.ReloadCompleted >= 0 && b.Trace.ReloadCompleted >= 0, 5f);
+            foreach (var t in twins) t.Rig.Motor.SetMoveInput(Vector2.zero);
+            yield return Seconds(0.1f);
+        }
+
+        private IEnumerator PlayerTwins(GameObject model)
+        {
+            Time.timeScale = 1f;
+            var ground = FxShapes.CreateVisual(PrimitiveType.Cube, "TwinGround", null, Color.grey);
+            ground.transform.localScale = new Vector3(80f, 0.2f, 80f);
+            ground.transform.position = new Vector3(0f, -0.1f, 0f);
+            ground.AddComponent<BoxCollider>();
+            spawned.Add(ground);
+            var greyboxOrigin = new Vector3(-15f, 0f, 0f);
+            var modelledOrigin = new Vector3(15f, 0f, 0f);
+            var greybox = MakePlayerTwin("GreyboxPlayer", greyboxOrigin, null);
+            var modelled = MakePlayerTwin("ModelledPlayer", modelledOrigin, model);
+            Assert.IsFalse(greybox.Rig.Slot.HasModel);
+            Assert.IsTrue(modelled.Rig.Slot.HasModel);
+            Assert.IsNotNull(modelled.Rig.Facing, "Setup: the modelled player turns its model");
+            Assert.IsNotNull(modelled.Rig.Bridge, "Setup: the modelled player drives its Animator");
+
+            yield return PlayScript(greybox, modelled);
+
+            foreach (var (t, origin) in new[] { (greybox, greyboxOrigin), (modelled, modelledOrigin) })
+            {
+                t.Trace.EndOffset = t.Rig.Root.transform.position - origin;
+                t.Trace.EndRotation = t.Rig.Root.transform.rotation;
+            }
+            AssertSamePlayerTiming(greybox.Trace, modelled.Trace);
+            Assert.Greater(modelled.Trace.ModelTurnDegrees, 30f,
+                "Setup: walking away from the aim should turn the model away from the root");
+        }
+
+        private static void AssertSamePlayerTiming(PlayerTrace greybox, PlayerTrace modelled)
+        {
+            // Setup: the script really did each thing (Strike, Fire, three Sleight hits; i-frames; heal; reload).
+            Assert.GreaterOrEqual(greybox.Hitboxes.Count, 5, "Setup: a Strike, a Fire card and a three-hit Sleight");
+            Assert.IsNotEmpty(greybox.InvulnerableFrames, "Setup: the dash gives i-frames");
+            Assert.GreaterOrEqual(greybox.HealCompleted, 0, "Setup: the heal should complete");
+            Assert.GreaterOrEqual(greybox.ReloadCompleted, 0, "Setup: the reload should complete");
+
+            Assert.AreEqual(greybox.Hitboxes.Count, modelled.Hitboxes.Count, "hitbox count");
+            for (int i = 0; i < greybox.Hitboxes.Count; i++)
+            {
+                var g = greybox.Hitboxes[i];
+                var m = modelled.Hitboxes[i];
+                string which = $"hitbox {i} ({g})";
+                Assert.AreEqual(g.Frame, m.Frame, which + ": spawn frame");
+                Assert.Less(Vector3.Distance(g.Offset, m.Offset), 1e-4f, $"{which}: position, modelled {m.Offset}");
+                Assert.AreEqual(g.Radius, m.Radius, 1e-5f, which + ": radius");
+                Assert.AreEqual(g.Value, m.Value, which + ": value");
+                Assert.AreEqual(g.Delivery, m.Delivery, which + ": delivery");
+                Assert.AreEqual(g.Shape, m.Shape, which + ": shape");
+                Assert.AreEqual(g.Element, m.Element, which + ": element");
+                Assert.AreEqual(g.IsSleight, m.IsSleight, which + ": Sleight");
+            }
+            CollectionAssert.AreEqual(greybox.InvulnerableFrames, modelled.InvulnerableFrames, "i-frames");
+            Assert.AreEqual(greybox.HealCompleted, modelled.HealCompleted, "heal completed frame");
+            Assert.AreEqual(greybox.ReloadCompleted, modelled.ReloadCompleted, "reload completed frame");
+            Assert.Less(Vector3.Distance(greybox.EndOffset, modelled.EndOffset), 1e-4f,
+                $"root position at the end: greybox {greybox.EndOffset}, modelled {modelled.EndOffset}");
+            Assert.Less(Quaternion.Angle(greybox.EndRotation, modelled.EndRotation), 0.01f, "root rotation at the end");
+        }
+
+        [UnityTest]
+        public IEnumerator StandInPlayer_ChangesNoTiming()
+        {
+            yield return PlayerTwins(PlayerStandIn.Template(spawned));
+        }
+
+        [UnityTest]
+        public IEnumerator RealNico_ChangesNoTiming()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<CharacterModelSet>(ModelSetPath);
+            if (set == null || set.Player == null) Assert.Ignore("Nico is not imported yet.");
+            yield return PlayerTwins(set.Player);
         }
     }
 }

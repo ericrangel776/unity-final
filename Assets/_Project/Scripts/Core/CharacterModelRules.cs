@@ -32,5 +32,23 @@ namespace DeckArpg.Core
                 default: return null;
             }
         }
+
+        /// <summary>
+        /// The pose family an attack plays (docs/specs/m5.4b-nico.md): what the player sees travel, not the printed
+        /// shape. A Fire Strike card flies as a fireball, so Nico throws it.
+        /// </summary>
+        public static CardShape PoseFor(Delivery delivery)
+        {
+            switch (delivery)
+            {
+                case Delivery.Strike: return CardShape.Strike;
+                case Delivery.Projectile:
+                case Delivery.ChainArc: return CardShape.Throw;
+                case Delivery.Burst:
+                case Delivery.FrostBlast:
+                case Delivery.Gust: return CardShape.Arcana;
+                default: throw new System.ArgumentOutOfRangeException(nameof(delivery), delivery, "Delivery has no pose");
+            }
+        }
     }
 }
