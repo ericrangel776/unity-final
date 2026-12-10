@@ -10,7 +10,8 @@ namespace DeckArpg.Editor
     /// lines. They are capped at 128 px, prop and accessory textures (<c>Art/Textures/Props</c>,
     /// <c>Art/Textures/Accessories</c>) at 64 px, and the player's and the boss's atlases
     /// (<c>Art/Textures/Characters/nico.png</c>, docs/specs/m5.4b-nico.md; <c>belfry.png</c>,
-    /// docs/specs/m5.4c-belfry.md) at 256 px.</item>
+    /// docs/specs/m5.4c-belfry.md) at 256 px, and the FX atlas (<c>Art/Textures/FX</c>, docs/specs/m5.6-vfx-restyle.md)
+    /// at 512 px, clamped.</item>
     /// <item>Models under <c>Art/Models</c> skip cameras and lights. Their materials are remapped to committed
     /// <c>.mat</c> assets by <see cref="ArtMaterialBinder"/>.</item>
     /// <item>Characters (<c>Art/Models/Characters</c>, docs/specs/m5.3-pipeline-pilot.md) import as a Generic rig with
@@ -37,10 +38,15 @@ namespace DeckArpg.Editor
         public const string PlayerTexturePath = TextureRoot + "Characters/nico.png";
         public const int MaxPlayerTextureSize = 256;
         public const string BossTexturePath = TextureRoot + "Characters/belfry.png";
+        /// <summary>The M5.6 FX atlas (docs/specs/m5.6-vfx-restyle.md): one 512 px sheet, clamped.</summary>
+        public const string FxTextureRoot = TextureRoot + "FX/";
+        public const int MaxFxTextureSize = 512;
 
         // Bump to reimport after changing a rule. Unity then reimports every texture and model in the project,
         // packages included (about 15 s), so bump it rarely.
-        public override uint GetVersion() => 7;
+        public override uint GetVersion() => 8;
+
+        public static bool IsFxTexture(string path) => path.StartsWith(FxTextureRoot);
 
         public static bool IsCharacter(string path) => path.StartsWith(CharacterRoot);
         public static bool IsAccessory(string path) => path.StartsWith(AccessoryRoot);
@@ -52,6 +58,7 @@ namespace DeckArpg.Editor
         public static int MaxTextureSizeFor(string path)
         {
             if (path == PlayerTexturePath || path == BossTexturePath) return MaxPlayerTextureSize;
+            if (IsFxTexture(path)) return MaxFxTextureSize;
             return path.StartsWith(PropTextureRoot) || path.StartsWith(AccessoryTextureRoot) ? MaxPropTextureSize : MaxTextureSize;
         }
 
@@ -77,6 +84,13 @@ namespace DeckArpg.Editor
             importer.mipmapEnabled = false;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.maxTextureSize = MaxTextureSizeFor(assetPath);
+            if (IsFxTexture(assetPath))
+            {
+                // Frames sit 1 px apart: clamp so no frame samples its neighbour, and keep the alpha as authored.
+                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.alphaIsTransparency = true;
+                importer.npotScale = TextureImporterNPOTScale.None;
+            }
         }
 
         private void OnPreprocessModel()
