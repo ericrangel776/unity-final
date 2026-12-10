@@ -326,8 +326,12 @@ namespace DeckArpg.Gameplay
             var slot = enemy.GetComponent<CharacterModelSlot>();
             if (slot != null && models != null)
             {
-                // The model takes the inverse of the variant's root scale, so the hitbox keeps its size.
-                slot.Equip(models.For(variant, room.Kind), EnemyVariantLook.ModelScaleOf(variant));
+                // The model takes the inverse of the variant's root scale, so the hitbox keeps its size. Belfry is
+                // authored at its in-game height (about 3.6 m), so it also takes the inverse of the boss scale below
+                // (docs/specs/m5.4c-belfry.md); Elites keep theirs and grow with the body.
+                var modelScale = EnemyVariantLook.ModelScaleOf(variant);
+                if (room.Kind == MapCardKind.Boss) modelScale /= scale;
+                slot.Equip(models.For(variant, room.Kind), modelScale);
                 // Only the Elite itself (always a Brute) wears its trial's accessory, never an add.
                 if (variant == EnemyVariant.Brute && room.Trial != EliteTrial.None)
                     slot.Attach(models.AccessoryFor(room.Trial), CharacterModelRules.AccessoryBone(room.Trial));

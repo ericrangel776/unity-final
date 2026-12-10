@@ -240,12 +240,16 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
-        public void EnemyCharacters_UseTheHumanoid_AndNicoThePlayer()
+        public void EnemyCharacters_UseTheHumanoid_NicoThePlayer_AndBelfryItsOwn()
         {
             foreach (var character in CharacterAnimatorBuilder.Characters)
-                Assert.AreSame(character.Name == "Nico" ? CharacterAnimatorBuilder.Player : CharacterAnimatorBuilder.Humanoid,
+                Assert.AreSame(
+                    character.Name == "Nico" ? CharacterAnimatorBuilder.Player
+                    : character.Name == "Belfry" ? CharacterAnimatorBuilder.Belfry
+                    : CharacterAnimatorBuilder.Humanoid,
                     character.Controller, character.Name);
             Assert.AreEqual("nico.fbx", CharacterAnimatorBuilder.Characters.Single(c => c.Name == "Nico").Fbx);
+            Assert.AreEqual("belfry.fbx", CharacterAnimatorBuilder.Characters.Single(c => c.Name == "Belfry").Fbx);
         }
 
         // ---- clip fallbacks ----

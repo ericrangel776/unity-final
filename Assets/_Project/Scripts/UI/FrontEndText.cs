@@ -82,7 +82,10 @@ namespace DeckArpg.UI
             "Nico's model is based on \"Anime male character - PSX style\" by Wandergeist, licensed under CC BY 4.0, " +
             "modified (refitted, reshaped, recoloured and repainted).\n" +
             "sketchfab.com/3d-models/anime-male-character-psx-style-2481e2e3fb094b4183bdd87fd00a9cba   ·   " +
-            "creativecommons.org/licenses/by/4.0";
+            "creativecommons.org/licenses/by/4.0\n\n" +
+            "Belfry's model is based on \"Bell Tower\" by Quaternius (CC0, public domain), " +
+            "modified (reshaped, rigged, animated and repainted).\n" +
+            "poly.pizza/m/ux44tbeQvj";
 
         /// <summary>The intro and outro texts as shown: one line per row.</summary>
         public static string Lines(string[] lines) => string.Join("\n", lines);

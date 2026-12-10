@@ -8,13 +8,14 @@ namespace DeckArpg.Editor
     /// <list type="bullet">
     /// <item>Textures under <c>Art/Textures</c> are point-sampled with no mipmaps, so texels stay crisp at about 240
     /// lines. They are capped at 128 px, prop and accessory textures (<c>Art/Textures/Props</c>,
-    /// <c>Art/Textures/Accessories</c>) at 64 px, and the player's atlas (<c>Art/Textures/Characters/nico.png</c>,
-    /// docs/specs/m5.4b-nico.md) at 256 px.</item>
+    /// <c>Art/Textures/Accessories</c>) at 64 px, and the player's and the boss's atlases
+    /// (<c>Art/Textures/Characters/nico.png</c>, docs/specs/m5.4b-nico.md; <c>belfry.png</c>,
+    /// docs/specs/m5.4c-belfry.md) at 256 px.</item>
     /// <item>Models under <c>Art/Models</c> skip cameras and lights. Their materials are remapped to committed
     /// <c>.mat</c> assets by <see cref="ArtMaterialBinder"/>.</item>
     /// <item>Characters (<c>Art/Models/Characters</c>, docs/specs/m5.3-pipeline-pilot.md) import as a Generic rig with
     /// their own avatar, no root motion and no animation compression. Clips are named after the Blender action and
-    /// only Idle and Walk loop. Every key gets constant tangents, so the stepped poses hold exactly until the next key.
+    /// only Idle and Walk loop (plus the player's and Belfry's own looping clips). Every key gets constant tangents, so the stepped poses hold exactly until the next key.
     /// Front is -Y in Blender and +Z in Unity, as for props. Unity's axis bake stays off: on an armature it turns the
     /// character to face -Z (found with a 2-bone probe, docs/specs/m5.3-pipeline-pilot.md).</item>
     /// <item>Elite accessories (<c>Art/Models/Accessories</c>, docs/specs/m5.4a-misprints.md) are static models, imported
@@ -35,6 +36,7 @@ namespace DeckArpg.Editor
         public const int MaxPropTextureSize = 64;
         public const string PlayerTexturePath = TextureRoot + "Characters/nico.png";
         public const int MaxPlayerTextureSize = 256;
+        public const string BossTexturePath = TextureRoot + "Characters/belfry.png";
 
         // Bump to reimport after changing a rule. Unity then reimports every texture and model in the project,
         // packages included (about 15 s), so bump it rarely.
@@ -49,7 +51,7 @@ namespace DeckArpg.Editor
         /// <summary>The import size cap of a texture under <see cref="TextureRoot"/>.</summary>
         public static int MaxTextureSizeFor(string path)
         {
-            if (path == PlayerTexturePath) return MaxPlayerTextureSize;
+            if (path == PlayerTexturePath || path == BossTexturePath) return MaxPlayerTextureSize;
             return path.StartsWith(PropTextureRoot) || path.StartsWith(AccessoryTextureRoot) ? MaxPropTextureSize : MaxTextureSize;
         }
 
@@ -61,9 +63,11 @@ namespace DeckArpg.Editor
             return bar < 0 ? takeName : takeName.Substring(bar + 1);
         }
 
-        /// <summary>An enemy's Idle and Walk, and the player's Idle, Run, Stun and Reload (docs/specs/m5.4b-nico.md).</summary>
+        /// <summary>An enemy's Idle and Walk, the player's Idle, Run, Stun and Reload (docs/specs/m5.4b-nico.md) and
+        /// Belfry's Slump and Rewind (docs/specs/m5.4c-belfry.md).</summary>
         public static bool IsLoopingClip(string clipName) =>
-            CharacterAnimatorBuilder.IsLooping(clipName) || CharacterAnimatorBuilder.IsPlayerLooping(clipName);
+            CharacterAnimatorBuilder.IsLooping(clipName) || CharacterAnimatorBuilder.IsPlayerLooping(clipName)
+            || CharacterAnimatorBuilder.IsBelfryLooping(clipName);
 
         private void OnPreprocessTexture()
         {

@@ -418,6 +418,171 @@ namespace DeckArpg.Tests.PlayMode
             }
         }
 
+        /// <summary>The capture's boss swings every turn, so a forced wind-up is never a Sleight.</summary>
+        private sealed class SwingOnlyPolicy : IBossAttackPolicy
+        {
+            public BossAction Next(in BossTurnContext context) => BossAction.Swing;
+        }
+
+        /// <summary>
+        /// Belfry, the boss, in the run (docs/specs/m5.4c-belfry.md, step 6): one shot per clip with Nico in front of it.
+        /// Idle and Walk come from the real boss; the wind-up shots swap its deck for all-6 (WindUp) or all-9 (Chime)
+        /// cards and a swing-only policy so the clip is known; the punish windows show their tints. Writes belfry_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureBelfry()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            Assert.IsNotNull(director.Models != null ? director.Models.Boss : null, "the run has no Belfry");
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            var player = director.Player;
+            var input = player.GetComponent<PlayerCombatInput>();
+            if (input != null) input.enabled = false;
+            var playerStatus = player.GetComponent<CombatantStatus>();
+            playerStatus.GodMode = true; // the boss swings at Nico during the wind-up shots
+            var created = new List<Object>();
+            try
+            {
+                director.RestartRun(5);
+                director.DebugEnterRoom(new MapCard(MapCardKind.Boss, RunState.BossIntensity));
+                yield return Settle();
+                var boss = director.Boss;
+                Assert.IsNotNull(boss, "Setup: in the boss room");
+                var body = boss.Body;
+                var slot = body.GetComponent<CharacterModelSlot>();
+                Assert.IsTrue(slot.HasModel, "the boss should wear Belfry");
+                var animator = slot.Model.GetComponent<Animator>();
+
+                // 1. Idle, Nico in front of it (the scale against the player).
+                yield return Face(body, 4.5f);
+                yield return UntilState(animator, 0, CharacterAnimatorParams.IdleState, 0.3f);
+                yield return Capture(dir, "belfry_01_idle_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "belfry_01_idle_clean");
+                RetroSettings.Enabled = true;
+
+                // 2. Walking in: the bell-rock.
+                yield return Face(body, 9f);
+                TrainingDummyEnemy.DebugFreezeAI = false;
+                yield return UntilMoved(body, 0.8f);
+                yield return Capture(dir, "belfry_02_walk_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "belfry_02_walk_clean");
+                RetroSettings.Enabled = true;
+                TrainingDummyEnemy.DebugFreezeAI = true;
+
+                // 3. A light wind-up and its swing, then a heavy one (the chime). The AI runs so the telegraph plays out.
+                boss.Policy = new SwingOnlyPolicy();
+                foreach (var (value, state, name) in new[]
+                         {
+                             (6, CharacterAnimatorParams.WindUpState, "03_windup"),
+                             (9, CharacterAnimatorParams.ChimeState, "04_chime"),
+                         })
+                {
+                    var cards = new List<CardData>();
+                    for (int i = 0; i < 15; i++)
+                    {
+                        var data = CardData.Create($"belfry_capture_{value}_{i}", value, CardShape.Strike, Element.Physical);
+                        cards.Add(data);
+                        created.Add(data);
+                    }
+                    body.Deck.SetStartingDeck(cards, newSeed: 3);
+                    yield return Face(body, 2.8f);
+                    TrainingDummyEnemy.DebugFreezeAI = false;
+                    Assert.IsTrue(body.DebugForceTelegraph(), $"Setup: the boss should wind up a {value}");
+                    yield return UntilState(animator, 0, state, 0f);
+                    yield return UntilFloat(animator, CharacterAnimatorParams.WindUpTimeId, 0.6f);
+                    yield return Capture(dir, $"belfry_{name}_retro");
+                    RetroSettings.Enabled = false;
+                    yield return Capture(dir, $"belfry_{name}_clean");
+                    RetroSettings.Enabled = true;
+                    yield return UntilState(animator, 0, CharacterAnimatorParams.SwingState, 0.05f);
+                    yield return Capture(dir, $"belfry_{name}_swing_retro");
+                    HideHitboxes();
+                    yield return Capture(dir, $"belfry_{name}_swing_pose_retro");
+                    TrainingDummyEnemy.DebugFreezeAI = true;
+                    yield return Settle();
+                }
+
+                // 4. The Sleight: its wind-up half way through, then the cross slash.
+                body.Deck.SetStartingDeck(new List<CardData>(created.ConvertAll(o => (CardData)o)), newSeed: 5);
+                yield return Face(body, 3.2f);
+                Assert.IsTrue(boss.ForceSleight(), "Setup: the boss should wind up a Sleight");
+                yield return UntilState(animator, 0, CharacterAnimatorParams.SleightWindupState, 0f);
+                yield return UntilFloat(animator, CharacterAnimatorParams.BossStateTimeId, 0.5f);
+                yield return Capture(dir, "belfry_05_sleight_windup_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "belfry_05_sleight_windup_clean");
+                RetroSettings.Enabled = true;
+                yield return UntilState(animator, 0, CharacterAnimatorParams.BossSleightState, 0.05f);
+                yield return Capture(dir, "belfry_06_sleight_retro");
+                HideHitboxes();
+                yield return Capture(dir, "belfry_06_sleight_pose_retro");
+                yield return Settle();
+
+                // 5. A hit: the jolt.
+                yield return Face(body, 3.2f);
+                animator.SetTrigger(CharacterAnimatorParams.HitId); // the boss may not flinch; the clip is what's shot
+                yield return UntilState(animator, 0, CharacterAnimatorParams.HitState, 0.05f);
+                yield return Capture(dir, "belfry_07_hit_retro");
+                yield return Settle();
+
+                // 6. The punish windows: Exhausted (Slump, orange), a stun (Slump, no tint), the reload (Rewind, cyan).
+                boss.ForceExhausted();
+                yield return UntilState(animator, 0, CharacterAnimatorParams.SlumpState, 0.4f);
+                yield return Capture(dir, "belfry_08_slump_exhausted_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "belfry_08_slump_exhausted_clean");
+                RetroSettings.Enabled = true;
+                boss.ForceStateEnd();
+                yield return Settle();
+
+                boss.Status.ApplyStun(3f);
+                yield return UntilState(animator, 0, CharacterAnimatorParams.SlumpState, 0.4f);
+                yield return Capture(dir, "belfry_09_slump_stun_retro");
+                yield return Settle();
+                yield return Settle(); // the stun runs out
+
+                boss.ForceCycleEnd();
+                yield return UntilState(animator, 0, CharacterAnimatorParams.RewindState, 0.3f);
+                yield return Capture(dir, "belfry_10_rewind_reload_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "belfry_10_rewind_reload_clean");
+                RetroSettings.Enabled = true;
+                boss.ForceStateEnd();
+                yield return Settle();
+
+                // 7. Death: it tips over (the death pop finishes it).
+                director.DebugDefeatAllEnemies();
+                yield return UntilState(animator, 0, CharacterAnimatorParams.DeathState, 0.15f);
+                yield return Capture(dir, "belfry_11_death_early_retro");
+                float until = Time.time + 0.3f;
+                while (Time.time < until && slot.Model != null) yield return null;
+                if (slot.Model != null) yield return Capture(dir, "belfry_11_death_late_retro");
+                Debug.Log($"Belfry screenshots written to {dir}");
+            }
+            finally
+            {
+                if (input != null) input.enabled = true;
+                playerStatus.GodMode = false;
+                foreach (var o in created) if (o != null) Object.Destroy(o);
+            }
+        }
+
+        /// <summary>Waits until the float parameter reaches <paramref name="at"/> (3 s at most).</summary>
+        private static IEnumerator UntilFloat(Animator animator, int id, float at)
+        {
+            float until = Time.realtimeSinceStartup + 3f;
+            while (animator.GetFloat(id) < at && Time.realtimeSinceStartup < until) yield return null;
+            Assert.GreaterOrEqual(animator.GetFloat(id), at, "the parameter should reach the shot's frame");
+        }
+
         /// <summary>Aims the player at the camera (flat), so the face is toward the shot.</summary>
         private void AimAtCamera(PlayerMotor motor)
         {

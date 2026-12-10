@@ -140,6 +140,17 @@ namespace DeckArpg.Tests.PlayMode
             StringAssert.Contains("modified", credits);
         }
 
+        /// <summary>Belfry's base model (CC0, so no credit is owed; ArtSource/README.md gives it anyway): title, author, source.</summary>
+        [Test]
+        public void Credits_NameBelfrysBaseModel_ItsAuthor_AndItsSource()
+        {
+            screens.HandleKey(TitleView.CreditsIndex);
+            string credits = ((CreditsView)screens.Current).CreditsText;
+            StringAssert.Contains("Belfry's model is based on \"Bell Tower\" by Quaternius", credits);
+            StringAssert.Contains("CC0", credits);
+            StringAssert.Contains("poly.pizza/m/ux44tbeQvj", credits);
+        }
+
         // ---- options ----
 
         [Test]

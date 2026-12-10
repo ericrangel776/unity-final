@@ -5,7 +5,7 @@ namespace DeckArpg.Gameplay
 {
     /// <summary>
     /// The authored character models and Elite accessories the run puts on its enemies (docs/specs/m5.4a-misprints.md),
-    /// and the player's model (docs/specs/m5.4b-nico.md).
+    /// the player's model (docs/specs/m5.4b-nico.md) and the boss's (docs/specs/m5.4c-belfry.md).
     /// An empty field means the greybox capsule, or no accessory. Filled by DeckArpg/Art/Build Character Models once a
     /// model's FBX is imported.
     /// </summary>
@@ -20,6 +20,8 @@ namespace DeckArpg.Gameplay
         [SerializeField] private GameObject rusher;
         [Tooltip("Nico, the player. Empty = greybox.")]
         [SerializeField] private GameObject player;
+        [Tooltip("Belfry, the boss (code: the boss room's Brute). Empty = greybox.")]
+        [SerializeField] private GameObject boss;
 
         [Header("Elite accessories (authored in Blot model space)")]
         [Tooltip("Face Down (code: Veiled): card-back mask.")]
@@ -33,6 +35,7 @@ namespace DeckArpg.Gameplay
         public GameObject Caster { get => caster; set => caster = value; }
         public GameObject Rusher { get => rusher; set => rusher = value; }
         public GameObject Player { get => player; set => player = value; }
+        public GameObject Boss { get => boss; set => boss = value; }
         public GameObject FaceDown { get => faceDown; set => faceDown = value; }
         public GameObject BlankHand { get => blankHand; set => blankHand = value; }
         public GameObject HouseEdge { get => houseEdge; set => houseEdge = value; }
@@ -45,6 +48,7 @@ namespace DeckArpg.Gameplay
                 case CharacterModel.Blot: return brute;
                 case CharacterModel.Ghosting: return caster;
                 case CharacterModel.Bleed: return rusher;
+                case CharacterModel.Belfry: return boss;
                 default: return null;
             }
         }

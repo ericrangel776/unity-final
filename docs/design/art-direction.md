@@ -28,7 +28,7 @@ upscaled with hard pixels, in a soft dream palette that fades into fog.
 | Wayfarer (player) | 600-1350 | 1x256 px | the most detail goes on the face and hands; the body's parts share the bottom half (m5.4b-nico.md) |
 | Brute / Caster / Rusher | 500-800 | 1x128 px | distinct silhouettes: bulk, robe or staff, lean and low |
 | Elite | Brute + 50-150 | shared + accessory | one readable accessory per trial (Veiled, Counterpuncher, Hexer) |
-| The Warden | 1500-2000 | up to 2x128 px | about 1.8x player height, own rig |
+| The Warden (Belfry) | about 3000 | 1x256 px | about 1.8x player height (3.6 m), own rig; budget raised 2026-12-10 (m5.4c-belfry.md) |
 | Arena kit piece | 20-200 each | 64 px tiles | visible scene about 6-8k tris total |
 
 - **Proportions:** between chibi and realistic, **about 3.5 heads tall**, with large hands, feet and weapons so poses

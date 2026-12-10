@@ -84,6 +84,28 @@ Nico took nine review rounds. Read this before starting the next hand-made chara
   - the add-on's asset-library toggles are per scene;
   - an action left on the rig poses every render and save: clear it first.
 
+## Belfry, the boss (M5.4c, `docs/specs/m5.4c-belfry.md`)
+`characters/belfry.blend` was reshaped by hand (through the Blender MCP) from the Quaternius "Bell Tower" (CC0, see
+Credits). It has two scenes:
+- **`Belfry`** (the one the exporter reads) holds only the `Armature` and the `Belfry` mesh (2448 tris, rigid, one
+  material `belfry`).
+- **`Work`** holds the base as imported (`COL_Base_Original`, excluded), the blockout parts, the bake sources
+  (`COL_Bake_Source`: the base's bricks, tiles and timbers refitted to Belfry's proportions) and the review cast
+  (Nico and the Blot linked from their .blend files, the game cameras).
+
+Run each script in the live Blender with `belfry.blend` open, as `exec(open(path).read())`:
+- **Texture.** `characters/paint_belfry.py`, in the `Work` scene. It unwraps, bakes colour and AO from the bake
+  sources, and hand-paints the parts the base never had: the dial, the hands, the bell, the chains, the seals and the
+  insides. It writes the 256 px `textures/belfry.png`. Faces carry a `paint` attribute (1 chain, 2 seal, 3 bell inside,
+  4 clapper).
+- **Rig and clips.** `characters/rig_belfry.py`, in either scene. It builds the 9-bone generic rig, skins it rigidly
+  and keys the 11 clips (`KEYS`). Every key is grounded, so a tilted bell rocks on its lip. Re-running it rebuilds the
+  rig and every clip.
+- **Review sheets.** `characters/sheet_belfry.py` (the model: turntable, 64 px silhouettes, game-camera shots, texture)
+  and `characters/poses_belfry.py` (every key of every clip). Both write to `TestResults/`.
+- **Export.** `blender -b ArtSource/characters/belfry.blend -P ArtSource/tools/export_character.py -- Assets/_Project/Art/Models/Characters/belfry.fbx --clips belfry --tris 2000-3000 --max-texture 256`
+  `--clips belfry` checks Belfry's own bones (`BELFRY_BONES`) instead of the humanoid ones.
+
 ## Credits
 - Nico's model (head, hair and body) is based on "Anime male character - PSX style" by Wandergeist
   (https://sketchfab.com/3d-models/anime-male-character-psx-style-2481e2e3fb094b4183bdd87fd00a9cba), licensed under
@@ -91,6 +113,10 @@ Nico took nine review rounds. Read this before starting the next hand-made chara
   (hoodie with a hood, baggy cargo pants, chunky sneakers), partly decimated, rescaled, recoloured and repainted, new
   eyes and face paint, merged into one texture. The game shows this credit on the Credits page, one keypress from the
   title (`FrontEndText.CreditsText`); keep the two in step.
+- Belfry's model is based on "Bell Tower" by Quaternius (https://poly.pizza/m/ux44tbeQvj), released under CC0
+  (public domain, https://creativecommons.org/publicdomain/zero/1.0/). No credit is required; we give it anyway.
+  Changes: reshaped into a beast (clock-face head, hour and minute hands as blade arms, a bell base with a clapper),
+  rigged and animated, its detail baked into one new 256 px texture and hand-painted over. Shown on the Credits page.
 
 ## Elite accessories (M5.4a)
 1. **Build.** `blender -b --factory-startup -P ArtSource/characters/build_accessories.py` writes

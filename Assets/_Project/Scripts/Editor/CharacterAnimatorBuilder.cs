@@ -13,7 +13,9 @@ namespace DeckArpg.Editor
     /// clip. Transitions are instant (stepped poses don't blend). The controller is rebuilt in place, so its GUID and
     /// every override pointing at it survive. Batchmode: <c>-executeMethod DeckArpg.Editor.CharacterAnimatorBuilder.BuildAll</c>.
     /// The player has its own controller (docs/specs/m5.4b-nico.md): the same parameter names, its own states, and an
-    /// upper-body layer for Heal and Reload. <c>BuildPlayerAnimator</c> builds only that one.
+    /// upper-body layer for Heal and Reload. <c>BuildPlayerAnimator</c> builds only that one. Belfry, the boss, has its
+    /// own too (docs/specs/m5.4c-belfry.md): its rig is not the humanoid one, and its states follow the boss's state.
+    /// <c>BuildBelfryAnimator</c> builds only that one.
     /// </summary>
     public static class CharacterAnimatorBuilder
     {
@@ -22,6 +24,8 @@ namespace DeckArpg.Editor
         public const string ControllerPath = AnimationFolder + "/Humanoid.controller";
         public const string PlayerControllerPath = AnimationFolder + "/Player.controller";
         public const string PlayerPlaceholderFolder = PlaceholderFolder + "/Player";
+        public const string BelfryControllerPath = AnimationFolder + "/Belfry.controller";
+        public const string BelfryPlaceholderFolder = PlaceholderFolder + "/Belfry";
         public const string UpperBodyMaskPath = AnimationFolder + "/PlayerUpperBody.mask";
         public const string UpperBodyLayerName = "UpperBody";
         /// <summary>The bone whose subtree the upper-body layer animates.</summary>
@@ -76,6 +80,22 @@ namespace DeckArpg.Editor
         public static string PlayerPlaceholderPath(string state) =>
             $"{PlayerPlaceholderFolder}/{PlaceholderPrefix}{state}.anim";
 
+        private static readonly string[] belfryStates =
+        {
+            P.IdleState, P.WalkState, P.WindUpState, P.ChimeState, P.SwingState, P.SleightWindupState, P.BossSleightState,
+            P.HitState, P.SlumpState, P.RewindState, P.DeathState,
+        };
+
+        /// <summary>Belfry's states (docs/specs/m5.4c-belfry.md), one clip each.</summary>
+        public static IReadOnlyList<string> BelfryStates => belfryStates;
+
+        /// <summary>Belfry's looping clips. The wind-ups are posed by motion time; the rest play once.</summary>
+        public static bool IsBelfryLooping(string state) =>
+            state == P.IdleState || state == P.WalkState || state == P.SlumpState || state == P.RewindState;
+
+        public static string BelfryPlaceholderPath(string state) =>
+            $"{BelfryPlaceholderFolder}/{PlaceholderPrefix}{state}.anim";
+
         /// <summary>A generated controller: where it lives, its states, and their placeholder clips.</summary>
         public sealed class ControllerKind
         {
@@ -101,10 +121,17 @@ namespace DeckArpg.Editor
             PlaceholderPathOf = PlayerPlaceholderPath, Loops = IsPlayerLooping,
         };
 
+        public static readonly ControllerKind Belfry = new ControllerKind
+        {
+            Name = "Belfry", Path = BelfryControllerPath, PlaceholderFolder = BelfryPlaceholderFolder, States = belfryStates,
+            PlaceholderPathOf = BelfryPlaceholderPath, Loops = IsBelfryLooping,
+        };
+
         /// <summary>
         /// Which of a character's clips plays in <paramref name="state"/>: its own, or a stand-in (Stun uses Hit, every
-        /// Attack uses Swing; the player's Victory uses Idle, Dash uses Run and each Sleight its shape's Attack). Null
-        /// when the character has neither, so the state keeps its empty placeholder.
+        /// Attack uses Swing; the player's Victory uses Idle, Dash uses Run and each Sleight its shape's Attack; Belfry's
+        /// cut-line clips fall back as its spec says: Chime and SleightWindup use WindUp, Sleight uses Swing, Slump uses
+        /// Hit and Rewind uses Idle). Null when the character has neither, so the state keeps its empty placeholder.
         /// </summary>
         public static string ClipFor(string state, ICollection<string> available)
         {
@@ -113,6 +140,11 @@ namespace DeckArpg.Editor
             if (state.StartsWith("Attack_") && available.Contains(P.SwingState)) return P.SwingState;
             if (state == P.VictoryState && available.Contains(P.IdleState)) return P.IdleState;
             if (state == P.DashState && available.Contains(P.RunState)) return P.RunState;
+            if ((state == P.ChimeState || state == P.SleightWindupState) && available.Contains(P.WindUpState))
+                return P.WindUpState;
+            if (state == P.BossSleightState && available.Contains(P.SwingState)) return P.SwingState;
+            if (state == P.SlumpState && available.Contains(P.HitState)) return P.HitState;
+            if (state == P.RewindState && available.Contains(P.IdleState)) return P.IdleState;
             if (state.StartsWith("Sleight_"))
             {
                 string attack = "Attack_" + state.Substring("Sleight_".Length);
@@ -126,8 +158,21 @@ namespace DeckArpg.Editor
         {
             BuildController(BuildPlaceholders());
             BuildPlayerController(BuildPlaceholders(Player));
+            BuildBelfryController(BuildPlaceholders(Belfry));
             AssetDatabase.SaveAssets();
-            Debug.Log($"Character animators built: {ControllerPath}, {PlayerControllerPath}");
+            Debug.Log($"Character animators built: {ControllerPath}, {PlayerControllerPath}, {BelfryControllerPath}");
+        }
+
+        /// <summary>
+        /// Builds only Belfry's controller (every other controller and override stays untouched). Batchmode:
+        /// <c>-executeMethod DeckArpg.Editor.CharacterAnimatorBuilder.BuildBelfryAnimator</c>.
+        /// </summary>
+        [MenuItem("DeckArpg/Art/Build Belfry Animator")]
+        public static void BuildBelfryAnimator()
+        {
+            BuildBelfryController(BuildPlaceholders(Belfry));
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Belfry animator built: {BelfryControllerPath}");
         }
 
         /// <summary>Builds only the player's controller (the humanoid one, and every enemy override, stay untouched).</summary>
@@ -198,6 +243,7 @@ namespace DeckArpg.Editor
             },
             new Character { Name = "Bleed", Fbx = "bleed.fbx", Assign = (set, prefab) => set.Rusher = prefab },
             new Character { Name = "Nico", Fbx = "nico.fbx", Controller = Player, Assign = (set, prefab) => set.Player = prefab },
+            new Character { Name = "Belfry", Fbx = "belfry.fbx", Controller = Belfry, Assign = (set, prefab) => set.Boss = prefab },
         };
 
         // --- Elite accessories (docs/specs/m5.4a-misprints.md) -------------------------------------------------------
@@ -297,7 +343,9 @@ namespace DeckArpg.Editor
         {
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(kind.Path);
             if (controller != null) return controller;
-            return kind == Player ? BuildPlayerController(BuildPlaceholders(Player)) : BuildController(BuildPlaceholders(Humanoid));
+            if (kind == Player) return BuildPlayerController(BuildPlaceholders(Player));
+            if (kind == Belfry) return BuildBelfryController(BuildPlaceholders(Belfry));
+            return BuildController(BuildPlaceholders(Humanoid));
         }
 
         /// <summary>The clips imported from an FBX, by name (Unity's internal preview clips skipped).</summary>
@@ -505,6 +553,97 @@ namespace DeckArpg.Editor
             layers[P.UpperBodyLayer].defaultWeight = 0f; // the bridge turns it on while healing or reloading
             layers[P.UpperBodyLayer].avatarMask = AssetDatabase.LoadAssetAtPath<AvatarMask>(UpperBodyMaskPath);
             controller.layers = layers;
+
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
+        /// <summary>
+        /// Belfry's controller (docs/specs/m5.4c-belfry.md), rebuilt in place. Any State, in priority order: Death, Hit,
+        /// Sleight, Swing, then the wind-up (Chime when Heavy, else WindUp, both posed by WindUpTime). The boss's own
+        /// states are entered from Idle or Walk on BossState and left when it changes: SleightWindup (posed by
+        /// BossStateTime), Rewind (the reload window) and Slump (Exhausted, or stunned). Entering them from Idle rather
+        /// than Any State lets a Hit, Swing or Sleight clip finish first.
+        /// </summary>
+        public static AnimatorController BuildBelfryController(IReadOnlyDictionary<string, AnimationClip> clips)
+        {
+            StarterContentBuilder.EnsureFolder(AnimationFolder);
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(BelfryControllerPath);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(BelfryControllerPath);
+            var sm = controller.layers[0].stateMachine;
+            Clear(controller, sm);
+
+            controller.AddParameter(P.Speed, AnimatorControllerParameterType.Float);
+            controller.AddParameter(P.WindUp, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.WindingUp, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.WindUpTime, AnimatorControllerParameterType.Float);
+            controller.AddParameter(P.Heavy, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.Swing, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Sleight, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Hit, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Stun, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.Death, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Dead, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.BossState, AnimatorControllerParameterType.Int);
+            controller.AddParameter(P.BossStateTime, AnimatorControllerParameterType.Float);
+
+            var map = new Dictionary<string, AnimatorState>();
+            for (int i = 0; i < belfryStates.Length; i++)
+            {
+                var state = sm.AddState(belfryStates[i], new Vector3(300f + 220f * (i % 4), 60f + 90f * (i / 4), 0f));
+                state.motion = clips[belfryStates[i]];
+                map[belfryStates[i]] = state;
+            }
+            sm.defaultState = map[P.IdleState];
+
+            foreach (var held in new[] { P.WindUpState, P.ChimeState })
+            {
+                map[held].timeParameterActive = true;
+                map[held].timeParameter = P.WindUpTime;
+            }
+            map[P.SleightWindupState].timeParameterActive = true;
+            map[P.SleightWindupState].timeParameter = P.BossStateTime;
+
+            FromAny(sm, map[P.DeathState], blockWhenDead: false).AddCondition(AnimatorConditionMode.If, 0f, P.Death);
+            FromAny(sm, map[P.HitState]).AddCondition(AnimatorConditionMode.If, 0f, P.Hit);
+            FromAny(sm, map[P.BossSleightState]).AddCondition(AnimatorConditionMode.If, 0f, P.Sleight);
+            FromAny(sm, map[P.SwingState]).AddCondition(AnimatorConditionMode.If, 0f, P.Swing);
+            var chime = FromAny(sm, map[P.ChimeState]);
+            chime.AddCondition(AnimatorConditionMode.If, 0f, P.WindUp);
+            chime.AddCondition(AnimatorConditionMode.If, 0f, P.Heavy);
+            var windUp = FromAny(sm, map[P.WindUpState]);
+            windUp.AddCondition(AnimatorConditionMode.If, 0f, P.WindUp);
+            windUp.AddCondition(AnimatorConditionMode.IfNot, 0f, P.Heavy);
+
+            foreach (var from in new[] { map[P.IdleState], map[P.WalkState] })
+            {
+                Link(from, map[P.SleightWindupState], exitTime: false)
+                    .AddCondition(AnimatorConditionMode.Equals, (int)Gameplay.BossState.SleightWindup, P.BossState);
+                Link(from, map[P.RewindState], exitTime: false)
+                    .AddCondition(AnimatorConditionMode.Equals, (int)Gameplay.BossState.ReloadWindow, P.BossState);
+                Link(from, map[P.SlumpState], exitTime: false)
+                    .AddCondition(AnimatorConditionMode.Equals, (int)Gameplay.BossState.Exhausted, P.BossState);
+                Link(from, map[P.SlumpState], exitTime: false).AddCondition(AnimatorConditionMode.If, 0f, P.Stun);
+            }
+            Link(map[P.IdleState], map[P.WalkState], exitTime: false)
+                .AddCondition(AnimatorConditionMode.Greater, P.WalkThreshold, P.Speed);
+            Link(map[P.WalkState], map[P.IdleState], exitTime: false)
+                .AddCondition(AnimatorConditionMode.Less, P.WalkThreshold, P.Speed);
+
+            Link(map[P.SleightWindupState], map[P.IdleState], exitTime: false)
+                .AddCondition(AnimatorConditionMode.NotEqual, (int)Gameplay.BossState.SleightWindup, P.BossState);
+            Link(map[P.RewindState], map[P.IdleState], exitTime: false)
+                .AddCondition(AnimatorConditionMode.NotEqual, (int)Gameplay.BossState.ReloadWindow, P.BossState);
+            var slumpEnds = Link(map[P.SlumpState], map[P.IdleState], exitTime: false);
+            slumpEnds.AddCondition(AnimatorConditionMode.NotEqual, (int)Gameplay.BossState.Exhausted, P.BossState);
+            slumpEnds.AddCondition(AnimatorConditionMode.IfNot, 0f, P.Stun);
+            // A cancelled telegraph drops the held pose; the one-shot clips go back to Idle (and from there to a boss state).
+            Link(map[P.WindUpState], map[P.IdleState], exitTime: false).AddCondition(AnimatorConditionMode.IfNot, 0f, P.WindingUp);
+            Link(map[P.ChimeState], map[P.IdleState], exitTime: false).AddCondition(AnimatorConditionMode.IfNot, 0f, P.WindingUp);
+            Link(map[P.SwingState], map[P.IdleState], exitTime: true);
+            Link(map[P.BossSleightState], map[P.IdleState], exitTime: true);
+            Link(map[P.HitState], map[P.IdleState], exitTime: true);
+            // Death has no way out: Revived rebinds the Animator.
 
             EditorUtility.SetDirty(controller);
             return controller;

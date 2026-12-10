@@ -1,17 +1,20 @@
 namespace DeckArpg.Core
 {
-    /// <summary>The authored bodies an enemy can wear (docs/specs/m5.4a-misprints.md). None = the greybox capsule.</summary>
-    public enum CharacterModel { None, Blot, Ghosting, Bleed }
+    /// <summary>
+    /// The authored bodies an enemy can wear (docs/specs/m5.4a-misprints.md, docs/specs/m5.4c-belfry.md). None = the
+    /// greybox capsule.
+    /// </summary>
+    public enum CharacterModel { None, Blot, Ghosting, Bleed, Belfry }
 
     /// <summary>
     /// Which enemy wears which model, and where an Elite trial's accessory goes (docs/specs/m5.4a-misprints.md).
-    /// Elites and the boss are always Brutes, so the boss is excluded by room kind: Belfry keeps the greybox until M5.4c.
+    /// Elites and the boss are always Brutes, so the boss is told apart by room kind: it wears Belfry (M5.4c).
     /// </summary>
     public static class CharacterModelRules
     {
         public static CharacterModel ModelFor(EnemyVariant variant, MapCardKind kind)
         {
-            if (kind == MapCardKind.Boss) return CharacterModel.None;
+            if (kind == MapCardKind.Boss) return CharacterModel.Belfry;
             switch (variant)
             {
                 case EnemyVariant.Brute: return CharacterModel.Blot;

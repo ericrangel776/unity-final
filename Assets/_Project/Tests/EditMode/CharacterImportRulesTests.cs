@@ -37,13 +37,24 @@ namespace DeckArpg.Tests.EditMode
         public void PlayerClips_IdleRunStunAndReload_Loop(string clip, bool loops) =>
             Assert.AreEqual(loops, ArtImportRules.IsLoopingClip(clip));
 
-        // Only the player's atlas gets 256 px (docs/specs/m5.4b-nico.md); every other character texture stays 128.
+        // Belfry's clips (docs/specs/m5.4c-belfry.md): Slump and Rewind hold a state, so they loop; the rest play once.
+        [TestCase("Slump", true)]
+        [TestCase("Rewind", true)]
+        [TestCase("Chime", false)]
+        [TestCase("SleightWindup", false)]
+        [TestCase("Sleight", false)]
+        public void BelfryClips_SlumpAndRewind_Loop(string clip, bool loops) =>
+            Assert.AreEqual(loops, ArtImportRules.IsLoopingClip(clip));
+
+        // Only the player's and the boss's atlases get 256 px (m5.4b-nico.md, m5.4c-belfry.md); every other character
+        // texture stays 128.
         [TestCase("Assets/_Project/Art/Textures/Characters/nico.png", 256)]
+        [TestCase("Assets/_Project/Art/Textures/Characters/belfry.png", 256)]
         [TestCase("Assets/_Project/Art/Textures/Characters/blot.png", 128)]
         [TestCase("Assets/_Project/Art/Textures/Characters/nico_extra.png", 128)]
         [TestCase("Assets/_Project/Art/Textures/nico.png", 128)]
         [TestCase("Assets/_Project/Art/Textures/Props/nico.png", 64)]
-        public void PlayerAtlas_IsCappedAt256_OtherTexturesKeepTheirCaps(string path, int max) =>
+        public void PlayerAndBossAtlases_AreCappedAt256_OtherTexturesKeepTheirCaps(string path, int max) =>
             Assert.AreEqual(max, ArtImportRules.MaxTextureSizeFor(path));
 
         [TestCase("Assets/_Project/Art/Models/Characters/blot.fbx", true)]
