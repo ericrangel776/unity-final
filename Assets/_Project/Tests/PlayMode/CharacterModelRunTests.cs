@@ -8,7 +8,7 @@ namespace DeckArpg.Tests.PlayMode
 {
     /// <summary>
     /// Who wears which model in the run (docs/specs/m5.4a-misprints.md): Brutes the Blot, Casters the Ghosting, Rushers
-    /// the Bleed; the Elite also wears its trial's accessory; the boss keeps the greybox. Uses a stand-in model set, so
+    /// the Bleed; the Elite also wears its trial's accessory; the boss wears Belfry. Uses a stand-in model set, so
     /// no art is needed.
     /// </summary>
     public class CharacterModelRunTests : RunSceneTest
@@ -141,7 +141,29 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [Test]
-        public void BossRoom_TheBossKeepsTheGreybox()
+        public void BossRoom_TheBossWearsBelfry_AtItsAuthoredSize()
+        {
+            set.Boss = Template("BelfryMesh", withBones: false);
+            director.Models = set;
+            director.RestartRun(5);
+            director.DebugEnterRoom(new MapCard(MapCardKind.Boss, 5));
+
+            Assert.IsNotNull(director.Boss);
+            var body = director.Boss.GetComponent<TrainingDummyEnemy>();
+            Assert.IsTrue(Wears(body));
+            Assert.IsNotNull(Find(Slot(body).Model, "BelfryMesh"), "the boss wears Belfry, not the Blot");
+            Assert.IsNull(Find(Slot(body).Model, MeshOf[EnemyVariant.Brute]));
+            // The root carries the boss scale (the hitbox); Belfry is authored at its in-game height, so it undoes it.
+            var root = body.transform.lossyScale;
+            var model = Slot(body).Model.transform.lossyScale;
+            Assert.Greater(root.y, 1.5f, "Setup: the boss root is scaled up");
+            Assert.AreEqual(root.x / 1.8f, model.x, 1e-4f);
+            Assert.AreEqual(root.y / 1.8f, model.y, 1e-4f);
+            Assert.AreEqual(root.z / 1.8f, model.z, 1e-4f);
+        }
+
+        [Test]
+        public void BossRoom_NoBelfryInTheSet_KeepsTheGreybox()
         {
             director.Models = set;
             director.RestartRun(5);

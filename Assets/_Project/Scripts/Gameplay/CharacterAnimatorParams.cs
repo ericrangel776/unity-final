@@ -22,13 +22,16 @@ namespace DeckArpg.Gameplay
         public const string Stun = "Stun";             // bool: stunned
         public const string Death = "Death";           // trigger: died
         public const string Dead = "Dead";             // bool: dead (blocks every other state)
-        public const string BossState = "BossState";   // int: BossEnemy.State (no states use it yet)
+        public const string BossState = "BossState";   // int: BossEnemy.State (Belfry.controller's states read it)
         // The player's own (docs/specs/m5.4b-nico.md); the enemy controller lacks them, so the bridge skips them there.
         public const string Sleight = "Sleight";       // trigger: a Sleight fired (Shape holds its pose)
         public const string Dashing = "Dashing";       // bool: the i-frame dash is running
         public const string Healing = "Healing";       // bool: a hand heal is channelling
         public const string Reloading = "Reloading";   // bool: the Active Reload is running (bar, jam or Overburn)
         public const string Victory = "Victory";       // bool: the run was won
+        // Belfry's own (docs/specs/m5.4c-belfry.md)
+        public const string Heavy = "Heavy";                 // bool: the current wind-up is a heavy card (it chimes)
+        public const string BossStateTime = "BossStateTime"; // float 0..1: progress through the boss's current state
 
         public static readonly int SpeedId = Animator.StringToHash(Speed);
         public static readonly int WindUpId = Animator.StringToHash(WindUp);
@@ -47,6 +50,8 @@ namespace DeckArpg.Gameplay
         public static readonly int HealingId = Animator.StringToHash(Healing);
         public static readonly int ReloadingId = Animator.StringToHash(Reloading);
         public static readonly int VictoryId = Animator.StringToHash(Victory);
+        public static readonly int HeavyId = Animator.StringToHash(Heavy);
+        public static readonly int BossStateTimeId = Animator.StringToHash(BossStateTime);
 
         /// <summary>Above this ground speed (m/s) the character walks.</summary>
         public const float WalkThreshold = 0.1f;
@@ -65,6 +70,12 @@ namespace DeckArpg.Gameplay
         public const string HealState = "Heal";
         public const string ReloadState = "Reload";
         public const string VictoryState = "Victory";
+        // Belfry's (Belfry.controller); it also has Idle, Walk, WindUp, Swing, Hit and Death
+        public const string ChimeState = "Chime";                 // the heavy wind-up
+        public const string SleightWindupState = "SleightWindup"; // BossState SleightWindup, posed by BossStateTime
+        public const string BossSleightState = "Sleight";         // the boss's Sleight firing
+        public const string SlumpState = "Slump";                 // stunned, or BossState Exhausted
+        public const string RewindState = "Rewind";               // BossState ReloadWindow
 
         public static string AttackState(CardShape shape) => "Attack_" + shape;
         public static string SleightState(CardShape shape) => "Sleight_" + shape;

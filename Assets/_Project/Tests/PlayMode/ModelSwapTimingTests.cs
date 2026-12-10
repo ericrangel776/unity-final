@@ -199,6 +199,143 @@ namespace DeckArpg.Tests.PlayMode
             AssertSameTiming(greybox.Trace, modelled.Trace);
         }
 
+        // ---- the boss (docs/specs/m5.4c-belfry.md) ----
+
+        private const string BelfryControllerPath = "Assets/_Project/Art/Animation/Belfry.controller";
+
+        private sealed class BossTrace
+        {
+            public int SleightFired = -1, SleightHitbox = -1;
+            public Vector3 SleightOffset;
+            public int SleightValue;
+        }
+
+        /// <summary>
+        /// A boss twin: the body as <see cref="MakeTwin"/> builds it (Bell cards, so a modelled one chimes), the model
+        /// equipped before the boss component as the run does, and its Sleight recorded too.
+        /// </summary>
+        private (Twin Twin, BossEnemy Boss, BossTrace Trace) MakeBossTwin(string name, Vector3 origin, GameObject model)
+        {
+            var root = new GameObject(name);
+            spawned.Add(root);
+            root.transform.position = origin;
+            root.AddComponent<CharacterController>();
+            var body = FxShapes.CreateVisual(PrimitiveType.Capsule, "Body", root.transform, Color.red);
+            body.transform.localPosition = Vector3.up;
+            var enemy = root.AddComponent<TrainingDummyEnemy>();
+            enemy.RespawnOnDeath = false;
+            var slot = root.AddComponent<CharacterModelSlot>();
+            slot.SetGreybox(body);
+            slot.Equip(model);
+            var boss = root.AddComponent<BossEnemy>();
+            var cards = new List<CardData>();
+            for (int i = 0; i < 15; i++)
+            {
+                var data = CardData.Create($"{name}_{i}", 8, CardShape.Strike, Element.Physical);
+                cards.Add(data);
+                spawned.Add(data);
+            }
+            enemy.Deck.SetStartingDeck(cards, newSeed: 7);
+            enemy.Status.SetMaxHp(500);
+
+            var target = new GameObject(name + "_Target");
+            spawned.Add(target);
+            target.transform.position = origin + Vector3.forward * 1.2f;
+            target.AddComponent<CharacterController>();
+            var targetStatus = target.AddComponent<CombatantStatus>();
+            targetStatus.Team = Team.Player;
+            targetStatus.SetMaxHp(1000);
+            enemy.Target = target.transform;
+
+            var twin = new Twin { Enemy = enemy, Slot = slot };
+            var t = twin.Trace;
+            var bt = new BossTrace();
+            enemy.TelegraphStarted += _ => { if (t.Telegraph < 0) t.Telegraph = Time.frameCount; };
+            enemy.Swung += _ => { if (t.Swung < 0) t.Swung = Time.frameCount; };
+            boss.SleightFired += _ => { if (bt.SleightFired < 0) bt.SleightFired = Time.frameCount; };
+            root.GetComponent<CombatActionController>().HitboxSpawned += h =>
+            {
+                if (h.Payload.IsSleight)
+                {
+                    if (bt.SleightHitbox >= 0) return;
+                    bt.SleightHitbox = Time.frameCount;
+                    bt.SleightOffset = h.transform.position - root.transform.position;
+                    bt.SleightValue = h.Payload.Value;
+                    return;
+                }
+                if (t.Hitbox >= 0) return;
+                t.Hitbox = Time.frameCount;
+                t.HitboxOffset = h.transform.position - root.transform.position;
+                t.Radius = h.Radius;
+                t.Value = h.Payload.Value;
+                t.Shape = h.Payload.Shape;
+            };
+            targetStatus.HitTaken += (_, __) => { if (t.BodyHit < 0) t.BodyHit = Time.frameCount; };
+            return (twin, boss, bt);
+        }
+
+        private GameObject BelfryStandIn()
+        {
+            var template = new GameObject("BelfryTimingStandIn");
+            spawned.Add(template);
+            FxShapes.CreateVisual(PrimitiveType.Cylinder, "Mesh", template.transform, Color.white).transform.localPosition =
+                Vector3.up;
+            var controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(BelfryControllerPath);
+            Assert.IsNotNull(controller, "Belfry.controller missing");
+            template.AddComponent<Animator>().runtimeAnimatorController = controller;
+            template.SetActive(false);
+            return template;
+        }
+
+        /// <summary>
+        /// Both bosses swing a Bell card (the chime) in the same frame, then wind up a Sleight in the same frame; returns
+        /// once both Sleights spawned.
+        /// </summary>
+        private static IEnumerator BossFight((Twin Twin, BossEnemy Boss, BossTrace Trace) a,
+            (Twin Twin, BossEnemy Boss, BossTrace Trace) b)
+        {
+            yield return Fight(a.Twin, b.Twin);
+            Assert.AreEqual(a.Boss.State, b.Boss.State, "Setup: both bosses are in the same state after the swing");
+            bool forcedA = a.Boss.ForceSleight(), forcedB = b.Boss.ForceSleight();
+            Assert.IsTrue(forcedA && forcedB, "Setup: both bosses should start a Sleight wind-up");
+            yield return TestWait.UntilRealtime(() => a.Trace.SleightHitbox >= 0 && b.Trace.SleightHitbox >= 0, 5f);
+        }
+
+        [UnityTest]
+        public IEnumerator BelfryStandIn_ChangesNoBossTiming()
+        {
+            var greybox = MakeBossTwin("GreyboxBoss", new Vector3(-20f, 0f, 20f), null);
+            var modelled = MakeBossTwin("BelfryBoss", new Vector3(20f, 0f, 20f), BelfryStandIn());
+            Assert.IsTrue(modelled.Twin.Slot.HasModel);
+            Assert.IsNotNull(modelled.Twin.Enemy.GetComponent<CharacterAnimatorBridge>());
+
+            yield return BossFight(greybox, modelled);
+
+            AssertSameTiming(greybox.Twin.Trace, modelled.Twin.Trace);
+            Assert.GreaterOrEqual(greybox.Trace.SleightHitbox, 0, "Setup: the greybox boss's Sleight should spawn.");
+            Assert.AreEqual(greybox.Trace.SleightFired, modelled.Trace.SleightFired, "Sleight fire frame");
+            Assert.AreEqual(greybox.Trace.SleightHitbox, modelled.Trace.SleightHitbox, "Sleight hitbox frame");
+            Assert.AreEqual(greybox.Trace.SleightValue, modelled.Trace.SleightValue, "Sleight value");
+            Assert.Less(Vector3.Distance(greybox.Trace.SleightOffset, modelled.Trace.SleightOffset), 1e-4f, "Sleight position");
+        }
+
+        [UnityTest]
+        public IEnumerator RealBelfry_ChangesNoBossTiming()
+        {
+            var set = AssetDatabase.LoadAssetAtPath<CharacterModelSet>(ModelSetPath);
+            if (set == null || set.Boss == null) Assert.Ignore("Belfry is not imported yet.");
+            var greybox = MakeBossTwin("GreyboxBoss", new Vector3(-20f, 0f, 20f), null);
+            var modelled = MakeBossTwin("Belfry", new Vector3(20f, 0f, 20f), set.Boss);
+            Assert.IsTrue(modelled.Twin.Slot.HasModel);
+
+            yield return BossFight(greybox, modelled);
+
+            AssertSameTiming(greybox.Twin.Trace, modelled.Twin.Trace);
+            Assert.AreEqual(greybox.Trace.SleightFired, modelled.Trace.SleightFired, "Sleight fire frame");
+            Assert.AreEqual(greybox.Trace.SleightHitbox, modelled.Trace.SleightHitbox, "Sleight hitbox frame");
+            Assert.Less(Vector3.Distance(greybox.Trace.SleightOffset, modelled.Trace.SleightOffset), 1e-4f, "Sleight position");
+        }
+
         // ---- the player (docs/specs/m5.4b-nico.md, step 7) ----
 
         /// <summary>One player hitbox as it spawned: its frame, its place relative to the player, and its payload.</summary>

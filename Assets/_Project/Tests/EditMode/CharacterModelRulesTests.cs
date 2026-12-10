@@ -24,9 +24,9 @@ namespace DeckArpg.Tests.EditMode
         [TestCase(EnemyVariant.Brute)]
         [TestCase(EnemyVariant.Caster)]
         [TestCase(EnemyVariant.Rusher)]
-        public void BossRoom_AlwaysKeepsTheGreybox(EnemyVariant variant)
+        public void BossRoom_AlwaysWearsBelfry(EnemyVariant variant)
         {
-            Assert.AreEqual(CharacterModel.None, CharacterModelRules.ModelFor(variant, MapCardKind.Boss));
+            Assert.AreEqual(CharacterModel.Belfry, CharacterModelRules.ModelFor(variant, MapCardKind.Boss));
         }
 
         [TestCase(EliteTrial.Veiled, "chest")]
