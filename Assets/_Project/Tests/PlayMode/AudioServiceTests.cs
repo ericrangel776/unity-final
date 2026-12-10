@@ -59,6 +59,30 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [Test]
+        public void MasterVolume_DrivesTheListener_AndFollowsAStoreSwap()
+        {
+            var previousStore = RetroSettings.Store;
+            try
+            {
+                var store = new MemorySettingsStore();
+                store.SetInt(SoundSettings.VolumeKey, 2);
+                RetroSettings.Store = store; // a swap re-applies the saved volume
+                Assert.AreEqual(0.2f, AudioListener.volume, 1e-6f);
+
+                SoundSettings.MasterVolume = 7;
+                Assert.AreEqual(0.7f, AudioListener.volume, 1e-6f);
+
+                SoundSettings.MasterVolume = 0;
+                Assert.AreEqual(0f, AudioListener.volume, 1e-6f);
+            }
+            finally
+            {
+                RetroSettings.Store = previousStore;
+                AudioListener.volume = SoundSettings.MasterGain;
+            }
+        }
+
+        [Test]
         public void Builds_OneClipPerSound() =>
             Assert.AreEqual(Enum.GetValues(typeof(SfxId)).Length, audio.ClipCount);
 

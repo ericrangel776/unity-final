@@ -24,6 +24,7 @@ namespace DeckArpg.UI
         private readonly List<CanvasGroup> hiddenHud = new List<CanvasGroup>();
         private Canvas canvas;
         private RectTransform dim;
+        private int lastHiddenFrame = -1;
 
         public RunDirector Director => director;
         public RunScreen Current { get; private set; }
@@ -74,6 +75,15 @@ namespace DeckArpg.UI
             roots[screen] = root;
         }
 
+        /// <summary>The <typeparamref name="T"/> screen on this object, added and attached the first time it's asked for.</summary>
+        public T Get<T>() where T : RunScreen
+        {
+            var screen = GetComponent<T>();
+            if (screen == null) screen = gameObject.AddComponent<T>();
+            Attach(screen);
+            return screen;
+        }
+
         /// <summary>Shows <paramref name="screen"/> (closing any other) and blocks player input right away.</summary>
         public void Show(RunScreen screen)
         {
@@ -95,18 +105,36 @@ namespace DeckArpg.UI
             roots[Current].gameObject.SetActive(false);
             dim.gameObject.SetActive(false);
             Current = null;
+            lastHiddenFrame = Time.frameCount;
             ShowCombatHud();
         }
 
         /// <summary>Routes a number key: <paramref name="index"/> 0 = key `1`.</summary>
         public void HandleKey(int index) { if (Current != null) Current.Select(index); }
+
+        /// <summary>
+        /// Esc with no screen open: opens the pause menu if <see cref="PauseView.CanOpen"/> allows it and no screen
+        /// closed earlier this frame (that Esc was the screen's own). Returns whether it paused.
+        /// </summary>
+        public bool TryPause()
+        {
+            if (Current != null || Time.frameCount == lastHiddenFrame || !PauseView.CanOpen(director)) return false;
+            PauseView.Open(this);
+            return true;
+        }
         public void HandleBack() { if (Current != null) Current.Back(); }
         public void HandleConfirm() { if (Current != null) Current.Confirm(); }
 
         private void Update()
         {
             var keyboard = Keyboard.current;
-            if (keyboard == null || Current == null) return;
+            if (keyboard == null) return;
+            if (Current == null)
+            {
+                // Esc in play pauses (docs/specs/m5.7-front-end.md), but not with the Esc that just closed a screen.
+                if (keyboard.escapeKey.wasPressedThisFrame) TryPause();
+                return;
+            }
             // `1`-`9` (top row or numpad). Key.Digit1..Digit9 and Key.Numpad1..Numpad9 are contiguous in the enum.
             for (int i = 0; i < 9; i++)
             {

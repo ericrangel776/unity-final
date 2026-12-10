@@ -89,8 +89,8 @@ Nico took nine review rounds. Read this before starting the next hand-made chara
   (https://sketchfab.com/3d-models/anime-male-character-psx-style-2481e2e3fb094b4183bdd87fd00a9cba), licensed under
   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: refitted to our rig, reshaped into a new outfit
   (hoodie with a hood, baggy cargo pants, chunky sneakers), partly decimated, rescaled, recoloured and repainted, new
-  eyes and face paint, merged into one texture. The game shows this credit on the title screen
-  (`TitleView.CreditsText`); keep the two in step.
+  eyes and face paint, merged into one texture. The game shows this credit on the Credits page, one keypress from the
+  title (`FrontEndText.CreditsText`); keep the two in step.
 
 ## Elite accessories (M5.4a)
 1. **Build.** `blender -b --factory-startup -P ArtSource/characters/build_accessories.py` writes

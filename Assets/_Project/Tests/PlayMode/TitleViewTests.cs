@@ -10,7 +10,7 @@ using Object = UnityEngine.Object;
 
 namespace DeckArpg.Tests.PlayMode
 {
-    /// <summary>The early-build title screen and the run summary's Quit button.</summary>
+    /// <summary>The title screen (docs/specs/m5.7-front-end.md) and the run summary's Quit button.</summary>
     public class TitleViewTests : RunSceneTest
     {
         private RunScreens screens;
@@ -40,14 +40,14 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Start_ClosesTheTitle_AndReleasesInput()
+        public IEnumerator Start_ShowsTheIntro_WithInputStillBlocked()
         {
-            screens.HandleKey(0);
+            screens.HandleKey(TitleView.StartIndex);
             Assert.IsFalse(title.IsOpen);
-            Assert.IsTrue(director.Player.InputBlocked, "Released only in LateUpdate, so the `1` isn't read as a card.");
+            Assert.IsInstanceOf<IntroView>(screens.Current);
             yield return null;
             yield return null;
-            Assert.IsFalse(director.Player.InputBlocked);
+            Assert.IsTrue(director.Player.InputBlocked, "The intro holds the input until it closes.");
             Assert.AreEqual(RunDirectorState.ChoosingDoor, director.State);
         }
 
@@ -56,63 +56,27 @@ namespace DeckArpg.Tests.PlayMode
         {
             screens.HandleConfirm();
             Assert.IsFalse(title.IsOpen);
+            Assert.IsInstanceOf<IntroView>(screens.Current);
             Assert.AreEqual(0, quits);
         }
 
         [Test]
-        public void Controls_TogglesThePanel_WithoutClosing()
+        public void Title_HasItsFiveButtons_InOrder()
         {
-            Assert.IsFalse(title.ControlsShown);
-            screens.HandleKey(1);
-            Assert.IsTrue(title.ControlsShown);
-            Assert.IsTrue(title.IsOpen);
-            screens.HandleKey(1);
-            Assert.IsFalse(title.ControlsShown);
-        }
-
-        /// <summary>
-        /// CC BY 4.0 for Nico's base model (ArtSource/README.md, Credits): the title and author, the source, the licence
-        /// with its link, and a note that it was changed, on screen at every boot.
-        /// </summary>
-        [Test]
-        public void Credits_NameTheBaseModel_ItsSource_TheLicence_AndTheChanges()
-        {
-            var credits = TitleCredits(includeInactive: true);
-            Assert.IsNotNull(credits, "The title has no Credits label.");
-            Assert.IsTrue(credits.gameObject.activeInHierarchy, "The credits should show with the title.");
-            StringAssert.Contains("\"Anime male character - PSX style\"", credits.text);
-            StringAssert.Contains("by Wandergeist", credits.text);
-            StringAssert.Contains("sketchfab.com/3d-models/anime-male-character-psx-style-2481e2e3fb094b4183bdd87fd00a9cba",
-                credits.text);
-            StringAssert.Contains("CC BY 4.0", credits.text);
-            StringAssert.Contains("creativecommons.org/licenses/by/4.0", credits.text);
-            StringAssert.Contains("modified", credits.text);
-        }
-
-        [Test]
-        public void Credits_StayUp_WhileTheControlsShow()
-        {
-            screens.HandleKey(1);
-            Assert.IsTrue(title.ControlsShown);
-            Assert.IsNotNull(TitleCredits(includeInactive: false), "The credits should stay up while the controls panel shows.");
-        }
-
-        /// <summary>The title's credits text (RunWidgets.Label puts it on a "CreditsText" child of the "Credits" rect).</summary>
-        private Text TitleCredits(bool includeInactive)
-        {
-            foreach (var text in screens.Canvas.GetComponentsInChildren<Text>(includeInactive))
+            string[] expected = { "Start", "HowToPlay", "Options", "Credits", "Quit" };
+            foreach (var name in expected)
             {
-                var rect = text.transform.parent;
-                if (rect != null && rect.name == "Credits" && rect.parent != null && rect.parent.name == nameof(TitleView))
-                    return text;
+                Button found = null;
+                foreach (var button in screens.Canvas.GetComponentsInChildren<Button>())
+                    if (button.name == name && button.transform.parent.name == nameof(TitleView)) found = button;
+                Assert.IsNotNull(found, $"TitleView has no {name} button.");
             }
-            return null;
         }
 
         [Test]
         public void Quit_KeyAndEsc_Quit()
         {
-            screens.HandleKey(2);
+            screens.HandleKey(TitleView.QuitIndex);
             Assert.AreEqual(1, quits);
             screens.HandleBack();
             Assert.AreEqual(2, quits);

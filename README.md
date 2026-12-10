@@ -42,6 +42,7 @@ non-zero if the build fails. The build opens on a title screen; it is skipped in
 | Shift + 1/2/3/Q | Stock a card into the Sleight (the 3rd card fires it) |
 | R, then R again | Reload. Press again in the sweet spot for an instant reload and a speed boost |
 | Shift + R | Overdraw reload: pay HP to get burned cards back |
+| Esc | Pause (Resume, How to Play, Options, Return to title, Quit) |
 | F1 or ` | Debug menu (Editor and Development builds) |
 
 ## Project layout

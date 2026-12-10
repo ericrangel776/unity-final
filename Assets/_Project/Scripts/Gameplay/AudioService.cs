@@ -85,6 +85,9 @@ namespace DeckArpg.Gameplay
             CombatActionController.AnyHitboxSpawned += HandleHitbox;
             CombatantStatus.AnyHitTaken += HandleHit;
             CombatantStatus.AnyHealed += HandleHealed;
+            SoundSettings.Changed += ApplyMasterVolume;
+            RetroSettings.Changed += ApplyMasterVolume; // also fires when the settings store is swapped
+            ApplyMasterVolume();
             if (started) BindInstances();
         }
 
@@ -116,6 +119,8 @@ namespace DeckArpg.Gameplay
             CombatActionController.AnyHitboxSpawned -= HandleHitbox;
             CombatantStatus.AnyHitTaken -= HandleHit;
             CombatantStatus.AnyHealed -= HandleHealed;
+            SoundSettings.Changed -= ApplyMasterVolume;
+            RetroSettings.Changed -= ApplyMasterVolume;
             instancesBound = false;
             BindPlayer(null, null);
             if (director != null)
@@ -125,6 +130,9 @@ namespace DeckArpg.Gameplay
             }
             BindBoss(null);
         }
+
+        /// <summary>The saved master volume (Options) scales everything through the listener, which is global.</summary>
+        private static void ApplyMasterVolume() => AudioListener.volume = SoundSettings.MasterGain;
 
         private void OnDestroy()
         {

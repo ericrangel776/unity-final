@@ -143,5 +143,22 @@ namespace DeckArpg.Tests.EditMode
         {
             Assert.AreEqual(expected, RetroMath.EffectiveLines(height, lines));
         }
+
+        [TestCase(240, 1, 270)]
+        [TestCase(270, 1, 192)]  // wraps forward
+        [TestCase(192, -1, 270)] // wraps back
+        [TestCase(230, 1, 270)]  // steps from the nearest preset, 240
+        [TestCase(205, -1, 192)] // nearest is 216
+        public void NextLines_StepsFromTheNearestPreset_Wrapping(int lines, int direction, int expected)
+        {
+            Assert.AreEqual(expected, RetroSettings.NextLines(lines, direction));
+        }
+
+        [Test]
+        public void LinePresets_AreAllInsideTheArtDirectionRange()
+        {
+            foreach (int lines in RetroSettings.LinePresets)
+                Assert.AreEqual(lines, RetroSettings.ClampLines(lines));
+        }
     }
 }

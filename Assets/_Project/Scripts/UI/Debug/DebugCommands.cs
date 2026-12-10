@@ -253,16 +253,8 @@ namespace DeckArpg.UI
                 () => RetroSettings.Dither = !RetroSettings.Dither));
         }
 
-        public static readonly int[] RetroLinePresets = { 192, 216, 240, 270 };
-
         /// <summary>The preset after (<paramref name="direction"/> +1) or before (-1) the one nearest to <paramref name="lines"/>, wrapping.</summary>
-        public static int NextRetroLines(int lines, int direction)
-        {
-            int nearest = 0;
-            for (int i = 1; i < RetroLinePresets.Length; i++)
-                if (Mathf.Abs(RetroLinePresets[i] - lines) < Mathf.Abs(RetroLinePresets[nearest] - lines)) nearest = i;
-            return RetroLinePresets[Wrap(nearest + Math.Sign(direction), RetroLinePresets.Length)];
-        }
+        public static int NextRetroLines(int lines, int direction) => RetroSettings.NextLines(lines, direction);
 
         private static string RetroLinesLabel()
         {
