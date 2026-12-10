@@ -81,7 +81,7 @@ namespace DeckArpg.Tests.PlayMode
             var mark = hb.GetComponentInChildren<SwingMarkFx>();
             Assert.IsNotNull(mark, $"{delivery} has no swing mark");
             Assert.AreEqual(clip, mark.Sprite.ClipId);
-            Assert.AreEqual(ParticleFx.Opaque(ElementColors.For(hb.Payload)), mark.Sprite.Color, "tinted by element");
+            Assert.AreEqual(ElementColors.Fx(hb.Payload), mark.Sprite.Color, "tinted by element");
             Assert.IsNull(hb.SolidVisual, "the solid shape is hidden while marks show");
             Assert.IsNull(mark.GetComponentInChildren<Collider>(), "a mark never collides");
         }
@@ -175,10 +175,14 @@ namespace DeckArpg.Tests.PlayMode
             var origin = new Vector3(0f, 0f, 100f); // away from anything else a fixture left
             var owner = MakeAttacker(origin);
             var target = MakeTarget(origin + Vector3.forward * 1.1f);
-            int step = 0;
+            // Steps are counted from the spawn on the physics clock (Time.fixedTime), not by counting yields: how many
+            // fixed steps fall inside one rendered frame varies run to run.
+            float spawnFixed = Time.fixedTime;
+            float dt = Time.fixedDeltaTime;
+            int StepNow() => Mathf.RoundToInt((Time.fixedTime - spawnFixed) / dt);
             void OnHit(HitInfo h)
             {
-                if (h.Victim == target && t.HitStep < 0) t.HitStep = step;
+                if (h.Victim == target && t.HitStep < 0) t.HitStep = StepNow();
             }
             CombatantStatus.AnyHitLanded += OnHit;
             try
@@ -191,14 +195,15 @@ namespace DeckArpg.Tests.PlayMode
                 // Read after Start: a mark must not change the plan (boomerang and growth are set by then).
                 yield return null;
                 t.Planned = first != null ? first.PlannedSeconds : -1f;
-                for (; step < 300; step++)
+                float until = Time.realtimeSinceStartup + 10f;
+                while (Time.realtimeSinceStartup < until)
                 {
-                    yield return new WaitForFixedUpdate();
                     if (owner.ActiveHitboxCount == 0 && !owner.IsSleightActive)
                     {
-                        t.GoneStep = step;
+                        t.GoneStep = StepNow();
                         break;
                     }
+                    yield return new WaitForFixedUpdate();
                 }
             }
             finally

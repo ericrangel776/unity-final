@@ -10,8 +10,8 @@ namespace DeckArpg.Gameplay
     /// </summary>
     public sealed class SwingMarkFx : MonoBehaviour
     {
-        /// <summary>The slash is this much wider than the Strike box, so its tips read past the box.</summary>
-        public const float SlashWidthScale = 1.25f;
+        /// <summary>The slash over the Strike box's width: the arc fills only part of its frame (checked in fx_ captures).</summary>
+        public const float SlashWidthScale = 2f;
         /// <summary>The thrown card's width over the projectile's diameter.</summary>
         public const float CardWidthScale = 1.6f;
         /// <summary>The Lightning orb's width over the bolt's diameter (the bolt is thin; its orb is not).</summary>
@@ -47,7 +47,7 @@ namespace DeckArpg.Gameplay
         {
             if (hb == null || FxLibrary.Active == null) return null;
             var payload = hb.Payload;
-            var color = ParticleFx.Opaque(ElementColors.For(payload));
+            var color = ElementColors.Fx(payload);
             string clip = ClipFor(payload);
 
             var root = new GameObject("SwingMark");

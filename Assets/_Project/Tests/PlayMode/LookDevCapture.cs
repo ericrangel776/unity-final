@@ -575,6 +575,85 @@ namespace DeckArpg.Tests.PlayMode
             }
         }
 
+        /// <summary>
+        /// M5.6 swing marks (docs/specs/m5.6-vfx-restyle.md): every delivery and its element, as a card and as a
+        /// Sleight, shot early and late in its life, aimed across the screen, in two rooms. Writes fx_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureFx()
+        {
+            Assert.IsNotNull(FxLibrary.Active, "no FX library: run DeckArpg/Art/Build FX Library");
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            var player = director.Player;
+            var input = player.GetComponent<PlayerCombatInput>();
+            if (input != null) input.enabled = false;
+            var motor = player.GetComponent<PlayerMotor>();
+            var combat = player.GetComponent<CombatActionController>();
+            var status = player.GetComponent<CombatantStatus>();
+            var cases = new (Delivery delivery, CardShape shape, Element element)[]
+            {
+                (Delivery.Strike, CardShape.Strike, Element.Physical),
+                (Delivery.Projectile, CardShape.Throw, Element.Physical),
+                (Delivery.Projectile, CardShape.Throw, Element.Fire),
+                (Delivery.Burst, CardShape.Arcana, Element.Physical),
+                (Delivery.FrostBlast, CardShape.Strike, Element.Ice),
+                (Delivery.ChainArc, CardShape.Strike, Element.Lightning),
+                (Delivery.Gust, CardShape.Strike, Element.Wind),
+            };
+            try
+            {
+                director.RestartRun(5);
+                yield return Settle();
+                foreach (var room in new[] { MapCardKind.Rest, MapCardKind.Shop })
+                {
+                    director.DebugEnterRoom(new MapCard(room, 1)); // no enemies for the hitboxes to meet
+                    yield return Settle();
+                    var spot = player.transform.position;
+                    string roomName = room.ToString().ToLowerInvariant();
+                    foreach (var c in cases)
+                    {
+                        foreach (bool sleight in new[] { false, true })
+                        {
+                            RunTestHelpers.Place(player, spot);
+                            AimAcross(motor);
+                            yield return null;
+                            AttackHitbox first = null;
+                            void Track(AttackHitbox hb) => first ??= hb;
+                            combat.HitboxSpawned += Track;
+                            var p = new AttackPayload(status.OwnerId, Team.Player, sleight ? 12 : 4, false, sleight,
+                                Time.frameCount, c.shape, c.element,
+                                hitCount: sleight ? SleightRules.HitCount(c.delivery) : 1, delivery: c.delivery);
+                            if (sleight) combat.SpawnSleight(p, motor.AimDirection);
+                            else combat.Spawn(p, motor.AimDirection);
+                            combat.HitboxSpawned -= Track;
+                            float life = first != null ? Mathf.Max(0.1f, first.PlannedSeconds) : 0.3f;
+                            string name = $"fx_{c.delivery.ToString().ToLowerInvariant()}_" +
+                                          $"{c.element.ToString().ToLowerInvariant()}_{(sleight ? "sleight" : "card")}_{roomName}";
+                            float start = Time.time;
+                            foreach (float at in new[] { 0.3f, 0.7f })
+                            {
+                                float until = Time.realtimeSinceStartup + 3f;
+                                while (Time.time - start < life * at && Time.realtimeSinceStartup < until) yield return null;
+                                yield return Capture(dir, $"{name}_{(at < 0.5f ? "early" : "late")}");
+                            }
+                            yield return Settle();
+                        }
+                    }
+                }
+                Debug.Log($"FX screenshots written to {dir}");
+            }
+            finally
+            {
+                if (input != null) input.enabled = true;
+            }
+        }
+
         /// <summary>Waits until the float parameter reaches <paramref name="at"/> (3 s at most).</summary>
         private static IEnumerator UntilFloat(Animator animator, int id, float at)
         {
