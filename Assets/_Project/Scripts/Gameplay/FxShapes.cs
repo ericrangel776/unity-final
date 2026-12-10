@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace DeckArpg.Gameplay
 {
-    /// <summary>Small helpers for world FX: lines (rings, arcs) on a shared additive material, and collider-less primitives.</summary>
+    /// <summary>Small helpers for world FX: lines (rings, arcs) on a shared material (dashed with the M5.6 FX library), and collider-less primitives.</summary>
     public static class FxShapes
     {
         private static Material material;
@@ -62,12 +62,24 @@ namespace DeckArpg.Gameplay
             return m;
         }
 
+        /// <summary>
+        /// The line's material: with an FX library (M5.6), the point-sampled dash tiled along the line
+        /// (<see cref="FxLibrary.LineMaterial"/>); without one, <paramref name="fallback"/> (default: today's additive
+        /// untextured <see cref="Material"/>).
+        /// </summary>
+        public static void ApplyLineLook(LineRenderer line, Material fallback = null)
+        {
+            var dashed = FxLibrary.Active?.LineMaterial;
+            line.sharedMaterial = dashed != null ? dashed : fallback != null ? fallback : Material;
+            line.textureMode = dashed != null ? LineTextureMode.Tile : LineTextureMode.Stretch;
+        }
+
         public static LineRenderer CreateLine(Transform parent, string name, int points, float width)
         {
             var go = new GameObject(name);
             go.transform.SetParent(parent, false);
             var lr = go.AddComponent<LineRenderer>();
-            lr.sharedMaterial = Material;
+            ApplyLineLook(lr);
             lr.useWorldSpace = true;
             lr.positionCount = points;
             lr.startWidth = lr.endWidth = width;

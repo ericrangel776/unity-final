@@ -58,10 +58,15 @@ namespace DeckArpg.Gameplay
         [SerializeField] private float sleightArcanaEndMultiplier = 2f;
         [SerializeField] private float sleightArcanaGrowSeconds = 0.35f;
         [Header("Visuals")]
+        [Tooltip("Draw attacks: M5.6 swing marks, or the solid hitbox shapes when there is no FX library.")]
         [SerializeField] private bool showHitboxes = true;
-        /// <summary>Debug menu: overrides every controller's <c>showHitboxes</c> while set (null = each controller's own).</summary>
+        /// <summary>Debug menu: overrides whether the solid hitbox shapes show (null = only without an FX library).</summary>
         public static bool? DebugShowHitboxes { get; set; }
-        private bool ShowHitboxes => DebugShowHitboxes ?? showHitboxes;
+        // M5.6: swing marks replace the solid shapes; the shapes stay for the debug menu and for running without art.
+        private bool ShowHitboxes => DebugShowHitboxes ?? (showHitboxes && FxLibrary.Active == null);
+        private bool ShowSwingMarks => showHitboxes && FxLibrary.Active != null;
+        // Alternates the slash direction of consecutive Strikes (the Sleight combo's hits swing back and forth).
+        private int strikeSpawns;
 
         // Static state survives play sessions when domain reload is disabled.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -206,6 +211,9 @@ namespace DeckArpg.Gameplay
                     hb.InitBox(this, stamped, strikeSize * scale, strikeDuration, bodyHitDelay, ShowHitboxes);
                     break;
             }
+
+            if (ShowSwingMarks)
+                SwingMarkFx.Attach(hb, payload.Delivery == Delivery.Strike && (strikeSpawns++ & 1) == 1);
 
             active.Add(hb);
             if (source != null) sources[hb] = source;

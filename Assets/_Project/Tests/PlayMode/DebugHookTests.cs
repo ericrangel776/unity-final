@@ -173,11 +173,13 @@ namespace DeckArpg.Tests.PlayMode
 
             CombatActionController.DebugShowHitboxes = false;
             var hidden = owner.Spawn(payload, Vector3.forward);
-            Assert.IsNull(hidden.GetComponentInChildren<MeshRenderer>(), "no visual while forced off");
+            // M5.6: the attack's swing mark is not a hitbox shape; the override governs the solid shape only.
+            Assert.IsNull(hidden.SolidVisual, "no solid shape while forced off");
 
             CombatActionController.DebugShowHitboxes = true;
             var shown = owner.Spawn(payload, Vector3.forward);
-            Assert.IsNotNull(shown.GetComponentInChildren<MeshRenderer>(), "a visual while forced on");
+            Assert.IsNotNull(shown.SolidVisual, "a solid shape while forced on");
+            Assert.IsNotNull(shown.SolidVisual.GetComponent<MeshRenderer>());
         }
     }
 }

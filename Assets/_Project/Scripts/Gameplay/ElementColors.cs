@@ -24,6 +24,25 @@ namespace DeckArpg.Gameplay
 
         public static Color For(in AttackPayload payload) => payload.IsZeroBreaker ? Zero : For(payload.Element);
 
+        /// <summary>How far Wind's sprite FX tint moves toward white (user decision, docs/specs/m5.6-vfx-restyle.md).</summary>
+        public const float WindFxLighten = 0.5f;
+
+        /// <summary>
+        /// The opaque tint of an M5.6 sprite FX. The element colour, except Wind, which is lightened: its slate is
+        /// already dark, and multiplied over a greyscale sprite it read as black.
+        /// </summary>
+        public static Color Fx(in AttackPayload payload) => payload.IsZeroBreaker ? Opaque(Zero) : Fx(payload.Element);
+
+        /// <summary>The opaque sprite FX tint of <paramref name="element"/> (Wind lightened, see the payload overload).</summary>
+        public static Color Fx(Element element)
+        {
+            var c = For(element);
+            if (element == Element.Wind) c = Color.Lerp(c, Color.white, WindFxLighten);
+            return Opaque(c);
+        }
+
+        private static Color Opaque(Color c) => new Color(c.r, c.g, c.b, 1f);
+
         /// <summary>A card face in the HUD: the element colour at a stronger alpha than world FX.</summary>
         public static Color CardFace(Element element) => For(element) * new Color(1f, 1f, 1f, 1.8f);
 

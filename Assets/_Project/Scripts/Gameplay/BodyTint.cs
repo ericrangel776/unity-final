@@ -43,8 +43,10 @@ namespace DeckArpg.Gameplay
 
         private void Awake()
         {
-            // The blob shadow is ground, not body: flashes and variant colours must never reach it.
-            renderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(), r => r.GetComponent<BlobShadow>() == null);
+            // The blob shadow is ground, not body: flashes and variant colours must never reach it. Nor M5.6 FX sprites
+            // (a swing mark on a live hitbox): their property block holds the atlas frame.
+            renderers = System.Array.FindAll(GetComponentsInChildren<Renderer>(),
+                r => r.GetComponent<BlobShadow>() == null && r.GetComponent<FxSprite>() == null);
             baseColors = new Color[renderers.Length];
             for (int i = 0; i < renderers.Length; i++) baseColors[i] = OwnColor(renderers[i]);
             block = new MaterialPropertyBlock();

@@ -1,3 +1,4 @@
+using DeckArpg.Core;
 using UnityEngine;
 
 namespace DeckArpg.Gameplay
@@ -16,6 +17,13 @@ namespace DeckArpg.Gameplay
         private const float LabelHeight = 0.6f;
         public static readonly Color SwingColor = new Color(1f, 0.3f, 0.2f, 0.9f);
         public static readonly Color SleightColor = new Color(0.75f, 0.35f, 1f, 1f);
+        /// <summary>The Belfry's brass hands (art-direction.md): its chime flash is brass, not an element colour.</summary>
+        public static readonly Color ChimeColor = new Color32(0xB8, 0x91, 0x3A, 0xFF);
+        public const float ChimeWidth = 2.2f;
+        public const float ChimeSeconds = 0.4f;
+        /// <summary>Metres the chime floats over the top of the boss (its model is tall: a fixed height sat inside it).</summary>
+        public const float ChimeAboveTop = 0.5f;
+        private const float FallbackBodyHeight = 2f; // the greybox body, when there is no renderer to measure
 
         private BossEnemy boss;
         private Transform root;
@@ -23,6 +31,9 @@ namespace DeckArpg.Gameplay
         private TextMesh label;
         private MeshRenderer labelRenderer;
         private int shownLabelValue = int.MinValue;
+        private FxSprite chime;
+        private object chimeFor; // the wind-up the current chime belongs to: one flash per heavy telegraph or Sleight
+        private static readonly object SleightKey = new object();
 
         public bool IsShowing => root != null && root.gameObject.activeSelf;
         public bool IsSleightStyle { get; private set; }
@@ -30,6 +41,11 @@ namespace DeckArpg.Gameplay
         /// <summary>0..1: how far the inner ring has grown toward the outer one.</summary>
         public float Progress { get; private set; }
         public GameObject Root => root != null ? root.gameObject : null;
+        /// <summary>
+        /// The brass glint that flashes once as a heavy wind-up starts (M5.6): a Heavy swing (<see cref="BelfryRules.IsHeavy"/>,
+        /// the one the Belfry chimes for) or a Sleight. Null without the FX library.
+        /// </summary>
+        public FxSprite Chime => chime;
         /// <summary>
         /// False once a screen-space view draws the label instead (UI's EnemyTelegraphView): the world text is then kept
         /// up to date but not rendered, so fog and the low-res DS image can't hide it.
@@ -63,6 +79,50 @@ namespace DeckArpg.Gameplay
         private void OnDestroy()
         {
             if (root != null) Destroy(root.gameObject);
+            if (chime != null) Destroy(chime.gameObject);
+        }
+
+        /// <summary>
+        /// The heavy wind-up's brass chime flash (M5.6): one glint over the boss when a heavy wind-up starts
+        /// (<paramref name="windup"/> changes to a new one), gone when it has played. Lives outside the telegraph root
+        /// so hiding the rings never cuts it short.
+        /// </summary>
+        private void UpdateChime(object windup)
+        {
+            if (windup != null && windup != chimeFor)
+            {
+                if (chime != null) Destroy(chime.gameObject);
+                chime = FxSprite.Create(null, FxClipIds.ChimeGlint, ChimeColor, FxSprite.Facing.Billboard, ChimeWidth);
+                if (chime != null)
+                {
+                    chime.UnscaledTime = true; // like the rings' pulse: alive during hit-stop
+                    chime.Duration = ChimeSeconds;
+                }
+            }
+            chimeFor = windup;
+            if (chime == null) return;
+            chime.transform.position = ParticleFx.TowardCamera(ChimeAnchor());
+            if (chime.Finished)
+            {
+                Destroy(chime.gameObject);
+                chime = null;
+            }
+        }
+
+        /// <summary>Over the boss: <see cref="ChimeAboveTop"/> above the top of its renderers (model or greybox).</summary>
+        public Vector3 ChimeAnchor()
+        {
+            float top = transform.position.y + FallbackBodyHeight;
+            bool found = false;
+            foreach (var r in GetComponentsInChildren<Renderer>())
+            {
+                // Only the body: FX on the boss (status icons, sparks, lines) would lift the chime with them.
+                if (!r.enabled || r is ParticleSystemRenderer || r is LineRenderer || r.GetComponent<FxSprite>() != null) continue;
+                top = found ? Mathf.Max(top, r.bounds.max.y) : r.bounds.max.y;
+                found = true;
+            }
+            var p = transform.position;
+            return new Vector3(p.x, top + ChimeAboveTop, p.z);
         }
 
         private void LateUpdate()
@@ -70,6 +130,9 @@ namespace DeckArpg.Gameplay
             bool sleight = boss.State == BossState.SleightWindup && !boss.Status.IsDead;
             bool swing = !sleight && boss.Body.CurrentTelegraph != null && !boss.Status.IsDead;
             bool show = sleight || swing;
+            object heavyWindup = sleight ? SleightKey
+                : swing && BelfryRules.IsHeavy(boss.Body.CurrentTelegraph) ? boss.Body.CurrentTelegraph : null;
+            UpdateChime(heavyWindup);
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) return;
 

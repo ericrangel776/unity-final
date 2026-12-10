@@ -140,6 +140,16 @@ namespace DeckArpg.Tests.PlayMode
             StringAssert.Contains("modified", credits);
         }
 
+        /// <summary>The M5.6 combat effects' sprite pack (CC0; ArtSource/README.md, Credits): title, author, source.</summary>
+        [Test]
+        public void Credits_NameTheFxSpritePack_ItsAuthor_AndItsSource()
+        {
+            screens.HandleKey(TitleView.CreditsIndex);
+            string credits = ((CreditsView)screens.Current).CreditsText;
+            StringAssert.Contains("\"PVFX Foundry\" by Pixel VFX Studio", credits);
+            StringAssert.Contains("nerijs.itch.io/pvfx-foundry", credits);
+        }
+
         /// <summary>Belfry's base model (CC0, so no credit is owed; ArtSource/README.md gives it anyway): title, author, source.</summary>
         [Test]
         public void Credits_NameBelfrysBaseModel_ItsAuthor_AndItsSource()

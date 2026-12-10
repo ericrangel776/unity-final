@@ -117,6 +117,11 @@ Run each script in the live Blender with `belfry.blend` open, as `exec(open(path
   (public domain, https://creativecommons.org/publicdomain/zero/1.0/). No credit is required; we give it anyway.
   Changes: reshaped into a beast (clock-face head, hour and minute hands as blade arms, a bell base with a clapper),
   rigged and animated, its detail baked into one new 256 px texture and hand-painted over. Shown on the Credits page.
+- The combat effects (swing marks, sparks, flashes, status icons, the dashed line) are cut from "PVFX Foundry" 1.3.0 by
+  Pixel VFX Studio (https://nerijs.itch.io/pvfx-foundry); its effect sprite sheets and manifests are released under
+  CC0 (`fx/pvfx/LICENSE.txt` gives the scope). No credit is required; we give it anyway. Changes: 21 sheets picked,
+  frames halved and trimmed, greyscaled to white for per-element tint, a 1 px dark outline added, packed into one
+  512 px atlas (`tools/build_fx_atlas.py`). Shown on the Credits page.
 
 ## Elite accessories (M5.4a)
 1. **Build.** `blender -b --factory-startup -P ArtSource/characters/build_accessories.py` writes

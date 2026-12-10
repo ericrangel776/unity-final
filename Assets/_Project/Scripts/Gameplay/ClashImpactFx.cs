@@ -21,13 +21,17 @@ namespace DeckArpg.Gameplay
             public int Sparks;
             public int RingStreaks;
             public float Pulse;
+            /// <summary>M5.6: the clash-flash sprite's size (one per clash).</summary>
+            public float FlashSize;
+            /// <summary>M5.6: the ground shockwave sprite's size; 0 = none (a neutral bounce has no ring).</summary>
+            public float RingSize;
         }
 
         private static readonly Tier[] Tiers =
         {
-            new Tier { Shake = 0.15f, Sparks = 12, RingStreaks = 0, Pulse = 0f },
-            new Tier { Shake = 0.45f, Sparks = 30, RingStreaks = 24, Pulse = 0.6f },
-            new Tier { Shake = 0.8f, Sparks = 45, RingStreaks = 40, Pulse = 1f },
+            new Tier { Shake = 0.15f, Sparks = 12, RingStreaks = 0, Pulse = 0f, FlashSize = 0.8f, RingSize = 0f },
+            new Tier { Shake = 0.45f, Sparks = 30, RingStreaks = 24, Pulse = 0.6f, FlashSize = 1.3f, RingSize = 3f },
+            new Tier { Shake = 0.8f, Sparks = 45, RingStreaks = 40, Pulse = 1f, FlashSize = 1.8f, RingSize = 4.5f },
         };
 
         private static readonly Color ZeroBreakColor = new Color(0.75f, 0.9f, 1f, 1f);
@@ -39,11 +43,15 @@ namespace DeckArpg.Gameplay
         private CinemachineImpulseSource impulse;
         private ParticleSystem sparks;
         private ParticleSystem ring;
+        // M5.6: one clash-flash sprite per clash; with it the ring is one flat shockwave sprite instead of streaks.
+        private ParticleSystem flash;
         private Volume volume;
 
         /// <summary>Current post-FX pulse weight (0..1), for tests and debugging.</summary>
         public float PulseWeight => volume != null ? volume.weight : 0f;
         public int LastSparkCount { get; private set; }
+        /// <summary>True when the clash draws M5.6 sprites (a flash, a ground ring) instead of streaks.</summary>
+        public bool IsRestyled => flash != null;
 
         public Material ParticleMaterial { get => particleMaterial; set => particleMaterial = value; }
 
@@ -55,6 +63,7 @@ namespace DeckArpg.Gameplay
             var material = particleMaterial != null ? particleMaterial : ParticleFx.SharedParticleMaterial;
             sparks = BuildSparks(material);
             ring = BuildRing(material);
+            Restyle();
             volume = BuildVolume();
         }
 
@@ -94,7 +103,7 @@ namespace DeckArpg.Gameplay
                 case ClashOutcome.BWins:
                     tierIndex = e.Result.BrokeByZero ? 2 : 1;
                     var winner = e.Result.Outcome == ClashOutcome.AWins ? e.A : e.B;
-                    color = e.Result.BrokeByZero ? ZeroBreakColor : ParticleFx.Opaque(ElementColors.For(winner));
+                    color = e.Result.BrokeByZero ? ZeroBreakColor : ElementColors.Fx(winner);
                     break;
                 default:
                     return;
@@ -102,8 +111,19 @@ namespace DeckArpg.Gameplay
 
             var tier = Tiers[tierIndex];
             impulse.GenerateImpulseAtPositionWithVelocity(e.Position, Random.onUnitSphere * tier.Shake);
-            ParticleFx.Emit(sparks, e.Position, color, tier.Sparks);
-            ParticleFx.Emit(ring, e.Position, color, tier.RingStreaks);
+            if (flash != null)
+            {
+                var front = ParticleFx.TowardCamera(e.Position);
+                ParticleFx.Emit(sparks, front, color, tier.Sparks);
+                ParticleFx.Emit(flash, front, color, 1, tier.FlashSize);
+                if (tier.RingSize > 0f)
+                    ParticleFx.Emit(ring, e.Position + Vector3.down * (CombatantStatus.BodyCenterHeight - 0.05f), color, 1, tier.RingSize);
+            }
+            else
+            {
+                ParticleFx.Emit(sparks, e.Position, color, tier.Sparks);
+                ParticleFx.Emit(ring, e.Position, color, tier.RingStreaks);
+            }
             LastSparkCount = tier.Sparks;
             if (tier.Pulse > volume.weight) volume.weight = tier.Pulse;
         }
@@ -138,6 +158,36 @@ namespace DeckArpg.Gameplay
             shape.radiusThickness = 0f;
             shape.rotation = new Vector3(90f, 0f, 0f);
             return ps;
+        }
+
+        /// <summary>
+        /// M5.6 (docs/specs/m5.6-vfx-restyle.md): sparks become hit-spark flipbooks, the streak ring one flat shockwave
+        /// sprite on the ground, plus a clash flash. Without an FX library everything stays as before.
+        /// </summary>
+        private void Restyle()
+        {
+            if (!ParticleFx.ApplyFlipbook(sparks, FxClipIds.HitSpark)) return;
+            var main = sparks.main;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.5f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(2f, 5f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.25f, 0.45f);
+            main.gravityModifier = 0.5f;
+
+            ParticleFx.ApplyFlipbook(ring, FxClipIds.ClashRing, ParticleSystemRenderMode.HorizontalBillboard);
+            var ringMain = ring.main;
+            ringMain.startSpeed = 0f;
+            ringMain.startLifetime = 0.5f;
+            var ringShape = ring.shape;
+            ringShape.enabled = false;
+
+            var material = FxLibrary.Active.Material;
+            flash = ParticleFx.CreateSystem(transform, "ClashFlash", material, maxParticles: 16);
+            ParticleFx.ApplyFlipbook(flash, FxClipIds.ClashFlash);
+            var flashMain = flash.main;
+            flashMain.startSpeed = 0f;
+            flashMain.startLifetime = 0.4f;
+            var flashShape = flash.shape;
+            flashShape.enabled = false;
         }
 
         private Volume BuildVolume()

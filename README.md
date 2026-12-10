@@ -161,6 +161,13 @@ allocation is negligible, so the simpler lifetime wins.
 own branch and PR with tests. *Why:* it keeps a solo project reviewable, and each spec records the tuning decisions and
 playtest feedback behind the numbers.
 
+## Credits
+
+Third-party art, with sources, licences and the changes made, is listed in the Credits section of
+[`ArtSource/README.md`](ArtSource/README.md) and on the in-game Credits page: Nico's base model (Wandergeist,
+CC BY 4.0), Belfry's base model (Quaternius, CC0) and the combat effects sprites (PVFX Foundry by Pixel VFX Studio,
+CC0).
+
 ## Docs map
 
 - [`docs/design/game-design-doc.md`](docs/design/game-design-doc.md): the game design and technical architecture

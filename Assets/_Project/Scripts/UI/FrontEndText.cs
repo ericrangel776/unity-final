@@ -85,7 +85,10 @@ namespace DeckArpg.UI
             "creativecommons.org/licenses/by/4.0\n\n" +
             "Belfry's model is based on \"Bell Tower\" by Quaternius (CC0, public domain), " +
             "modified (reshaped, rigged, animated and repainted).\n" +
-            "poly.pizza/m/ux44tbeQvj";
+            "poly.pizza/m/ux44tbeQvj\n\n" +
+            "Combat effects are cut from \"PVFX Foundry\" by Pixel VFX Studio (CC0, public domain), " +
+            "modified (recoloured, outlined and repacked).\n" +
+            "nerijs.itch.io/pvfx-foundry";
 
         /// <summary>The intro and outro texts as shown: one line per row.</summary>
         public static string Lines(string[] lines) => string.Join("\n", lines);

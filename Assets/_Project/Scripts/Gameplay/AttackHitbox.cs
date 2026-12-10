@@ -71,6 +71,7 @@ namespace DeckArpg.Gameplay
             trigger.isTrigger = true;
             bodyHitDelay = Mathf.Max(0f, windup);
             lifetime = bodyHitDelay + duration; // active time starts after the windup
+            PlannedSeconds = lifetime;
             velocity = moveVelocity;
 
             // Kinematic body so trigger events fire against static and CharacterController colliders.
@@ -143,6 +144,7 @@ namespace DeckArpg.Gameplay
             outRemaining = Mathf.Max(0f, outSeconds);
             returning = false;
             lifetime = Mathf.Max(lifetime, safetyLifetime);
+            PlannedSeconds = lifetime;
         }
 
         /// <summary>Arcana Sleight: the sphere grows from <paramref name="fromRadius"/> to <paramref name="toRadius"/>.</summary>
@@ -155,11 +157,18 @@ namespace DeckArpg.Gameplay
             growSeconds = Mathf.Max(0.01f, seconds);
             growElapsed = 0f;
             lifetime = Mathf.Max(lifetime, bodyHitDelay + growSeconds); // live long enough to reach full size
+            PlannedSeconds = lifetime;
             SetRadius(growFrom);
         }
 
         public bool IsReturning => returning;
         public float Radius => trigger is SphereCollider s ? s.radius : 0f;
+        /// <summary>The box hitbox's size (zero for a sphere).</summary>
+        public Vector3 BoxSize => trigger is BoxCollider b ? b.size : Vector3.zero;
+        /// <summary>Seconds from spawn to despawn as planned (windup + active time, after a boomerang or growth), for FX.</summary>
+        public float PlannedSeconds { get; private set; }
+        /// <summary>The solid debug shape, if one was drawn.</summary>
+        public Transform SolidVisual => visual;
 
         private void Grow(float dt)
         {

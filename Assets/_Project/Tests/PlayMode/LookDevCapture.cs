@@ -575,6 +575,363 @@ namespace DeckArpg.Tests.PlayMode
             }
         }
 
+        /// <summary>
+        /// M5.6 swing marks (docs/specs/m5.6-vfx-restyle.md): every delivery and its element, as a card and as a
+        /// Sleight, shot early and late in its life, aimed across the screen, in two rooms. Writes fx_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureFx()
+        {
+            Assert.IsNotNull(FxLibrary.Active, "no FX library: run DeckArpg/Art/Build FX Library");
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            var player = director.Player;
+            var input = player.GetComponent<PlayerCombatInput>();
+            if (input != null) input.enabled = false;
+            var motor = player.GetComponent<PlayerMotor>();
+            var combat = player.GetComponent<CombatActionController>();
+            var status = player.GetComponent<CombatantStatus>();
+            var cases = new (Delivery delivery, CardShape shape, Element element)[]
+            {
+                (Delivery.Strike, CardShape.Strike, Element.Physical),
+                (Delivery.Projectile, CardShape.Throw, Element.Physical),
+                (Delivery.Projectile, CardShape.Throw, Element.Fire),
+                (Delivery.Burst, CardShape.Arcana, Element.Physical),
+                (Delivery.FrostBlast, CardShape.Strike, Element.Ice),
+                (Delivery.ChainArc, CardShape.Strike, Element.Lightning),
+                (Delivery.Gust, CardShape.Strike, Element.Wind),
+            };
+            try
+            {
+                director.RestartRun(5);
+                yield return Settle();
+                foreach (var room in new[] { MapCardKind.Rest, MapCardKind.Shop })
+                {
+                    director.DebugEnterRoom(new MapCard(room, 1)); // no enemies for the hitboxes to meet
+                    yield return Settle();
+                    var spot = player.transform.position;
+                    string roomName = room.ToString().ToLowerInvariant();
+                    foreach (var c in cases)
+                    {
+                        foreach (bool sleight in new[] { false, true })
+                        {
+                            RunTestHelpers.Place(player, spot);
+                            AimAcross(motor);
+                            yield return null;
+                            AttackHitbox first = null;
+                            void Track(AttackHitbox hb) => first ??= hb;
+                            combat.HitboxSpawned += Track;
+                            var p = new AttackPayload(status.OwnerId, Team.Player, sleight ? 12 : 4, false, sleight,
+                                Time.frameCount, c.shape, c.element,
+                                hitCount: sleight ? SleightRules.HitCount(c.delivery) : 1, delivery: c.delivery);
+                            if (sleight) combat.SpawnSleight(p, motor.AimDirection);
+                            else combat.Spawn(p, motor.AimDirection);
+                            combat.HitboxSpawned -= Track;
+                            float life = first != null ? Mathf.Max(0.1f, first.PlannedSeconds) : 0.3f;
+                            string name = $"fx_{c.delivery.ToString().ToLowerInvariant()}_" +
+                                          $"{c.element.ToString().ToLowerInvariant()}_{(sleight ? "sleight" : "card")}_{roomName}";
+                            float start = Time.time;
+                            foreach (float at in new[] { 0.3f, 0.7f })
+                            {
+                                float until = Time.realtimeSinceStartup + 3f;
+                                while (Time.time - start < life * at && Time.realtimeSinceStartup < until) yield return null;
+                                yield return Capture(dir, $"{name}_{(at < 0.5f ? "early" : "late")}");
+                            }
+                            yield return Settle();
+                        }
+                    }
+                }
+                Debug.Log($"FX screenshots written to {dir}");
+            }
+            finally
+            {
+                if (input != null) input.enabled = true;
+            }
+        }
+
+        /// <summary>
+        /// M5.6 step 5a: hit sparks per element, a card-break clash, statuses and a death pop, on a Vanguard group with
+        /// its AI frozen. Shots wait on real time, since hit-stop freezes the game clock. Writes fxp_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureParticles()
+        {
+            Assert.IsNotNull(FxLibrary.Active, "no FX library: run DeckArpg/Art/Build FX Library");
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            var player = director.Player;
+            var input = player.GetComponent<PlayerCombatInput>();
+            if (input != null) input.enabled = false;
+            var playerStatus = player.GetComponent<CombatantStatus>();
+            var combat = player.GetComponent<CombatActionController>();
+            playerStatus.GodMode = true;
+            try
+            {
+                director.RestartRun(5);
+                yield return Settle();
+                yield return Enter(MapCardKind.Vanguard);
+                var enemies = new List<TrainingDummyEnemy>(director.Enemies);
+                Assert.Greater(enemies.Count, 1, "the shots need two enemies");
+
+                // 1. A hit spark burst per element on the first enemy.
+                foreach (Element element in System.Enum.GetValues(typeof(Element)))
+                {
+                    var e = enemies[0];
+                    e.Status.SetMaxHp(999);
+                    e.Status.TakeHit(new AttackPayload(playerStatus.OwnerId, Team.Player, 2, false, false, Time.frameCount,
+                        CardShape.Strike, element));
+                    yield return RealtimeShot(dir, $"fxp_01_hit_{element.ToString().ToLowerInvariant()}", 0.08f);
+                    yield return Settle();
+                }
+
+                // 2. Statuses: burning and chilled icons over the second enemy.
+                var fx = enemies[1].GetComponent<ElementStatusEffects>();
+                if (fx != null)
+                {
+                    fx.ApplyBurn(4, false, new AttackPayload(playerStatus.OwnerId, Team.Player, 4, false, false, 0,
+                        CardShape.Throw, Element.Fire));
+                    fx.ApplyChill(false);
+                    yield return RealtimeShot(dir, "fxp_02_statuses", 0.3f);
+                }
+
+                // 3. A clash: the player's 7 breaks an enemy's 3 at the same spot.
+                var at = enemies[0].transform.position + Vector3.back * 1.5f;
+                RunTestHelpers.Place(player, at + Vector3.back * 1.1f);
+                yield return Settle();
+                var enemyCombat = enemies[0].GetComponent<CombatActionController>();
+                combat.Spawn(new AttackPayload(playerStatus.OwnerId, Team.Player, 7, false, false, Time.frameCount,
+                    CardShape.Strike, Element.Fire), Vector3.forward);
+                enemyCombat.Spawn(new AttackPayload(enemies[0].Status.OwnerId, Team.Enemy, 3, false, false,
+                    Time.frameCount + 1, CardShape.Strike, Element.Physical), Vector3.back);
+                yield return RealtimeShot(dir, "fxp_03_clash_early", 0.08f);
+                yield return RealtimeShot(dir, "fxp_03_clash_late", 0.15f);
+                yield return Settle();
+
+                // 4. A death pop (Ice kill).
+                var victim = enemies[enemies.Count - 1];
+                victim.Status.TakeHit(new AttackPayload(playerStatus.OwnerId, Team.Player, 999, false, false,
+                    Time.frameCount, CardShape.Strike, Element.Ice));
+                yield return RealtimeShot(dir, "fxp_04_death_early", 0.1f);
+                yield return RealtimeShot(dir, "fxp_04_death_late", 0.25f);
+                Debug.Log($"Particle screenshots written to {dir}");
+            }
+            finally
+            {
+                if (input != null) input.enabled = true;
+                playerStatus.GodMode = false;
+            }
+        }
+
+        /// <summary>
+        /// M5.6 step 6, checkpoint 2 (docs/specs/m5.6-vfx-restyle.md): every delivery x element as a card and as a
+        /// Sleight, a card-break clash and a death, in a light room (Summer Rooftop) and a dark one (Static Arcade), then
+        /// the Belfry's heavy swing and Sleight wind-ups with their chime. Shots wait on real time (hit-stop freezes the
+        /// game clock). Writes cp2_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureCheckpoint2()
+        {
+            Assert.IsNotNull(FxLibrary.Active, "no FX library: run DeckArpg/Art/Build FX Library");
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            var player = director.Player;
+            var input = player.GetComponent<PlayerCombatInput>();
+            if (input != null) input.enabled = false;
+            var motor = player.GetComponent<PlayerMotor>();
+            var combat = player.GetComponent<CombatActionController>();
+            var status = player.GetComponent<CombatantStatus>();
+            status.GodMode = true;
+            var created = new List<Object>();
+            var cases = new (Delivery delivery, CardShape shape, Element element)[]
+            {
+                (Delivery.Strike, CardShape.Strike, Element.Physical),
+                (Delivery.Projectile, CardShape.Throw, Element.Physical),
+                (Delivery.Projectile, CardShape.Throw, Element.Fire),
+                (Delivery.Burst, CardShape.Arcana, Element.Physical),
+                (Delivery.FrostBlast, CardShape.Strike, Element.Ice),
+                (Delivery.ChainArc, CardShape.Strike, Element.Lightning),
+                (Delivery.Gust, CardShape.Strike, Element.Wind),
+            };
+            try
+            {
+                director.RestartRun(5);
+                yield return Settle();
+                foreach (var (room, roomName) in new[] { (MapCardKind.KindledGround, "light"), (MapCardKind.Hexfire, "dark") })
+                {
+                    director.DebugEnterRoom(new MapCard(room, 1));
+                    yield return Settle();
+                    var enemies = new List<TrainingDummyEnemy>(director.Enemies);
+                    Assert.Greater(enemies.Count, 1, $"{room}: the clash and death shots need two enemies");
+
+                    // 1. A clash: the player's 7 (Fire) breaks an enemy's 3 at the same spot.
+                    var foe = enemies[0];
+                    foe.Status.SetMaxHp(999);
+                    yield return Face(foe, 1.6f);
+                    var toFoe = foe.transform.position - player.transform.position;
+                    toFoe.y = 0f;
+                    combat.Spawn(new AttackPayload(status.OwnerId, Team.Player, 7, false, false, Time.frameCount,
+                        CardShape.Strike, Element.Fire), toFoe.normalized);
+                    foe.GetComponent<CombatActionController>().Spawn(new AttackPayload(foe.Status.OwnerId, Team.Enemy, 3,
+                        false, false, Time.frameCount + 1, CardShape.Strike, Element.Physical), -toFoe.normalized);
+                    yield return RealtimeShot(dir, $"cp2_{roomName}_clash_early", 0.08f);
+                    yield return RealtimeShot(dir, $"cp2_{roomName}_clash_late", 0.15f);
+                    yield return Settle();
+
+                    // 2. A death pop (Ice kill).
+                    var victim = enemies[enemies.Count - 1];
+                    yield return Face(victim, 2.5f);
+                    victim.Status.TakeHit(new AttackPayload(status.OwnerId, Team.Player, 999, false, false,
+                        Time.frameCount, CardShape.Strike, Element.Ice));
+                    yield return RealtimeShot(dir, $"cp2_{roomName}_death", 0.12f);
+
+                    // 3. Empty the room (wave 2 too), then every delivery with nothing for it to hit.
+                    director.DebugDefeatAllEnemies();
+                    yield return Settle();
+                    var spot = player.transform.position;
+                    foreach (var c in cases)
+                    {
+                        foreach (bool sleight in new[] { false, true })
+                        {
+                            RunTestHelpers.Place(player, spot);
+                            AimAcross(motor);
+                            yield return null;
+                            AttackHitbox first = null;
+                            void Track(AttackHitbox hb) => first ??= hb;
+                            combat.HitboxSpawned += Track;
+                            var p = new AttackPayload(status.OwnerId, Team.Player, sleight ? 12 : 4, false, sleight,
+                                Time.frameCount, c.shape, c.element,
+                                hitCount: sleight ? SleightRules.HitCount(c.delivery) : 1, delivery: c.delivery);
+                            if (sleight) combat.SpawnSleight(p, motor.AimDirection);
+                            else combat.Spawn(p, motor.AimDirection);
+                            combat.HitboxSpawned -= Track;
+                            float life = first != null ? Mathf.Max(0.1f, first.PlannedSeconds) : 0.3f;
+                            float start = Time.time;
+                            float until = Time.realtimeSinceStartup + 3f;
+                            while (Time.time - start < life * 0.5f && Time.realtimeSinceStartup < until) yield return null;
+                            yield return Capture(dir, $"cp2_{roomName}_{c.delivery.ToString().ToLowerInvariant()}_" +
+                                                      $"{c.element.ToString().ToLowerInvariant()}_{(sleight ? "sleight" : "card")}");
+                            yield return Settle();
+                        }
+                    }
+                }
+
+                // 4. The Belfry: a heavy swing wind-up and a Sleight wind-up, each just after its chime starts.
+                director.DebugEnterRoom(new MapCard(MapCardKind.Boss, RunState.BossIntensity));
+                yield return Settle();
+                var boss = director.Boss;
+                Assert.IsNotNull(boss, "Setup: in the boss room");
+                var body = boss.Body;
+                boss.Policy = new SwingOnlyPolicy();
+                var cards = new List<CardData>();
+                for (int i = 0; i < 15; i++)
+                {
+                    var data = CardData.Create($"cp2_heavy_{i}", BelfryRules.HeavyValue + 1, CardShape.Strike, Element.Physical);
+                    cards.Add(data);
+                    created.Add(data);
+                }
+                body.Deck.SetStartingDeck(cards, newSeed: 3);
+                yield return Face(body, 2.8f);
+                TrainingDummyEnemy.DebugFreezeAI = false;
+                Assert.IsTrue(body.DebugForceTelegraph(), "Setup: the boss should wind up a Heavy swing");
+                yield return RealtimeShot(dir, "cp2_boss_heavy_windup", 0.15f);
+                TrainingDummyEnemy.DebugFreezeAI = true;
+                yield return Settle();
+                body.Deck.SetStartingDeck(cards, newSeed: 5);
+                yield return Face(body, 3.2f);
+                Assert.IsTrue(boss.ForceSleight(), "Setup: the boss should wind up a Sleight");
+                yield return RealtimeShot(dir, "cp2_boss_sleight_windup", 0.15f);
+                Debug.Log($"Checkpoint 2 screenshots written to {dir}");
+            }
+            finally
+            {
+                if (input != null) input.enabled = true;
+                status.GodMode = false;
+                foreach (var o in created) if (o != null) Object.Destroy(o);
+            }
+        }
+
+        /// <summary>
+        /// M5.6 step 5b look check: the dashed FX lines at the widths and colours the game uses (heal, finisher, boss
+        /// swing and Sleight rings, a chain bolt), a spawn ring and the brass chime, around the player in the first room.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureLines()
+        {
+            Assert.IsNotNull(FxLibrary.Active, "no FX library: run DeckArpg/Art/Build FX Library");
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            var player = director.Player;
+            var input = player.GetComponent<PlayerCombatInput>();
+            if (input != null) input.enabled = false;
+            var root = new GameObject("LineCapture").transform;
+            try
+            {
+                director.RestartRun(5);
+                yield return Settle();
+                var c = player.transform.position + Vector3.up * 0.05f;
+                (float radius, float width, Color color)[] rings =
+                {
+                    (0.9f, HealChannelFx.Width, ElementColors.For(Element.Wind)),
+                    (1.6f, 0.12f, ElementColors.For(Element.Fire)),
+                    (2.4f, 0.12f, BossTelegraphFx.SwingColor),
+                    (3.2f, 0.2f, BossTelegraphFx.SleightColor),
+                };
+                for (int i = 0; i < rings.Length; i++)
+                {
+                    var line = FxShapes.CreateLine(root, $"Ring{i}", 64, rings[i].width);
+                    FxShapes.SetColor(line, rings[i].color);
+                    FxShapes.SetArc(line, c, rings[i].radius, 1f);
+                }
+                var bolt = FxShapes.CreateLine(root, "Bolt", 9, ElementSystem.ChainLineWidth);
+                FxShapes.SetColor(bolt, ElementColors.For(Element.Lightning));
+                for (int i = 0; i < 9; i++)
+                    bolt.SetPosition(i, c + new Vector3(-3f + i * 0.75f, 1f + (i % 2 == 0 ? 0f : 0.25f), -1.5f));
+                SpawnRingFx.Create(player.transform.position + Vector3.right * 4f, 5f, root);
+                var chime = FxSprite.Create(root, FxClipIds.ChimeGlint, BossTelegraphFx.ChimeColor,
+                    FxSprite.Facing.Billboard, BossTelegraphFx.ChimeWidth);
+                chime.transform.position = player.transform.position + Vector3.up * 2.6f;
+                chime.Duration = 5f;
+                yield return RealtimeShot(dir, "fxl_01_lines", 0.3f);
+                Debug.Log($"Line screenshots written to {dir}");
+            }
+            finally
+            {
+                if (input != null) input.enabled = true;
+                Object.Destroy(root.gameObject);
+            }
+        }
+
+        /// <summary>Waits <paramref name="seconds"/> of real time (the FX run unscaled), then shoots.</summary>
+        private IEnumerator RealtimeShot(string dir, string name, float seconds)
+        {
+            float until = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < until) yield return null;
+            yield return Capture(dir, name);
+        }
+
         /// <summary>Waits until the float parameter reaches <paramref name="at"/> (3 s at most).</summary>
         private static IEnumerator UntilFloat(Animator animator, int id, float at)
         {

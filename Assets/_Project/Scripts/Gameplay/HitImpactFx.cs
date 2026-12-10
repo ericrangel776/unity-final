@@ -48,6 +48,15 @@ namespace DeckArpg.Gameplay
             var shape = sparks.shape;
             shape.shapeType = ParticleSystemShapeType.Sphere;
             shape.radius = 0.2f;
+
+            // M5.6: each spark is a small hit-spark flipbook, so they cluster at the hit instead of flying off.
+            if (ParticleFx.ApplyFlipbook(sparks, FxClipIds.HitSpark))
+            {
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.45f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(1f, 3f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.35f, 0.6f);
+                main.gravityModifier = 0.3f;
+            }
         }
 
         // Shake during the freeze, not after it (same as ClashImpactFx).
@@ -61,8 +70,9 @@ namespace DeckArpg.Gameplay
             int count = hit.IsEffect
                 ? (hit.Victim != null && hit.Victim.LastHitElement == Element.Lightning ? ChainSparks : EffectSparks)
                 : hit.Payload.IsPoke ? PokeSparks : CardSparks;
-            var color = ParticleFx.Opaque(ElementColors.For(hit.Payload));
-            ParticleFx.Emit(sparks, hit.Position, color, count);
+            var color = ElementColors.Fx(hit.Payload);
+            var at = ParticleFx.IsFlipbook(sparks) ? ParticleFx.TowardCamera(hit.Position) : hit.Position;
+            ParticleFx.Emit(sparks, at, color, count);
             LastSparkCount = count;
             LastSparkColor = color;
 
