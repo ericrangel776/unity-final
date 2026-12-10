@@ -439,7 +439,8 @@ namespace DeckArpg.Tests.PlayMode
 
         /// <summary>
         /// The M5.7 front-end (docs/specs/m5.7-front-end.md): the title, its How to Play, Options and Credits pages, and
-        /// the intro, as m57_*.png. Options shows retro off (this fixture turns it off) and the window override's Fullscreen.
+        /// the intro, the pause menu and the two endings, as m57_*.png. Options shows retro off (this fixture turns it off)
+        /// and the window override's Fullscreen.
         /// </summary>
         [UnityTest]
         public IEnumerator CaptureFrontEnd()
@@ -477,6 +478,19 @@ namespace DeckArpg.Tests.PlayMode
                 yield return Capture(dir, "m57_7_pause_confirm");
                 screens.HandleKey(PauseView.ConfirmNoIndex);
                 ((PauseView)screens.Current).Resume();
+
+                // The endings: the victory outro, then a defeat with a guest book that already has six marks.
+                var director = Object.FindAnyObjectByType<RunDirector>();
+                RetroSettings.Store.SetInt(GuestBook.AttemptsKey, 6); // the fixture's memory store
+                director.DebugEnterRoom(new MapCard(MapCardKind.Boss, RunState.BossIntensity));
+                director.DebugDefeatAllEnemies();
+                yield return null;
+                yield return Capture(dir, "m57_8_victory");
+                director.DebugEnterRoom(new MapCard(MapCardKind.Vanguard, 1)); // deals a fresh run first
+                director.Player.GetComponent<CombatantStatus>().TakeHit(new AttackPayload(12345, Team.Enemy, 999, false,
+                    true, Time.frameCount, CardShape.Strike, Element.Physical));
+                yield return null;
+                yield return Capture(dir, "m57_9_defeat");
                 Debug.Log($"Front-end screenshots written to {dir}");
             }
             finally

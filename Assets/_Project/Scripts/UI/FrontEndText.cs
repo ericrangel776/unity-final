@@ -35,6 +35,17 @@ namespace DeckArpg.UI
             "A desk bell dings. In the guest book, someone has added another mark beside his name.",
         };
 
+        /// <summary>The defeat screen's guest-book heading (the tally is drawn under it).</summary>
+        public const string GuestBookHeader = "Guest book  ·  Nico";
+
+        /// <summary>The tally line under <see cref="GuestBookHeader"/>: the marks in groups of five, then the count.</summary>
+        public static string GuestBookLine(int attempts)
+        {
+            if (attempts < 0) attempts = 0;
+            string count = attempts + (attempts == 1 ? " attempt" : " attempts");
+            return attempts == 0 ? count : Core.GuestBook.Tally(attempts) + "   " + count;
+        }
+
         /// <summary>How to Play, the rules column.</summary>
         public static readonly string[] Rules =
         {

@@ -59,5 +59,12 @@ namespace DeckArpg.Tests.EditMode
         [TestCase(11, "||||/ ||||/ |")]
         public void Tally_DrawsGroupsOfFive(int marks, string expected) =>
             Assert.AreEqual(expected, GuestBook.Tally(marks));
+
+        [TestCase(-3, "0 attempts")]
+        [TestCase(0, "0 attempts")]
+        [TestCase(1, "|   1 attempt")]
+        [TestCase(7, "||||/ ||   7 attempts")]
+        public void DefeatScreenLine_IsTheTallyThenTheCount(int marks, string expected) =>
+            Assert.AreEqual(expected, DeckArpg.UI.FrontEndText.GuestBookLine(marks));
     }
 }
