@@ -467,6 +467,16 @@ namespace DeckArpg.Tests.PlayMode
                 screens.HandleKey(TitleView.StartIndex); // the intro
                 yield return null;
                 yield return Capture(dir, "m57_5_intro");
+                screens.HandleConfirm(); // close the intro
+                yield return null;
+                Assert.IsTrue(screens.TryPause(), "Esc pauses while walking to the first door");
+                yield return null;
+                yield return Capture(dir, "m57_6_pause");
+                screens.HandleKey(PauseView.ReturnToTitleIndex);
+                yield return null;
+                yield return Capture(dir, "m57_7_pause_confirm");
+                screens.HandleKey(PauseView.ConfirmNoIndex);
+                ((PauseView)screens.Current).Resume();
                 Debug.Log($"Front-end screenshots written to {dir}");
             }
             finally

@@ -57,6 +57,7 @@ namespace DeckArpg.UI
             "Shift + 1/2/3/Q   Stock a card into the Sleight (the 3rd card fires it)\n" +
             "R, then R in the sweet spot   Reload (sweet spot = instant + speed boost)\n" +
             "Shift + R   Overdraw reload: pay HP to get burned cards back\n" +
+            "Esc   Pause\n" +
             "Equal cards clash: DEADLOCK! Left click or 1/2/3 once, when the ring meets the circle";
 
         /// <summary>Credits: who made the game. Blank (and hidden) until the user says what it should read.</summary>
