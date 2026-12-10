@@ -654,6 +654,93 @@ namespace DeckArpg.Tests.PlayMode
             }
         }
 
+        /// <summary>
+        /// M5.6 step 5a: hit sparks per element, a card-break clash, statuses and a death pop, on a Vanguard group with
+        /// its AI frozen. Shots wait on real time, since hit-stop freezes the game clock. Writes fxp_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureParticles()
+        {
+            Assert.IsNotNull(FxLibrary.Active, "no FX library: run DeckArpg/Art/Build FX Library");
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            var player = director.Player;
+            var input = player.GetComponent<PlayerCombatInput>();
+            if (input != null) input.enabled = false;
+            var playerStatus = player.GetComponent<CombatantStatus>();
+            var combat = player.GetComponent<CombatActionController>();
+            playerStatus.GodMode = true;
+            try
+            {
+                director.RestartRun(5);
+                yield return Settle();
+                yield return Enter(MapCardKind.Vanguard);
+                var enemies = new List<TrainingDummyEnemy>(director.Enemies);
+                Assert.Greater(enemies.Count, 1, "the shots need two enemies");
+
+                // 1. A hit spark burst per element on the first enemy.
+                foreach (Element element in System.Enum.GetValues(typeof(Element)))
+                {
+                    var e = enemies[0];
+                    e.Status.SetMaxHp(999);
+                    e.Status.TakeHit(new AttackPayload(playerStatus.OwnerId, Team.Player, 2, false, false, Time.frameCount,
+                        CardShape.Strike, element));
+                    yield return RealtimeShot(dir, $"fxp_01_hit_{element.ToString().ToLowerInvariant()}", 0.08f);
+                    yield return Settle();
+                }
+
+                // 2. Statuses: burning and chilled icons over the second enemy.
+                var fx = enemies[1].GetComponent<ElementStatusEffects>();
+                if (fx != null)
+                {
+                    fx.ApplyBurn(4, false, new AttackPayload(playerStatus.OwnerId, Team.Player, 4, false, false, 0,
+                        CardShape.Throw, Element.Fire));
+                    fx.ApplyChill(false);
+                    yield return RealtimeShot(dir, "fxp_02_statuses", 0.3f);
+                }
+
+                // 3. A clash: the player's 7 breaks an enemy's 3 at the same spot.
+                var at = enemies[0].transform.position + Vector3.back * 1.5f;
+                RunTestHelpers.Place(player, at + Vector3.back * 1.1f);
+                yield return Settle();
+                var enemyCombat = enemies[0].GetComponent<CombatActionController>();
+                combat.Spawn(new AttackPayload(playerStatus.OwnerId, Team.Player, 7, false, false, Time.frameCount,
+                    CardShape.Strike, Element.Fire), Vector3.forward);
+                enemyCombat.Spawn(new AttackPayload(enemies[0].Status.OwnerId, Team.Enemy, 3, false, false,
+                    Time.frameCount + 1, CardShape.Strike, Element.Physical), Vector3.back);
+                yield return RealtimeShot(dir, "fxp_03_clash_early", 0.08f);
+                yield return RealtimeShot(dir, "fxp_03_clash_late", 0.15f);
+                yield return Settle();
+
+                // 4. A death pop (Ice kill).
+                var victim = enemies[enemies.Count - 1];
+                victim.Status.TakeHit(new AttackPayload(playerStatus.OwnerId, Team.Player, 999, false, false,
+                    Time.frameCount, CardShape.Strike, Element.Ice));
+                yield return RealtimeShot(dir, "fxp_04_death_early", 0.1f);
+                yield return RealtimeShot(dir, "fxp_04_death_late", 0.25f);
+                Debug.Log($"Particle screenshots written to {dir}");
+            }
+            finally
+            {
+                if (input != null) input.enabled = true;
+                playerStatus.GodMode = false;
+            }
+        }
+
+        /// <summary>Waits <paramref name="seconds"/> of real time (the FX run unscaled), then shoots.</summary>
+        private IEnumerator RealtimeShot(string dir, string name, float seconds)
+        {
+            float until = Time.realtimeSinceStartup + seconds;
+            while (Time.realtimeSinceStartup < until) yield return null;
+            yield return Capture(dir, name);
+        }
+
         /// <summary>Waits until the float parameter reaches <paramref name="at"/> (3 s at most).</summary>
         private static IEnumerator UntilFloat(Animator animator, int id, float at)
         {

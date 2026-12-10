@@ -98,6 +98,15 @@ namespace DeckArpg.Gameplay
             shape.radius = 0.4f;
             // Round puffs, not the clash streaks: a death should read as the body bursting apart.
             burst.GetComponent<ParticleSystemRenderer>().renderMode = ParticleSystemRenderMode.Billboard;
+
+            // M5.6: paper-and-ink poofs that billow out and settle, not flying dots.
+            if (ParticleFx.ApplyFlipbook(burst, FxClipIds.DeathPoof))
+            {
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.6f, 0.9f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(1f, 3.5f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.6f, 1.1f);
+                main.gravityModifier = 0f;
+            }
         }
 
         private void HandleDied()
@@ -107,10 +116,10 @@ namespace DeckArpg.Gameplay
 
             var position = transform.position + Vector3.up * CombatantStatus.HitFeedbackHeight;
             int count = Mathf.RoundToInt(BaseBurstCount * Mathf.Max(0f, Scale));
-            var color = ParticleFx.Opaque(ElementColors.For(status.LastHitElement));
+            var color = ElementColors.Fx(status.LastHitElement);
             if (burst != null)
             {
-                ParticleFx.Emit(burst, position, color, count);
+                ParticleFx.Emit(burst, ParticleFx.IsFlipbook(burst) ? ParticleFx.TowardCamera(position) : position, color, count);
                 // Detach so the burst outlives the enemy, which is destroyed on its own timer.
                 burst.transform.SetParent(null, true);
                 Destroy(burst.gameObject, BurstLifetimeSeconds);

@@ -37,7 +37,76 @@ namespace DeckArpg.Gameplay
             ps.Emit(p, count);
         }
 
+        /// <summary>Emits <paramref name="count"/> particles of one start size (the M5.6 flash and ring sprites).</summary>
+        internal static void Emit(ParticleSystem ps, Vector3 position, Color color, int count, float size)
+        {
+            if (count <= 0) return;
+            var p = new ParticleSystem.EmitParams
+            {
+                position = position,
+                applyShapeToPosition = true,
+                startColor = color,
+                startSize = size
+            };
+            ps.Emit(p, count);
+        }
+
         internal static Color Opaque(Color c) => new Color(c.r, c.g, c.b, 1f);
+
+        /// <summary>
+        /// M5.6 (docs/specs/m5.6-vfx-restyle.md): turns <paramref name="ps"/> into point-sampled flipbook particles.
+        /// Each particle plays <paramref name="clipId"/> once over its life, at full size and opacity (the flipbook
+        /// itself fades out), on the FX library's alpha-blended material, tinted by its start colour. Returns false and
+        /// changes nothing when there is no library or no such clip, so the caller keeps its pre-M5.6 look.
+        /// </summary>
+        internal static bool ApplyFlipbook(ParticleSystem ps, string clipId,
+            ParticleSystemRenderMode mode = ParticleSystemRenderMode.Billboard)
+        {
+            var lib = FxLibrary.Active;
+            var sprites = lib != null ? lib.SpritesFor(clipId) : null;
+            if (sprites == null || sprites.Length == 0) return false;
+
+            var renderer = ps.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = lib.Material;
+            renderer.renderMode = mode;
+            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            var sheet = ps.textureSheetAnimation;
+            sheet.enabled = true;
+            sheet.mode = ParticleSystemAnimationMode.Sprites;
+            while (sheet.spriteCount > 0) sheet.RemoveSprite(0);
+            foreach (var s in sprites) sheet.AddSprite(s);
+            sheet.timeMode = ParticleSystemAnimationTimeMode.Lifetime;
+            sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 1f));
+            sheet.cycleCount = 1;
+
+            // Chunky DS sprites pop at full size and opacity; the flipbook's own frames do the fading.
+            var size = ps.sizeOverLifetime;
+            size.enabled = false;
+            var fade = ps.colorOverLifetime;
+            fade.enabled = false;
+            return true;
+        }
+
+        /// <summary>
+        /// How far M5.6 sprite bursts start toward the camera: just past a body's radius (0.45 m), so a slow sprite born
+        /// at the body's centre isn't hidden inside its mesh (the old fast sparks flew out of it).
+        /// </summary>
+        public const float SpriteTowardCamera = 0.7f;
+
+        /// <summary><paramref name="position"/> moved <see cref="SpriteTowardCamera"/> toward the main camera.</summary>
+        internal static Vector3 TowardCamera(Vector3 position)
+        {
+            var cam = Camera.main;
+            if (cam == null) return position;
+            var to = cam.transform.position - position;
+            return to.sqrMagnitude > 1e-6f ? position + to.normalized * SpriteTowardCamera : position;
+        }
+
+        /// <summary>True when <paramref name="ps"/> draws M5.6 flipbook sprites.</summary>
+        public static bool IsFlipbook(ParticleSystem ps) =>
+            ps != null && ps.textureSheetAnimation.enabled && ps.textureSheetAnimation.mode == ParticleSystemAnimationMode.Sprites;
 
         /// <summary>A one-shot, unscaled-time, world-space particle system under <paramref name="parent"/>, burst via Emit.</summary>
         internal static ParticleSystem CreateSystem(Transform parent, string name, Material material, int maxParticles)
