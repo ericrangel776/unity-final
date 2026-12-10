@@ -20,6 +20,7 @@ namespace DeckArpg.Editor
         [MenuItem("DeckArpg/Build Windows")]
         public static void BuildWindows()
         {
+            ReleaseSettings.Apply(); // version, icon and first-launch window
             if (Directory.Exists(OutputDir)) Directory.Delete(OutputDir, true);
             var options = new BuildPlayerOptions
             {
