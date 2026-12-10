@@ -734,6 +734,140 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         /// <summary>
+        /// M5.6 step 6, checkpoint 2 (docs/specs/m5.6-vfx-restyle.md): every delivery x element as a card and as a
+        /// Sleight, a card-break clash and a death, in a light room (Summer Rooftop) and a dark one (Static Arcade), then
+        /// the Belfry's heavy swing and Sleight wind-ups with their chime. Shots wait on real time (hit-stop freezes the
+        /// game clock). Writes cp2_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureCheckpoint2()
+        {
+            Assert.IsNotNull(FxLibrary.Active, "no FX library: run DeckArpg/Art/Build FX Library");
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            var player = director.Player;
+            var input = player.GetComponent<PlayerCombatInput>();
+            if (input != null) input.enabled = false;
+            var motor = player.GetComponent<PlayerMotor>();
+            var combat = player.GetComponent<CombatActionController>();
+            var status = player.GetComponent<CombatantStatus>();
+            status.GodMode = true;
+            var created = new List<Object>();
+            var cases = new (Delivery delivery, CardShape shape, Element element)[]
+            {
+                (Delivery.Strike, CardShape.Strike, Element.Physical),
+                (Delivery.Projectile, CardShape.Throw, Element.Physical),
+                (Delivery.Projectile, CardShape.Throw, Element.Fire),
+                (Delivery.Burst, CardShape.Arcana, Element.Physical),
+                (Delivery.FrostBlast, CardShape.Strike, Element.Ice),
+                (Delivery.ChainArc, CardShape.Strike, Element.Lightning),
+                (Delivery.Gust, CardShape.Strike, Element.Wind),
+            };
+            try
+            {
+                director.RestartRun(5);
+                yield return Settle();
+                foreach (var (room, roomName) in new[] { (MapCardKind.KindledGround, "light"), (MapCardKind.Hexfire, "dark") })
+                {
+                    director.DebugEnterRoom(new MapCard(room, 1));
+                    yield return Settle();
+                    var enemies = new List<TrainingDummyEnemy>(director.Enemies);
+                    Assert.Greater(enemies.Count, 1, $"{room}: the clash and death shots need two enemies");
+
+                    // 1. A clash: the player's 7 (Fire) breaks an enemy's 3 at the same spot.
+                    var foe = enemies[0];
+                    foe.Status.SetMaxHp(999);
+                    yield return Face(foe, 1.6f);
+                    var toFoe = foe.transform.position - player.transform.position;
+                    toFoe.y = 0f;
+                    combat.Spawn(new AttackPayload(status.OwnerId, Team.Player, 7, false, false, Time.frameCount,
+                        CardShape.Strike, Element.Fire), toFoe.normalized);
+                    foe.GetComponent<CombatActionController>().Spawn(new AttackPayload(foe.Status.OwnerId, Team.Enemy, 3,
+                        false, false, Time.frameCount + 1, CardShape.Strike, Element.Physical), -toFoe.normalized);
+                    yield return RealtimeShot(dir, $"cp2_{roomName}_clash_early", 0.08f);
+                    yield return RealtimeShot(dir, $"cp2_{roomName}_clash_late", 0.15f);
+                    yield return Settle();
+
+                    // 2. A death pop (Ice kill).
+                    var victim = enemies[enemies.Count - 1];
+                    yield return Face(victim, 2.5f);
+                    victim.Status.TakeHit(new AttackPayload(status.OwnerId, Team.Player, 999, false, false,
+                        Time.frameCount, CardShape.Strike, Element.Ice));
+                    yield return RealtimeShot(dir, $"cp2_{roomName}_death", 0.12f);
+
+                    // 3. Empty the room (wave 2 too), then every delivery with nothing for it to hit.
+                    director.DebugDefeatAllEnemies();
+                    yield return Settle();
+                    var spot = player.transform.position;
+                    foreach (var c in cases)
+                    {
+                        foreach (bool sleight in new[] { false, true })
+                        {
+                            RunTestHelpers.Place(player, spot);
+                            AimAcross(motor);
+                            yield return null;
+                            AttackHitbox first = null;
+                            void Track(AttackHitbox hb) => first ??= hb;
+                            combat.HitboxSpawned += Track;
+                            var p = new AttackPayload(status.OwnerId, Team.Player, sleight ? 12 : 4, false, sleight,
+                                Time.frameCount, c.shape, c.element,
+                                hitCount: sleight ? SleightRules.HitCount(c.delivery) : 1, delivery: c.delivery);
+                            if (sleight) combat.SpawnSleight(p, motor.AimDirection);
+                            else combat.Spawn(p, motor.AimDirection);
+                            combat.HitboxSpawned -= Track;
+                            float life = first != null ? Mathf.Max(0.1f, first.PlannedSeconds) : 0.3f;
+                            float start = Time.time;
+                            float until = Time.realtimeSinceStartup + 3f;
+                            while (Time.time - start < life * 0.5f && Time.realtimeSinceStartup < until) yield return null;
+                            yield return Capture(dir, $"cp2_{roomName}_{c.delivery.ToString().ToLowerInvariant()}_" +
+                                                      $"{c.element.ToString().ToLowerInvariant()}_{(sleight ? "sleight" : "card")}");
+                            yield return Settle();
+                        }
+                    }
+                }
+
+                // 4. The Belfry: a heavy swing wind-up and a Sleight wind-up, each just after its chime starts.
+                director.DebugEnterRoom(new MapCard(MapCardKind.Boss, RunState.BossIntensity));
+                yield return Settle();
+                var boss = director.Boss;
+                Assert.IsNotNull(boss, "Setup: in the boss room");
+                var body = boss.Body;
+                boss.Policy = new SwingOnlyPolicy();
+                var cards = new List<CardData>();
+                for (int i = 0; i < 15; i++)
+                {
+                    var data = CardData.Create($"cp2_heavy_{i}", BelfryRules.HeavyValue + 1, CardShape.Strike, Element.Physical);
+                    cards.Add(data);
+                    created.Add(data);
+                }
+                body.Deck.SetStartingDeck(cards, newSeed: 3);
+                yield return Face(body, 2.8f);
+                TrainingDummyEnemy.DebugFreezeAI = false;
+                Assert.IsTrue(body.DebugForceTelegraph(), "Setup: the boss should wind up a Heavy swing");
+                yield return RealtimeShot(dir, "cp2_boss_heavy_windup", 0.15f);
+                TrainingDummyEnemy.DebugFreezeAI = true;
+                yield return Settle();
+                body.Deck.SetStartingDeck(cards, newSeed: 5);
+                yield return Face(body, 3.2f);
+                Assert.IsTrue(boss.ForceSleight(), "Setup: the boss should wind up a Sleight");
+                yield return RealtimeShot(dir, "cp2_boss_sleight_windup", 0.15f);
+                Debug.Log($"Checkpoint 2 screenshots written to {dir}");
+            }
+            finally
+            {
+                if (input != null) input.enabled = true;
+                status.GodMode = false;
+                foreach (var o in created) if (o != null) Object.Destroy(o);
+            }
+        }
+
+        /// <summary>
         /// M5.6 step 5b look check: the dashed FX lines at the widths and colours the game uses (heal, finisher, boss
         /// swing and Sleight rings, a chain bolt), a spawn ring and the brass chime, around the player in the first room.
         /// </summary>

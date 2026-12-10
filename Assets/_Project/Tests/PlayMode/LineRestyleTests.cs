@@ -12,7 +12,7 @@ namespace DeckArpg.Tests.PlayMode
     /// <summary>
     /// M5.6 step 5b (docs/specs/m5.6-vfx-restyle.md): every FX line (heal, spawn and finisher rings, chain bolt, boss
     /// rings, speed lines) tiles the point-sampled dash cut from the telegraph ring when there is an FX library, and keeps
-    /// its old material without one. The boss's Sleight wind-up flashes one brass chime. Geometry and timing are
+    /// its old material without one. A heavy boss wind-up (Heavy swing or Sleight) flashes one brass chime. Geometry and timing are
     /// guarded by the existing FX tests.
     /// </summary>
     public class LineRestyleTests
@@ -150,7 +150,7 @@ namespace DeckArpg.Tests.PlayMode
 
         // ---- Boss rings and the chime ----
 
-        private (BossEnemy boss, BossTelegraphFx telegraph, BossStateFx state) MakeBoss()
+        private (BossEnemy boss, BossTelegraphFx telegraph, BossStateFx state) MakeBoss(int value = 5)
         {
             Time.timeScale = 1f;
             var go = Make("LineBoss");
@@ -163,7 +163,7 @@ namespace DeckArpg.Tests.PlayMode
             var cards = new List<CardData>();
             for (int i = 0; i < 15; i++)
             {
-                var data = CardData.Create($"line_{i}", 5, CardShape.Arcana, Element.Physical);
+                var data = CardData.Create($"line_{i}", value, CardShape.Arcana, Element.Physical);
                 cards.Add(data);
                 spawned.Add(data);
             }
@@ -198,7 +198,9 @@ namespace DeckArpg.Tests.PlayMode
             Assert.AreEqual(FxClipIds.ChimeGlint, chime.ClipId);
             Assert.AreEqual(BossTelegraphFx.ChimeColor, chime.Color);
             Assert.IsTrue(chime.UnscaledTime, "plays through hit-stop, like the ring pulse");
-            Assert.Greater(chime.transform.position.y, boss.transform.position.y, "over the boss");
+            float top = float.MinValue;
+            foreach (var r in boss.GetComponentsInChildren<MeshRenderer>()) top = Mathf.Max(top, r.bounds.max.y);
+            Assert.Greater(chime.transform.position.y, top, "over the top of the boss, not inside its body");
 
             yield return null;
             Assert.AreSame(chime, telegraph.Chime, "one flash per wind-up, not one per frame");
@@ -211,7 +213,24 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator SwingTelegraph_HasNoChime()
+        public IEnumerator HeavySwingTelegraph_FlashesTheChime()
+        {
+            UseLibrary(true);
+            var (boss, telegraph, _) = MakeBoss(BelfryRules.HeavyValue + 1);
+            yield return null;
+            boss.Body.ForceTelegraph();
+            yield return null;
+            Assert.IsTrue(telegraph.IsShowing);
+            Assert.IsFalse(telegraph.IsSleightStyle);
+            Assert.IsTrue(BelfryRules.IsHeavy(boss.Body.CurrentTelegraph), "Setup: a Heavy card is telegraphed");
+            var chime = telegraph.Chime;
+            Assert.IsNotNull(chime, "the Belfry chimes for a Heavy swing");
+            yield return null;
+            Assert.AreSame(chime, telegraph.Chime, "one flash per wind-up");
+        }
+
+        [UnityTest]
+        public IEnumerator LightSwingTelegraph_HasNoChime()
         {
             UseLibrary(true);
             var (boss, telegraph, _) = MakeBoss();
@@ -219,7 +238,8 @@ namespace DeckArpg.Tests.PlayMode
             boss.Body.ForceTelegraph();
             yield return null;
             Assert.IsTrue(telegraph.IsShowing);
-            Assert.IsNull(telegraph.Chime, "the chime belongs to the heavy (Sleight) wind-up only");
+            Assert.IsFalse(BelfryRules.IsHeavy(boss.Body.CurrentTelegraph), "Setup: a light card (5)");
+            Assert.IsNull(telegraph.Chime, "the chime belongs to heavy wind-ups only");
         }
 
         [UnityTest]
