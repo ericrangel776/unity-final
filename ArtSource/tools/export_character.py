@@ -7,8 +7,9 @@ Usage (from the repo root; Blender 5.3):
 The .blend must hold one armature built by rig_humanoid.py, one mesh skinned to it with one material and a <=128 px
 image texture (`--max-texture 256` for the player, docs/specs/m5.4b-nico.md), and exactly the actions of one clip
 set: rig_humanoid.CLIPS for an enemy (the default), or rig_humanoid.PLAYER_CLIPS with `--clips player`
-(docs/specs/m5.4b-nico.md). The checks (all reported at once):
-- every rig bone present, no extra bones except `weapon`;
+(docs/specs/m5.4b-nico.md). `--clips belfry` is the boss (docs/specs/m5.4c-belfry.md): its own generic rig
+(BELFRY_BONES, built by characters/rig_belfry.py) and its 11 clips. The checks (all reported at once):
+- every rig bone present, no extra bones except `weapon` (Belfry: exactly its own bones);
 - mesh tris within budget, smooth shading (the outline hull needs shared normals), feet on the ground (min z = 0),
   rigid skinning (each vertex on one bone);
 - 24 fps; every key Constant; no translation except the root's vertical bob; no scale keys off 1.
@@ -35,12 +36,37 @@ from fbx_common import (
 )
 
 DEFAULT_TRIS = (500, 800)
+BELFRY_BONES = (
+    "root",
+    "bell",
+    "clapper",
+    "tower",
+    "face",
+    "hand.hour",
+    "hand.hour.blade",
+    "hand.minute",
+    "hand.minute.blade",
+)
+BELFRY_CLIPS = (
+    "Idle",
+    "Walk",
+    "WindUp",
+    "Chime",
+    "Swing",
+    "SleightWindup",
+    "Sleight",
+    "Hit",
+    "Slump",
+    "Rewind",
+    "Death",
+)
+CLIP_SETS = {**rig.CLIP_SETS, "belfry": BELFRY_CLIPS}
 MAX_TEXTURE = 128
 EPS = 1e-4
 GROUND_TOLERANCE = 0.01
 
 
-USAGE = "options: [--tris MIN-MAX] [--clips enemy|player] [--max-texture PX]"
+USAGE = "options: [--tris MIN-MAX] [--clips enemy|player|belfry] [--max-texture PX]"
 
 
 def parse_options(
@@ -59,8 +85,8 @@ def parse_options(
         if flag == "--tris":
             low, high = (int(x) for x in value.split("-"))
             tris = (low, high)
-        elif flag == "--clips" and value in rig.CLIP_SETS:
-            clips = rig.CLIP_SETS[value]
+        elif flag == "--clips" and value in CLIP_SETS:
+            clips = CLIP_SETS[value]
         elif flag == "--max-texture" and value.isdigit():
             max_texture = int(value)
         else:
@@ -75,10 +101,20 @@ def the_one(kind: str) -> bpy.types.Object:
     return found[0]
 
 
-def check_rig(armature: bpy.types.Object, problems: list[str]) -> None:
+def bones_for(clips: tuple[str, ...]) -> tuple[list[str], tuple[str, ...]]:
+    """The required and optional bones of the rig a clip set belongs to."""
+    if clips == BELFRY_CLIPS:
+        return list(BELFRY_BONES), ()
+    return rig.required_bones(), rig.OPTIONAL_BONES
+
+
+def check_rig(
+    armature: bpy.types.Object, problems: list[str], clips: tuple[str, ...] = rig.CLIPS
+) -> None:
     names = {b.name for b in armature.data.bones}
-    missing = [b for b in rig.required_bones() if b not in names]
-    extra = sorted(names - set(rig.required_bones()) - set(rig.OPTIONAL_BONES))
+    required, optional = bones_for(clips)
+    missing = [b for b in required if b not in names]
+    extra = sorted(names - set(required) - set(optional))
     if missing:
         problems.append(f"missing bones: {missing}")
     if extra:
@@ -171,7 +207,7 @@ def export(
     armature = the_one("ARMATURE")
     mesh_obj = the_one("MESH")
     problems: list[str] = []
-    check_rig(armature, problems)
+    check_rig(armature, problems, clips)
     check_mesh(mesh_obj, armature, tris, problems)
     image = check_texture(mesh_obj, max_texture, problems)
     check_actions(clips, problems)

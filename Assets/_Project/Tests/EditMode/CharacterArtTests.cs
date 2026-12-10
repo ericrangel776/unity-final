@@ -9,9 +9,10 @@ using UnityEngine;
 namespace DeckArpg.Tests.EditMode
 {
     /// <summary>
-    /// Guards the character pipeline with every character model: the Blot, the Ghosting, the Bleed and Nico, the player
-    /// (ArtSource/characters/*.blend, exported by ArtSource/tools/export_character.py, built into prefabs by
-    /// DeckArpg/Art/Build Character Models). docs/specs/m5.3-pipeline-pilot.md, m5.4a-misprints.md, m5.4b-nico.md. If
+    /// Guards the character pipeline with every character model: the Blot, the Ghosting, the Bleed, Nico, the player,
+    /// and Belfry, the boss (ArtSource/characters/*.blend, exported by ArtSource/tools/export_character.py, built into
+    /// prefabs by DeckArpg/Art/Build Character Models). docs/specs/m5.3-pipeline-pilot.md, m5.4a-misprints.md,
+    /// m5.4b-nico.md, m5.4c-belfry.md. If
     /// these fail after a re-export, the export settings, the import rules (ArtImportRules) or the character builder
     /// changed.
     /// </summary>
@@ -20,6 +21,14 @@ namespace DeckArpg.Tests.EditMode
     {
         private const string ModelSet = "Assets/_Project/ScriptableObjects/CharacterModels.asset";
         private const float Frame = 1f / 24f;
+
+        // Declared before Cases: static fields initialise in order, and every Expectation reads this.
+        private static readonly string[] HumanoidBones =
+        {
+            "root", "hips", "spine", "chest", "neck", "head",
+            "upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R",
+            "thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R",
+        };
 
         /// <summary>What one character's art must be.</summary>
         public sealed class Expectation
@@ -38,6 +47,10 @@ namespace DeckArpg.Tests.EditMode
             public string LungeBone;
             public string LungeClip;
             public System.Func<CharacterModelSet, GameObject> Slot;
+            /// <summary>Every bone the rig must carry: the shared humanoid one, or Belfry's own.</summary>
+            public string[] Bones = HumanoidBones;
+            /// <summary>A bone on the model's left at rest (-X when facing +Z), which proves it isn't mirrored.</summary>
+            public string LeftBone = "upper_arm.L";
 
             public string Fbx => $"Assets/_Project/Art/Models/Characters/{File}.fbx";
             public string Texture => $"Assets/_Project/Art/Textures/Characters/{File}.png";
@@ -78,6 +91,26 @@ namespace DeckArpg.Tests.EditMode
                 Loops = CharacterAnimatorBuilder.IsPlayerLooping, MinTris = 600, MaxTris = 1350, TextureSize = 256,
                 FloorMin = 0f, FloorMax = 0f, LungeBone = "hand.R", LungeClip = "Attack_Strike", Slot = set => set.Player,
             },
+            // The boss (docs/specs/m5.4c-belfry.md "Clips"): its own generic rig, 11 clips, about 3000 tris, 256 px.
+            // The hour hand hangs on its left; Swing's contact pitches the face forward.
+            new Expectation
+            {
+                Name = "Belfry", File = "belfry",
+                ClipFrames = new Dictionary<string, int>
+                {
+                    { "Idle", 32 }, { "Walk", 16 }, { "WindUp", 12 }, { "Chime", 12 }, { "Swing", 10 },
+                    { "SleightWindup", 16 }, { "Sleight", 12 }, { "Hit", 8 }, { "Slump", 24 }, { "Rewind", 32 },
+                    { "Death", 12 },
+                },
+                Loops = CharacterAnimatorBuilder.IsBelfryLooping, MinTris = 2000, MaxTris = 3000, TextureSize = 256,
+                FloorMin = 0f, FloorMax = 0f, LungeBone = "face", LungeClip = "Swing", Slot = set => set.Boss,
+                Bones = new[]
+                {
+                    "root", "bell", "clapper", "tower", "face",
+                    "hand.hour", "hand.hour.blade", "hand.minute", "hand.minute.blade",
+                },
+                LeftBone = "hand.hour.blade",
+            },
         };
 
         /// <summary>The Ghosting may dip below its float band, but never this close to the floor.</summary>
@@ -89,13 +122,6 @@ namespace DeckArpg.Tests.EditMode
         private string MaterialPath => art.MaterialPath;
 
         public CharacterArtTests(Expectation art) => this.art = art;
-
-        private static readonly string[] Bones =
-        {
-            "root", "hips", "spine", "chest", "neck", "head",
-            "upper_arm.L", "forearm.L", "hand.L", "upper_arm.R", "forearm.R", "hand.R",
-            "thigh.L", "shin.L", "foot.L", "thigh.R", "shin.R", "foot.R",
-        };
 
         private GameObject model;
 
@@ -186,9 +212,13 @@ namespace DeckArpg.Tests.EditMode
             var baked = new Mesh();
             try
             {
+                // Every frame, sampled at its middle: on an exact key time one curve can already step to the next
+                // pose while another still holds the last (float key times), which lifts a rocking body for an
+                // instant no frame ever shows.
                 foreach (var clip in Clips().Values)
-                    for (float t = 0f; t <= clip.length + 1e-4f; t += 2 * Frame)
+                    for (int frame = 0; (frame + 0.5f) * Frame < clip.length; frame++)
                     {
+                        float t = (frame + 0.5f) * Frame;
                         clip.SampleAnimation(model, t);
                         mesh.BakeMesh(baked, true);
                         float low = baked.vertices.Min(v => mesh.transform.TransformPoint(v).y);
@@ -211,7 +241,7 @@ namespace DeckArpg.Tests.EditMode
         public void Rig_HasEverySharedBone()
         {
             var names = new HashSet<string>(model.GetComponentsInChildren<Transform>().Select(t => t.name));
-            foreach (var bone in Bones) Assert.IsTrue(names.Contains(bone), bone);
+            foreach (var bone in art.Bones) Assert.IsTrue(names.Contains(bone), bone);
         }
 
         [Test]
@@ -233,7 +263,8 @@ namespace DeckArpg.Tests.EditMode
             var skin = model.GetComponentInChildren<SkinnedMeshRenderer>();
             float low = skin.sharedMesh.vertices.Min(v => skin.transform.TransformPoint(v).y);
             Assert.AreEqual(0f, low, 0.01f, "the rest mesh stands on the origin (the clips lift the Ghosting)");
-            Assert.That(RestPosition("upper_arm.L").x, Is.LessThan(-0.1f), ".L is the model's left: -X when facing +Z");
+            Assert.That(RestPosition(art.LeftBone).x, Is.LessThan(-0.1f),
+                $"{art.LeftBone} is the model's left: -X when facing +Z");
 
             float rest = RestPosition(art.LungeBone).z;
             Clips()[art.LungeClip].SampleAnimation(model, 0f);
