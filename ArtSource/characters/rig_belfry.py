@@ -23,7 +23,6 @@ for sub in ("ArtSource/tools", "ArtSource/characters"):
     if p not in sys.path:
         sys.path.insert(0, p)
 import rig_humanoid as rig
-
 from misprints import _lowest, rest_pose
 
 CLIPS = (
