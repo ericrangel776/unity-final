@@ -14,6 +14,7 @@ namespace DeckArpg.Editor
     {
         public const string AtlasPath = ArtImportRules.FxTextureRoot + "fx_atlas.png";
         public const string IndexPath = ArtImportRules.FxTextureRoot + "fx_atlas.json";
+        public const string LineDashPath = ArtImportRules.FxTextureRoot + ArtImportRules.FxLineDashFile;
         public const string LibraryPath = "Assets/_Project/Resources/" + FxLibrary.ResourcePath + ".asset";
 
         [Serializable] private sealed class IndexFrame { public int x, y, w, h; }
@@ -57,6 +58,7 @@ namespace DeckArpg.Editor
             }
 
             lib.Atlas = atlas;
+            lib.LineDash = AssetDatabase.LoadAssetAtPath<Texture2D>(LineDashPath); // optional: lines stay plain without it
             lib.SetClips(Parse(json.text));
             EditorUtility.SetDirty(lib);
             AssetDatabase.SaveAssets();

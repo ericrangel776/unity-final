@@ -44,9 +44,11 @@ namespace DeckArpg.Editor
 
         // Bump to reimport after changing a rule. Unity then reimports every texture and model in the project,
         // packages included (about 15 s), so bump it rarely.
-        public override uint GetVersion() => 8;
+        public override uint GetVersion() => 9;
 
         public static bool IsFxTexture(string path) => path.StartsWith(FxTextureRoot);
+        /// <summary>The tiling line dash next to the FX atlas: it repeats along lines, so it wraps instead of clamping.</summary>
+        public const string FxLineDashFile = "fx_line_dash.png";
 
         public static bool IsCharacter(string path) => path.StartsWith(CharacterRoot);
         public static bool IsAccessory(string path) => path.StartsWith(AccessoryRoot);
@@ -87,7 +89,7 @@ namespace DeckArpg.Editor
             if (IsFxTexture(assetPath))
             {
                 // Frames sit 1 px apart: clamp so no frame samples its neighbour, and keep the alpha as authored.
-                importer.wrapMode = TextureWrapMode.Clamp;
+                importer.wrapMode = assetPath.EndsWith(FxLineDashFile) ? TextureWrapMode.Repeat : TextureWrapMode.Clamp;
                 importer.alphaIsTransparency = true;
                 importer.npotScale = TextureImporterNPOTScale.None;
             }

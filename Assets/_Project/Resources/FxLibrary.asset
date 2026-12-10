@@ -13,6 +13,7 @@ MonoBehaviour:
   m_Name: FxLibrary
   m_EditorClassIdentifier: DeckArpg.Gameplay::DeckArpg.Gameplay.FxLibrary
   atlas: {fileID: 2800000, guid: 36b1c38254e47484880446f751f75a2a, type: 3}
+  lineDash: {fileID: 2800000, guid: 4c483538d8d71364c9d42c9e226e8208, type: 3}
   clips:
   - id: slash
     source: melee/sword-combo

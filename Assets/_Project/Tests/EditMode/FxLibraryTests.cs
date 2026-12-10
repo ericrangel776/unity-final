@@ -45,6 +45,22 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
+        public void LineDash_IsPointSampled_Repeating_AndInTheLibrary()
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(FxLibraryBuilder.LineDashPath);
+            Assert.IsNotNull(importer, "line dash missing: run ArtSource/tools/build_fx_atlas.py");
+            Assert.AreEqual(FilterMode.Point, importer.filterMode);
+            Assert.IsFalse(importer.mipmapEnabled);
+            Assert.AreEqual(TextureWrapMode.Repeat, importer.wrapMode, "the dash tiles along lines");
+            Assert.AreEqual(TextureImporterCompression.Uncompressed, importer.textureCompression);
+
+            var tex = AssetDatabase.LoadAssetAtPath<Texture2D>(FxLibraryBuilder.LineDashPath);
+            Assert.AreEqual(16, tex.width, "one dash (11 px + outline) and its gap");
+            Assert.AreEqual(5, tex.height, "a 3 px ring band plus the 1 px outline each side");
+            Assert.AreSame(tex, Committed().LineDash);
+        }
+
+        [Test]
         public void Library_HasEveryClip_WithFramesInsideTheAtlas()
         {
             var lib = Committed();

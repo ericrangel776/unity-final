@@ -5,11 +5,13 @@ Usage (from the repo root): python ArtSource/tools/build_fx_atlas.py [--preview 
 Per clip: crop the frames from the sheet, keep at most MAX_FRAMES evenly spaced ones, trim them all to the clip's
 union bounds, halve clips wider or taller than HALVE_ABOVE px (a pixel stays if any of its 2x2 source pixels is
 opaque, so 1 px lines survive), turn them greyscale normalised to white, add a 1 px dark outline, and shelf-pack
-everything into one ATLAS x ATLAS png. Writes Assets/_Project/Art/Textures/FX/fx_atlas.png and fx_atlas.json.
+everything into one ATLAS x ATLAS png. Writes Assets/_Project/Art/Textures/FX/fx_atlas.png and fx_atlas.json, plus fx_line_dash.png
+(one tiling dash cut from the telegraph ring, for line FX: tiling can't wrap inside an atlas rect).
 """
 
 import argparse
 import json
+import math
 from pathlib import Path
 
 from PIL import Image
@@ -188,6 +190,64 @@ def build_clip(clip_id: str, effect: str) -> dict:
     }
 
 
+# The line dash (user, 2026-12-10: "cut from telegraph"): the dashed ring of aoe-circle-warn's first frame, unwrapped
+# into a straight strip. The ring is an ellipse around the pivot; these radii and the centre row were fitted by eye.
+DASH_EFFECT = "telegraphs/aoe-circle-warn"
+DASH_A, DASH_B, DASH_CY_OFFSET = 37.5, 21.5, -0.5
+DASH_ROWS = (-1, 0, 1)
+DASH_FILE = "fx_line_dash.png"
+
+
+def build_line_dash() -> Image.Image:
+    """One dash plus its gap, cut from the telegraph ring: unwrapped by angle (one sample per px of perimeter), the
+    best-filled period chosen, cropped mid-gap to mid-gap so it tiles, then greyscaled and outlined like a clip."""
+    m, frames = load(DASH_EFFECT)
+    src = frames[0][0]
+    cx, cy = m["pivot"][0], m["pivot"][1] + DASH_CY_OFFSET
+    a, b = DASH_A, DASH_B
+    n = round(math.pi * (3 * (a + b) - math.sqrt((3 * a + b) * (a + 3 * b))))
+    strip = Image.new("RGBA", (n, len(DASH_ROWS)))
+    sp, dp = src.load(), strip.load()
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        for row, k in enumerate(DASH_ROWS):
+            x = round(cx + math.sin(t) * (a + k))
+            y = round(cy - math.cos(t) * (b + k))
+            if 0 <= x < src.width and 0 <= y < src.height:
+                dp[i, row] = sp[x, y]
+    # A column is "on" when most of its rows are opaque; runs of on-columns are the dashes.
+    on = [sum(dp[i, r][3] >= 128 for r in range(strip.height)) >= 2 for i in range(n)]
+    starts = [i for i in range(n) if on[i] and not on[i - 1]]
+    if len(starts) < 2:
+        raise SystemExit(f"no dashes found in {DASH_EFFECT}")
+    best = None
+    for s, e in zip(starts, starts[1:] + [starts[0] + n]):
+        length = next(j for j in range(s, e) if not on[j % n]) - s
+        fill = sum(
+            dp[j % n, r][3] >= 128
+            for j in range(s, s + length)
+            for r in range(strip.height)
+        )
+        if best is None or fill > best[0]:
+            best = (fill, s, e, length)
+    _, s, e, length = best
+    gap = e - s - length
+    lo = s - gap // 2
+    period = Image.new("RGBA", (e - s, strip.height))
+    pp = period.load()
+    for j in range(e - s):
+        for r in range(strip.height):
+            pp[j, r] = dp[(lo + j) % n, r]
+    # Only the dash itself: stray pixels in the gap would tile as specks.
+    for j in range(e - s):
+        if not (gap // 2 <= j < gap // 2 + length):
+            for r in range(strip.height):
+                pp[j, r] = (0, 0, 0, 0)
+    out = outline(greyscale([period])[0])
+    # The outline grew the strip 1 px each side; trim it horizontally so the period tiles exactly.
+    return out.crop((1, 0, out.width - 1, out.height))
+
+
 def pack(clips: list[dict]) -> bool:
     """Shelf packer, tallest frames first. Returns False if it doesn't fit."""
     items = [(c, k) for c in clips for k in range(len(c["images"]))]
@@ -242,6 +302,9 @@ def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     atlas.save(OUT / "fx_atlas.png")
     (OUT / "fx_atlas.json").write_text(json.dumps(index, indent=1) + "\n")
+    dash = build_line_dash()
+    dash.save(OUT / DASH_FILE)
+    print(f"line dash {dash.width}x{dash.height} -> {DASH_FILE}")
     used = max(y + c["height"] for c in clips for _, y in c["rects"])
     print(
         f"{len(clips)} clips, {sum(len(c['images']) for c in clips)} frames, {used}/{ATLAS} px rows used"

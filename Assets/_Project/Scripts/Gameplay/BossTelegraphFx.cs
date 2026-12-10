@@ -16,6 +16,11 @@ namespace DeckArpg.Gameplay
         private const float LabelHeight = 0.6f;
         public static readonly Color SwingColor = new Color(1f, 0.3f, 0.2f, 0.9f);
         public static readonly Color SleightColor = new Color(0.75f, 0.35f, 1f, 1f);
+        /// <summary>The Belfry's brass hands (art-direction.md): its chime flash is brass, not an element colour.</summary>
+        public static readonly Color ChimeColor = new Color32(0xB8, 0x91, 0x3A, 0xFF);
+        public const float ChimeWidth = 2.2f;
+        public const float ChimeSeconds = 0.4f;
+        private const float ChimeHeight = 2.6f;
 
         private BossEnemy boss;
         private Transform root;
@@ -23,6 +28,8 @@ namespace DeckArpg.Gameplay
         private TextMesh label;
         private MeshRenderer labelRenderer;
         private int shownLabelValue = int.MinValue;
+        private FxSprite chime;
+        private bool wasSleight;
 
         public bool IsShowing => root != null && root.gameObject.activeSelf;
         public bool IsSleightStyle { get; private set; }
@@ -30,6 +37,8 @@ namespace DeckArpg.Gameplay
         /// <summary>0..1: how far the inner ring has grown toward the outer one.</summary>
         public float Progress { get; private set; }
         public GameObject Root => root != null ? root.gameObject : null;
+        /// <summary>The brass glint that flashes once as a Sleight wind-up starts (M5.6; null without the FX library).</summary>
+        public FxSprite Chime => chime;
         /// <summary>
         /// False once a screen-space view draws the label instead (UI's EnemyTelegraphView): the world text is then kept
         /// up to date but not rendered, so fog and the low-res DS image can't hide it.
@@ -63,6 +72,33 @@ namespace DeckArpg.Gameplay
         private void OnDestroy()
         {
             if (root != null) Destroy(root.gameObject);
+            if (chime != null) Destroy(chime.gameObject);
+        }
+
+        /// <summary>
+        /// The heavy wind-up's brass chime flash (M5.6): one glint over the boss when a Sleight wind-up starts, gone
+        /// when it has played. Lives outside the telegraph root so hiding the rings never cuts it short.
+        /// </summary>
+        private void UpdateChime(bool sleight)
+        {
+            if (sleight && !wasSleight)
+            {
+                if (chime != null) Destroy(chime.gameObject);
+                chime = FxSprite.Create(null, FxClipIds.ChimeGlint, ChimeColor, FxSprite.Facing.Billboard, ChimeWidth);
+                if (chime != null)
+                {
+                    chime.UnscaledTime = true; // like the rings' pulse: alive during hit-stop
+                    chime.Duration = ChimeSeconds;
+                }
+            }
+            wasSleight = sleight;
+            if (chime == null) return;
+            chime.transform.position = transform.position + Vector3.up * ChimeHeight;
+            if (chime.Finished)
+            {
+                Destroy(chime.gameObject);
+                chime = null;
+            }
         }
 
         private void LateUpdate()
@@ -70,6 +106,7 @@ namespace DeckArpg.Gameplay
             bool sleight = boss.State == BossState.SleightWindup && !boss.Status.IsDead;
             bool swing = !sleight && boss.Body.CurrentTelegraph != null && !boss.Status.IsDead;
             bool show = sleight || swing;
+            UpdateChime(sleight);
             if (root.gameObject.activeSelf != show) root.gameObject.SetActive(show);
             if (!show) return;
 

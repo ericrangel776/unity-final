@@ -71,14 +71,21 @@ namespace DeckArpg.Gameplay
         /// <summary>FX sprites are this many atlas pixels per world metre, before a component's own scale.</summary>
         public const float PixelsPerUnit = 32f;
 
+        /// <summary>World metres per dash-and-gap of <see cref="LineDash"/> along a line.</summary>
+        public const float DashPeriodMeters = 0.4f;
+
         [SerializeField] private Texture2D atlas;
+        [Tooltip("One tiling dash (fx_line_dash.png, cut from the telegraph ring) for line FX. Optional.")]
+        [SerializeField] private Texture2D lineDash;
         [SerializeField] private List<FxClip> clips = new List<FxClip>();
 
         [NonSerialized] private Dictionary<string, FxClip> byId;
         [NonSerialized] private Dictionary<string, Sprite[]> sprites;
         [NonSerialized] private Material material;
+        [NonSerialized] private Material lineMaterial;
 
         public Texture2D Atlas { get => atlas; set { atlas = value; Invalidate(); } }
+        public Texture2D LineDash { get => lineDash; set { lineDash = value; Invalidate(); } }
         public IReadOnlyList<FxClip> Clips => clips;
 
         public void SetClips(IEnumerable<FxClip> value)
@@ -140,11 +147,39 @@ namespace DeckArpg.Gameplay
             }
         }
 
+        /// <summary>
+        /// DS Unlit, alpha-blended, on <see cref="LineDash"/> tiled every <see cref="DashPeriodMeters"/>: every FX line
+        /// (rings, chain bolt, boss rings) shares it and tints by vertex colour. Null without a dash texture.
+        /// </summary>
+        public Material LineMaterial
+        {
+            get
+            {
+                if (lineDash == null) return null;
+                if (lineMaterial != null) return lineMaterial;
+                lineMaterial = new Material(DsShaders.Unlit) { name = "FxLineDash" };
+                DsShaders.ConfigureTransparent(lineMaterial);
+                lineMaterial.SetFloat(DsShaders.VertexColorWeightId, 1f);
+                lineMaterial.SetFloat("_Cull", 0f);
+                SetLineTexture();
+                return lineMaterial;
+            }
+        }
+
+        private void SetLineTexture()
+        {
+            if (lineMaterial == null || lineDash == null) return;
+            lineMaterial.SetTexture("_BaseMap", lineDash);
+            // LineTextureMode.Tile runs u at one per world metre: scale it to one dash period.
+            lineMaterial.SetTextureScale("_BaseMap", new Vector2(1f / DashPeriodMeters, 1f));
+        }
+
         private void Invalidate()
         {
             byId = null;
             sprites = null;
             if (material != null && atlas != null) material.SetTexture("_BaseMap", atlas);
+            SetLineTexture();
         }
 
         // ---- The active library ----

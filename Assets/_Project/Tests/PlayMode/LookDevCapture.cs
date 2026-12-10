@@ -733,6 +733,63 @@ namespace DeckArpg.Tests.PlayMode
             }
         }
 
+        /// <summary>
+        /// M5.6 step 5b look check: the dashed FX lines at the widths and colours the game uses (heal, finisher, boss
+        /// swing and Sleight rings, a chain bolt), a spawn ring and the brass chime, around the player in the first room.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureLines()
+        {
+            Assert.IsNotNull(FxLibrary.Active, "no FX library: run DeckArpg/Art/Build FX Library");
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            var player = director.Player;
+            var input = player.GetComponent<PlayerCombatInput>();
+            if (input != null) input.enabled = false;
+            var root = new GameObject("LineCapture").transform;
+            try
+            {
+                director.RestartRun(5);
+                yield return Settle();
+                var c = player.transform.position + Vector3.up * 0.05f;
+                (float radius, float width, Color color)[] rings =
+                {
+                    (0.9f, HealChannelFx.Width, ElementColors.For(Element.Wind)),
+                    (1.6f, 0.12f, ElementColors.For(Element.Fire)),
+                    (2.4f, 0.12f, BossTelegraphFx.SwingColor),
+                    (3.2f, 0.2f, BossTelegraphFx.SleightColor),
+                };
+                for (int i = 0; i < rings.Length; i++)
+                {
+                    var line = FxShapes.CreateLine(root, $"Ring{i}", 64, rings[i].width);
+                    FxShapes.SetColor(line, rings[i].color);
+                    FxShapes.SetArc(line, c, rings[i].radius, 1f);
+                }
+                var bolt = FxShapes.CreateLine(root, "Bolt", 9, ElementSystem.ChainLineWidth);
+                FxShapes.SetColor(bolt, ElementColors.For(Element.Lightning));
+                for (int i = 0; i < 9; i++)
+                    bolt.SetPosition(i, c + new Vector3(-3f + i * 0.75f, 1f + (i % 2 == 0 ? 0f : 0.25f), -1.5f));
+                SpawnRingFx.Create(player.transform.position + Vector3.right * 4f, 5f, root);
+                var chime = FxSprite.Create(root, FxClipIds.ChimeGlint, BossTelegraphFx.ChimeColor,
+                    FxSprite.Facing.Billboard, BossTelegraphFx.ChimeWidth);
+                chime.transform.position = player.transform.position + Vector3.up * 2.6f;
+                chime.Duration = 5f;
+                yield return RealtimeShot(dir, "fxl_01_lines", 0.3f);
+                Debug.Log($"Line screenshots written to {dir}");
+            }
+            finally
+            {
+                if (input != null) input.enabled = true;
+                Object.Destroy(root.gameObject);
+            }
+        }
+
         /// <summary>Waits <paramref name="seconds"/> of real time (the FX run unscaled), then shoots.</summary>
         private IEnumerator RealtimeShot(string dir, string name, float seconds)
         {

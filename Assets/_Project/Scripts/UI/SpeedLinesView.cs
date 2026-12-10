@@ -95,7 +95,7 @@ namespace DeckArpg.UI
                 var go = new GameObject($"Line{i}");
                 go.transform.SetParent(root, false);
                 var lr = go.AddComponent<LineRenderer>();
-                lr.sharedMaterial = material;
+                FxShapes.ApplyLineLook(lr, material); // M5.6: stepped pixel dashes when the FX library is there
                 lr.useWorldSpace = true;
                 lr.positionCount = 2;
                 float width = 0.02f + (float)rng.NextDouble() * 0.03f;
