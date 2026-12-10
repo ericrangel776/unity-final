@@ -22,7 +22,7 @@ namespace DeckArpg.UI
                 TextAnchor.MiddleCenter, RunWidgets.Gold);
             madeBy.text = FrontEndText.MadeBy;
             madeBy.transform.parent.gameObject.SetActive(!string.IsNullOrWhiteSpace(FrontEndText.MadeBy));
-            credits = RunWidgets.Label(root, "ThirdParty", centre, centre, new Vector2(0f, 0f), new Vector2(1500f, 200f), 24,
+            credits = RunWidgets.Label(root, "ThirdParty", centre, centre, new Vector2(0f, 0f), new Vector2(1500f, 320f), 24,
                 TextAnchor.MiddleCenter, Color.white, wrap: true);
             credits.text = FrontEndText.CreditsText;
         }

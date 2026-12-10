@@ -113,6 +113,10 @@ Run each script in the live Blender with `belfry.blend` open, as `exec(open(path
   (hoodie with a hood, baggy cargo pants, chunky sneakers), partly decimated, rescaled, recoloured and repainted, new
   eyes and face paint, merged into one texture. The game shows this credit on the Credits page, one keypress from the
   title (`FrontEndText.CreditsText`); keep the two in step.
+- Belfry's model is based on "Bell Tower" by Quaternius (https://poly.pizza/m/ux44tbeQvj), released under CC0
+  (public domain, https://creativecommons.org/publicdomain/zero/1.0/). No credit is required; we give it anyway.
+  Changes: reshaped into a beast (clock-face head, hour and minute hands as blade arms, a bell base with a clapper),
+  rigged and animated, its detail baked into one new 256 px texture and hand-painted over. Shown on the Credits page.
 
 ## Elite accessories (M5.4a)
 1. **Build.** `blender -b --factory-startup -P ArtSource/characters/build_accessories.py` writes
