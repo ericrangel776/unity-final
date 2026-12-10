@@ -83,6 +83,28 @@ Close the Editor before batchmode runs (a project can only be open once).
 When compacting, always keep: the current goal, the list of files modified, the
 test command and its latest result, and any failed approaches to avoid.
 
+## Blender 3D Modeling Rules
+These are non-negotiable for any Blender work.
+- **Zero-exception skill usage:** ALWAYS route Blender modeling tasks through the skills in `.claude/skills/`. Start
+  with `blender-director`, then the relevant specialists (e.g. `character-artist`, `sculpting`, `anime-style`,
+  `uv-workflow`, `unity-export`). NEVER fall back to a default 3D modeling approach or one-shot ad-hoc code generation.
+  The shared docs the skills cite live in `.claude/skills/references/`.
+- **Sculpting-first workflow:** sculpt and shape models through the skills' workflow. Do not generate crude
+  primitive-based models through raw code.
+- **Reference-driven modeling:** before building, use the reference images or mood boards I provide, or search online
+  for visual references when I ask for something specific. For complex subjects such as human characters, consider
+  starting from a free base mesh / library model (check its license) and sculpting it into the target design instead
+  of building from scratch.
+- **Iterative screenshot comparison loop:** never one-shot a model. Capture viewport screenshots periodically (the
+  connected server's `look` tool; the skills' docs name ahujasid's tools, but the live MCP tool list is authoritative)
+  and compare them directly against the references, especially for non-standard aesthetics or complex forms. Check
+  proportions, alignment and mesh clipping, and fix them before moving on to UV mapping or final polish.
+- **Hair guardrail:** do not over-shape or over-sculpt hair into unnatural forms. Keep hair natural and restrained
+  unless I explicitly ask for heavy stylization.
+- **Game-ready constraints:** when a game project or target engine is involved (this repo is Unity), ask for or
+  strictly follow the target triangle budget (e.g. the budget in the feature spec), include proper UV mapping, and
+  follow the matching engine export skill (`unity-export`).
+
 ## Lessons learned
 - In a URP **player build**, `GameObject.CreatePrimitive` gets the built-in Standard material and renders magenta
   (the Editor hides it). Runtime visuals go through `FxShapes.CreateVisual`, which uses DS Lit. Smoke-test the exe.
@@ -112,3 +134,9 @@ test command and its latest result, and any failed approaches to avoid.
   (attaching an accessory, art tests) reads `SkinnedMeshRenderer.sharedMesh.bindposes`.
 - Blender MCP: Blender Lab's own "MCP" extension also listens on port 9876, and the mcp-for-blender server then
   hangs on connect. Keep that extension disabled.
+- Hand-made characters (M5.4b Nico, nine rounds): six rounds of code-built geometry and procedural paint were
+  rejected; a licensed base model, reshaped and repainted, passed first time. Get the style target before the first
+  blockout, and after a hard rejection change the method, not the numbers. The full list of what failed, with the refit
+  and paint recipe, is "How Nico was made" in `ArtSource/README.md`.
+- The `BASE` rig's arms rest in an A-pose: aim arm poses by direction (`build_nico._arm`), never by a one-axis elbow
+  bend. Render every key pose on the final mesh before calling clips done.

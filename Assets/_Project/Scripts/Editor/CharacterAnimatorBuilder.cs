@@ -12,12 +12,20 @@ namespace DeckArpg.Editor
     /// empty placeholder clip, so a character's <see cref="AnimatorOverrideController"/> can give each state a real
     /// clip. Transitions are instant (stepped poses don't blend). The controller is rebuilt in place, so its GUID and
     /// every override pointing at it survive. Batchmode: <c>-executeMethod DeckArpg.Editor.CharacterAnimatorBuilder.BuildAll</c>.
+    /// The player has its own controller (docs/specs/m5.4b-nico.md): the same parameter names, its own states, and an
+    /// upper-body layer for Heal and Reload. <c>BuildPlayerAnimator</c> builds only that one.
     /// </summary>
     public static class CharacterAnimatorBuilder
     {
         public const string AnimationFolder = "Assets/_Project/Art/Animation";
         public const string PlaceholderFolder = AnimationFolder + "/Placeholders";
         public const string ControllerPath = AnimationFolder + "/Humanoid.controller";
+        public const string PlayerControllerPath = AnimationFolder + "/Player.controller";
+        public const string PlayerPlaceholderFolder = PlaceholderFolder + "/Player";
+        public const string UpperBodyMaskPath = AnimationFolder + "/PlayerUpperBody.mask";
+        public const string UpperBodyLayerName = "UpperBody";
+        /// <summary>The bone whose subtree the upper-body layer animates.</summary>
+        public const string UpperBodyRootBone = "spine";
         public const string PlaceholderPrefix = "Placeholder_";
         public const float PlaceholderSeconds = 1f;
         public const string PlaceholderCurvePath = "__placeholder";
@@ -44,15 +52,72 @@ namespace DeckArpg.Editor
 
         public static string PlaceholderPath(string state) => $"{PlaceholderFolder}/{PlaceholderPrefix}{state}.anim";
 
+        private static readonly string[] playerStates = BuildPlayerStateList();
+
+        /// <summary>Every state of the player's controller: the base layer's, then Heal and Reload (the upper-body layer).</summary>
+        public static IReadOnlyList<string> PlayerStates => playerStates;
+
+        private static string[] BuildPlayerStateList()
+        {
+            var list = new List<string> { P.IdleState, P.RunState, P.DashState };
+            foreach (CardShape shape in System.Enum.GetValues(typeof(CardShape))) list.Add(P.AttackState(shape));
+            foreach (CardShape shape in System.Enum.GetValues(typeof(CardShape))) list.Add(P.SleightState(shape));
+            list.AddRange(new[] { P.HitState, P.StunState, P.DeathState, P.VictoryState, P.HealState, P.ReloadState });
+            return list.ToArray();
+        }
+
+        /// <summary>The player's looping clips. Dash, Death and Victory hold their last pose instead (no exit).</summary>
+        public static bool IsPlayerLooping(string state) =>
+            state == P.IdleState || state == P.RunState || state == P.StunState || state == P.ReloadState;
+
+        /// <summary>Heal and Reload play on the player's upper-body layer.</summary>
+        public static bool IsUpperBody(string state) => state == P.HealState || state == P.ReloadState;
+
+        public static string PlayerPlaceholderPath(string state) =>
+            $"{PlayerPlaceholderFolder}/{PlaceholderPrefix}{state}.anim";
+
+        /// <summary>A generated controller: where it lives, its states, and their placeholder clips.</summary>
+        public sealed class ControllerKind
+        {
+            public string Name;
+            public string Path;
+            public string PlaceholderFolder;
+            public IReadOnlyList<string> States;
+            public System.Func<string, string> PlaceholderPathOf;
+            public System.Func<string, bool> Loops;
+
+            public string PlaceholderPath(string state) => PlaceholderPathOf(state);
+        }
+
+        public static readonly ControllerKind Humanoid = new ControllerKind
+        {
+            Name = "Humanoid", Path = ControllerPath, PlaceholderFolder = PlaceholderFolder, States = states,
+            PlaceholderPathOf = PlaceholderPath, Loops = IsLooping,
+        };
+
+        public static readonly ControllerKind Player = new ControllerKind
+        {
+            Name = "Player", Path = PlayerControllerPath, PlaceholderFolder = PlayerPlaceholderFolder, States = playerStates,
+            PlaceholderPathOf = PlayerPlaceholderPath, Loops = IsPlayerLooping,
+        };
+
         /// <summary>
         /// Which of a character's clips plays in <paramref name="state"/>: its own, or a stand-in (Stun uses Hit, every
-        /// Attack uses Swing). Null when the character has neither, so the state keeps its empty placeholder.
+        /// Attack uses Swing; the player's Victory uses Idle, Dash uses Run and each Sleight its shape's Attack). Null
+        /// when the character has neither, so the state keeps its empty placeholder.
         /// </summary>
         public static string ClipFor(string state, ICollection<string> available)
         {
             if (available.Contains(state)) return state;
             if (state == P.StunState && available.Contains(P.HitState)) return P.HitState;
             if (state.StartsWith("Attack_") && available.Contains(P.SwingState)) return P.SwingState;
+            if (state == P.VictoryState && available.Contains(P.IdleState)) return P.IdleState;
+            if (state == P.DashState && available.Contains(P.RunState)) return P.RunState;
+            if (state.StartsWith("Sleight_"))
+            {
+                string attack = "Attack_" + state.Substring("Sleight_".Length);
+                if (available.Contains(attack)) return attack;
+            }
             return null;
         }
 
@@ -60,18 +125,30 @@ namespace DeckArpg.Editor
         public static void BuildAll()
         {
             BuildController(BuildPlaceholders());
+            BuildPlayerController(BuildPlaceholders(Player));
             AssetDatabase.SaveAssets();
-            Debug.Log($"Character animators built: {ControllerPath}");
+            Debug.Log($"Character animators built: {ControllerPath}, {PlayerControllerPath}");
+        }
+
+        /// <summary>Builds only the player's controller (the humanoid one, and every enemy override, stay untouched).</summary>
+        [MenuItem("DeckArpg/Art/Build Player Animator")]
+        public static void BuildPlayerAnimator()
+        {
+            BuildPlayerController(BuildPlaceholders(Player));
+            AssetDatabase.SaveAssets();
+            Debug.Log($"Player animator built: {PlayerControllerPath}");
         }
 
         /// <summary>One empty clip per state, created once and then reused (so their GUIDs stay put).</summary>
-        public static Dictionary<string, AnimationClip> BuildPlaceholders()
+        public static Dictionary<string, AnimationClip> BuildPlaceholders() => BuildPlaceholders(Humanoid);
+
+        public static Dictionary<string, AnimationClip> BuildPlaceholders(ControllerKind kind)
         {
-            StarterContentBuilder.EnsureFolder(PlaceholderFolder);
+            StarterContentBuilder.EnsureFolder(kind.PlaceholderFolder);
             var clips = new Dictionary<string, AnimationClip>();
-            foreach (var state in states)
+            foreach (var state in kind.States)
             {
-                string path = PlaceholderPath(state);
+                string path = kind.PlaceholderPath(state);
                 var clip = AssetDatabase.LoadAssetAtPath<AnimationClip>(path);
                 if (clip == null)
                 {
@@ -82,7 +159,7 @@ namespace DeckArpg.Editor
                 // model has gives it a length without animating anything.
                 AnimationUtility.SetEditorCurve(clip, PlaceholderBinding, AnimationCurve.Constant(0f, PlaceholderSeconds, 0f));
                 var settings = AnimationUtility.GetAnimationClipSettings(clip);
-                settings.loopTime = IsLooping(state);
+                settings.loopTime = kind.Loops(state);
                 AnimationUtility.SetAnimationClipSettings(clip, settings);
                 EditorUtility.SetDirty(clip);
                 clips[state] = clip;
@@ -100,6 +177,8 @@ namespace DeckArpg.Editor
         {
             public string Name;
             public string Fbx;
+            /// <summary>The controller its override maps; its states are the clips the character can have.</summary>
+            public ControllerKind Controller = Humanoid;
             public System.Action<Gameplay.CharacterModelSet, GameObject> Assign;
             /// <summary>Optional: adds components to the prefab contents before they are saved (the Ghosting's echo).</summary>
             public System.Action<GameObject> Decorate;
@@ -118,6 +197,7 @@ namespace DeckArpg.Editor
                 Decorate = AddGhostEcho,
             },
             new Character { Name = "Bleed", Fbx = "bleed.fbx", Assign = (set, prefab) => set.Rusher = prefab },
+            new Character { Name = "Nico", Fbx = "nico.fbx", Controller = Player, Assign = (set, prefab) => set.Player = prefab },
         };
 
         // --- Elite accessories (docs/specs/m5.4a-misprints.md) -------------------------------------------------------
@@ -178,18 +258,13 @@ namespace DeckArpg.Editor
         /// <summary>
         /// For every character whose FBX is imported: bind its materials, map the controller's placeholders to its clips
         /// in an override controller, save a model prefab (FBX + Animator, no root motion) and put it in the run's
-        /// <see cref="Gameplay.CharacterModelSet"/>, with each Elite accessory's FBX. Leaves the controller graph alone (rebuilding it churns sub-asset
-        /// ids). Batchmode: <c>-executeMethod DeckArpg.Editor.CharacterAnimatorBuilder.BuildCharacterModels</c>.
+        /// <see cref="Gameplay.CharacterModelSet"/>, with each Elite accessory's FBX. Leaves the controller graphs alone (rebuilding one churns
+        /// sub-asset ids), except that the player's upper-body mask is filled from Nico's FBX. A missing controller is
+        /// built, and only that one. Batchmode: <c>-executeMethod DeckArpg.Editor.CharacterAnimatorBuilder.BuildCharacterModels</c>.
         /// </summary>
         [MenuItem("DeckArpg/Art/Build Character Models")]
         public static void BuildCharacterModels()
         {
-            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
-            if (controller == null)
-            {
-                BuildAll();
-                controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(ControllerPath);
-            }
             ArtMaterialBinder.BindAll();
             var set = GreyboxArenaBuilder.GetOrCreateCharacterModels();
             foreach (var character in Characters)
@@ -199,8 +274,11 @@ namespace DeckArpg.Editor
                     Debug.Log($"[CharacterAnimatorBuilder] {character.Name}: no model at {character.FbxPath}, stays greybox");
                     continue;
                 }
+                var controller = LoadOrBuild(character.Controller);
                 var overrides = BuildOverride(character, controller);
                 var prefab = BuildModelPrefab(character, overrides);
+                if (character.Controller == Player)
+                    SetUpperBodyMask(controller, BuildUpperBodyMask(AssetDatabase.LoadAssetAtPath<GameObject>(character.FbxPath)));
                 character.Assign(set, prefab);
                 Debug.Log($"[CharacterAnimatorBuilder] {character.Name}: {character.PrefabPath}");
             }
@@ -213,6 +291,13 @@ namespace DeckArpg.Editor
             }
             EditorUtility.SetDirty(set);
             AssetDatabase.SaveAssets();
+        }
+
+        private static AnimatorController LoadOrBuild(ControllerKind kind)
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(kind.Path);
+            if (controller != null) return controller;
+            return kind == Player ? BuildPlayerController(BuildPlaceholders(Player)) : BuildController(BuildPlaceholders(Humanoid));
         }
 
         /// <summary>The clips imported from an FBX, by name (Unity's internal preview clips skipped).</summary>
@@ -235,9 +320,9 @@ namespace DeckArpg.Editor
             }
             overrides.runtimeAnimatorController = controller;
             var pairs = new List<KeyValuePair<AnimationClip, AnimationClip>>();
-            foreach (var state in states)
+            foreach (var state in character.Controller.States)
             {
-                var placeholder = AssetDatabase.LoadAssetAtPath<AnimationClip>(PlaceholderPath(state));
+                var placeholder = AssetDatabase.LoadAssetAtPath<AnimationClip>(character.Controller.PlaceholderPath(state));
                 string clip = ClipFor(state, clips.Keys);
                 pairs.Add(new KeyValuePair<AnimationClip, AnimationClip>(placeholder, clip != null ? clips[clip] : null));
             }
@@ -331,6 +416,151 @@ namespace DeckArpg.Editor
 
             EditorUtility.SetDirty(controller);
             return controller;
+        }
+
+        /// <summary>
+        /// The player's controller (docs/specs/m5.4b-nico.md), rebuilt in place. Base layer: Idle/Run on Speed, then
+        /// Any State in priority order Death, Victory, Hit, Dash, Sleight by Shape, Attack by Shape (an attack or a
+        /// Sleight restarts its own clip). Layer 1 "UpperBody" overrides the spine and up at weight 0 (the bridge drives
+        /// it) and plays Reload, or Heal while healing.
+        /// </summary>
+        public static AnimatorController BuildPlayerController(IReadOnlyDictionary<string, AnimationClip> clips)
+        {
+            StarterContentBuilder.EnsureFolder(AnimationFolder);
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(PlayerControllerPath);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(PlayerControllerPath);
+            var sm = controller.layers[0].stateMachine;
+            Clear(controller, sm);
+            if (controller.layers.Length < 2) controller.AddLayer(UpperBodyLayerName);
+            var upper = controller.layers[P.UpperBodyLayer].stateMachine;
+            ClearStates(upper);
+
+            controller.AddParameter(P.Speed, AnimatorControllerParameterType.Float);
+            controller.AddParameter(P.Attack, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Shape, AnimatorControllerParameterType.Int);
+            controller.AddParameter(P.Sleight, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Hit, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Stun, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.Death, AnimatorControllerParameterType.Trigger);
+            controller.AddParameter(P.Dead, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.Dashing, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.Healing, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.Reloading, AnimatorControllerParameterType.Bool);
+            controller.AddParameter(P.Victory, AnimatorControllerParameterType.Bool);
+
+            var map = new Dictionary<string, AnimatorState>();
+            int baseIndex = 0, upperIndex = 0;
+            foreach (var name in playerStates)
+            {
+                bool onUpper = IsUpperBody(name);
+                int i = onUpper ? upperIndex++ : baseIndex++;
+                var state = (onUpper ? upper : sm).AddState(name, new Vector3(300f + 220f * (i % 4), 60f + 90f * (i / 4), 0f));
+                state.motion = clips[name];
+                map[name] = state;
+            }
+            sm.defaultState = map[P.IdleState];
+            upper.defaultState = map[P.ReloadState];
+
+            // Any State, in priority order (the first that fires wins).
+            FromAny(sm, map[P.DeathState], blockWhenDead: false).AddCondition(AnimatorConditionMode.If, 0f, P.Death);
+            FromAny(sm, map[P.VictoryState]).AddCondition(AnimatorConditionMode.If, 0f, P.Victory);
+            FromAny(sm, map[P.HitState]).AddCondition(AnimatorConditionMode.If, 0f, P.Hit);
+            FromAny(sm, map[P.DashState]).AddCondition(AnimatorConditionMode.If, 0f, P.Dashing);
+            foreach (CardShape shape in System.Enum.GetValues(typeof(CardShape)))
+            {
+                var t = FromAny(sm, map[P.SleightState(shape)]);
+                t.canTransitionToSelf = true;
+                t.AddCondition(AnimatorConditionMode.If, 0f, P.Sleight);
+                t.AddCondition(AnimatorConditionMode.Equals, (int)shape, P.Shape);
+                Link(map[P.SleightState(shape)], map[P.IdleState], exitTime: true);
+            }
+            foreach (CardShape shape in System.Enum.GetValues(typeof(CardShape)))
+            {
+                var t = FromAny(sm, map[P.AttackState(shape)]);
+                t.canTransitionToSelf = true; // a card played during the last one's clip restarts it
+                t.AddCondition(AnimatorConditionMode.If, 0f, P.Attack);
+                t.AddCondition(AnimatorConditionMode.Equals, (int)shape, P.Shape);
+                Link(map[P.AttackState(shape)], map[P.IdleState], exitTime: true);
+            }
+
+            Link(map[P.IdleState], map[P.RunState], exitTime: false)
+                .AddCondition(AnimatorConditionMode.Greater, P.WalkThreshold, P.Speed);
+            Link(map[P.RunState], map[P.IdleState], exitTime: false)
+                .AddCondition(AnimatorConditionMode.Less, P.WalkThreshold, P.Speed);
+            // A Lightning jolt stuns with no Hit trigger: the polled Stun bool starts the pose from Idle or Run.
+            Link(map[P.IdleState], map[P.StunState], exitTime: false).AddCondition(AnimatorConditionMode.If, 0f, P.Stun);
+            Link(map[P.RunState], map[P.StunState], exitTime: false).AddCondition(AnimatorConditionMode.If, 0f, P.Stun);
+            Link(map[P.DashState], map[P.IdleState], exitTime: false).AddCondition(AnimatorConditionMode.IfNot, 0f, P.Dashing);
+            Link(map[P.HitState], map[P.StunState], exitTime: true).AddCondition(AnimatorConditionMode.If, 0f, P.Stun);
+            Link(map[P.HitState], map[P.IdleState], exitTime: true).AddCondition(AnimatorConditionMode.IfNot, 0f, P.Stun);
+            Link(map[P.StunState], map[P.IdleState], exitTime: false).AddCondition(AnimatorConditionMode.IfNot, 0f, P.Stun);
+            // Death and Victory have no way out: a new run's Revive rebinds the Animator (and clears Victory).
+
+            Link(map[P.ReloadState], map[P.HealState], exitTime: false).AddCondition(AnimatorConditionMode.If, 0f, P.Healing);
+            Link(map[P.HealState], map[P.ReloadState], exitTime: false).AddCondition(AnimatorConditionMode.IfNot, 0f, P.Healing);
+
+            var layers = controller.layers;
+            layers[P.UpperBodyLayer].name = UpperBodyLayerName;
+            layers[P.UpperBodyLayer].blendingMode = AnimatorLayerBlendingMode.Override;
+            layers[P.UpperBodyLayer].defaultWeight = 0f; // the bridge turns it on while healing or reloading
+            layers[P.UpperBodyLayer].avatarMask = AssetDatabase.LoadAssetAtPath<AvatarMask>(UpperBodyMaskPath);
+            controller.layers = layers;
+
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
+        /// <summary>
+        /// The upper-body mask from <paramref name="model"/>'s hierarchy: every transform at or under
+        /// <see cref="UpperBodyRootBone"/> on, everything else off. Saved at <see cref="UpperBodyMaskPath"/> (refilled in
+        /// place, so its GUID stays). Null with no model, or a model without that bone: the layer stays unmasked.
+        /// </summary>
+        public static AvatarMask BuildUpperBodyMask(GameObject model)
+        {
+            if (model == null) return null;
+            Transform spine = null;
+            foreach (var t in model.GetComponentsInChildren<Transform>(true))
+                if (t.name == UpperBodyRootBone) { spine = t; break; }
+            if (spine == null) return null;
+
+            var mask = AssetDatabase.LoadAssetAtPath<AvatarMask>(UpperBodyMaskPath);
+            if (mask == null)
+            {
+                mask = new AvatarMask { name = "PlayerUpperBody" };
+                AssetDatabase.CreateAsset(mask, UpperBodyMaskPath);
+            }
+            FillMask(mask, model.transform, spine);
+            EditorUtility.SetDirty(mask);
+            return mask;
+        }
+
+        /// <summary>Every transform under <paramref name="root"/> by path; on if it is <paramref name="from"/> or below it.</summary>
+        public static void FillMask(AvatarMask mask, Transform root, Transform from)
+        {
+            var all = root.GetComponentsInChildren<Transform>(true);
+            mask.transformCount = all.Length;
+            for (int i = 0; i < all.Length; i++)
+            {
+                mask.SetTransformPath(i, AnimationUtility.CalculateTransformPath(all[i], root));
+                mask.SetTransformActive(i, all[i] == from || all[i].IsChildOf(from));
+            }
+        }
+
+        private static void SetUpperBodyMask(AnimatorController controller, AvatarMask mask)
+        {
+            if (controller == null || controller.layers.Length <= P.UpperBodyLayer) return;
+            var layers = controller.layers;
+            layers[P.UpperBodyLayer].avatarMask = mask;
+            controller.layers = layers;
+            EditorUtility.SetDirty(controller);
+        }
+
+        private static void ClearStates(AnimatorStateMachine sm)
+        {
+            foreach (var t in sm.anyStateTransitions) sm.RemoveAnyStateTransition(t);
+            foreach (var t in sm.entryTransitions) sm.RemoveEntryTransition(t);
+            foreach (var s in sm.states) sm.RemoveState(s.state);
+            foreach (var m in sm.stateMachines) sm.RemoveStateMachine(m.stateMachine);
         }
 
         private static void Clear(AnimatorController controller, AnimatorStateMachine sm)

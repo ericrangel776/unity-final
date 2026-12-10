@@ -255,6 +255,206 @@ namespace DeckArpg.Tests.PlayMode
             Debug.Log($"Misprint screenshots written to {dir}");
         }
 
+        /// <summary>
+        /// Nico, the player, in the game (docs/specs/m5.4b-nico.md, step 7): idle in the first combat room, running with
+        /// the model turned off the aim, each attack and Sleight pose, a heal and a reload over running legs, beside
+        /// the Misprints, and the Victory pose after the boss. The player's input component is switched off so the
+        /// test drives the motor; the aim points at the camera so the face reads. Writes nico_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureNico()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            Assert.IsNotNull(director.Models != null ? director.Models.Player : null, "the run has no player model");
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            var player = director.Player;
+            var input = player.GetComponent<PlayerCombatInput>();
+            if (input != null) input.enabled = false; // it would overwrite the move input from the real devices
+            var motor = player.GetComponent<PlayerMotor>();
+            var combat = player.GetComponent<CombatActionController>();
+            var status = player.GetComponent<CombatantStatus>();
+            var slot = player.GetComponent<CharacterModelSlot>();
+            var created = new List<Object>();
+            try
+            {
+                director.RestartRun(5);
+                yield return Settle();
+                Assert.IsTrue(slot.HasModel, "the player should wear Nico");
+                var animator = slot.Model.GetComponent<Animator>();
+
+                // 1. Idle in the first combat room, a few metres in front of the group.
+                director.DebugEnterRoom(new MapCard(MapCardKind.Vanguard, 1));
+                yield return Settle();
+                var group = new List<Transform>();
+                foreach (var e in director.Enemies) group.Add(e.transform);
+                RunTestHelpers.Place(player, FrontOf(group) + new Vector3(0f, 0f, -2f));
+                AimAtCamera(motor);
+                yield return Settle();
+                yield return Capture(dir, "nico_01_idle_room1_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "nico_01_idle_room1_clean");
+                RetroSettings.Enabled = true;
+
+                // 2. Running across the screen: the model turns to the movement, the root keeps the aim.
+                director.DebugEnterRoom(new MapCard(MapCardKind.Rest, 1)); // no enemies for the hitboxes to meet
+                yield return Settle();
+                var spot = player.transform.position; // each run starts here, so it never reaches a wall
+                AimAtCamera(motor);
+                motor.SetMoveInput(Vector2.right);
+                yield return UntilState(animator, 0, CharacterAnimatorParams.RunState, 0.4f);
+                yield return Capture(dir, "nico_02_run_turned_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "nico_02_run_turned_clean");
+                RetroSettings.Enabled = true;
+                motor.SetMoveInput(Vector2.zero);
+                yield return Settle();
+
+                // 3. Each attack and each Sleight, shot on its contact frame (frame 1-2 of the clip), aimed across the
+                // screen so the hitbox sits beside Nico. A second shot hides the hitbox shapes so the pose reads (an
+                // Arcana sphere covers him whole).
+                RunTestHelpers.Place(player, spot);
+                foreach (CardShape shape in System.Enum.GetValues(typeof(CardShape)))
+                {
+                    string name = shape.ToString().ToLowerInvariant();
+                    AimAcross(motor);
+                    combat.Spawn(new AttackPayload(status.OwnerId, Team.Player, 4, false, false, Time.frameCount, shape,
+                        Element.Physical), motor.AimDirection);
+                    yield return UntilState(animator, 0, CharacterAnimatorParams.AttackState(shape), 0.04f);
+                    yield return Capture(dir, $"nico_03_attack_{name}_retro");
+                    HideHitboxes();
+                    yield return Capture(dir, $"nico_03_attack_{name}_pose_retro");
+                    yield return Settle();
+
+                    AimAcross(motor);
+                    var delivery = ElementRules.DeliveryFor(Element.Physical, shape);
+                    combat.SpawnSleight(new AttackPayload(status.OwnerId, Team.Player, 12, false, true, Time.frameCount,
+                        shape, Element.Physical, hitCount: SleightRules.HitCount(delivery), delivery: delivery),
+                        motor.AimDirection);
+                    yield return UntilState(animator, 0, CharacterAnimatorParams.SleightState(shape), 0.04f);
+                    yield return Capture(dir, $"nico_04_sleight_{name}_retro");
+                    HideHitboxes();
+                    yield return Capture(dir, $"nico_04_sleight_{name}_pose_retro");
+                    yield return Settle();
+                }
+
+                // 4. A heal, then a reload, over running legs (the upper-body layer). Each run starts from the spot.
+                RunTestHelpers.Place(player, spot);
+                AimAtCamera(motor);
+                motor.SetMoveInput(Vector2.right);
+                yield return UntilState(animator, 0, CharacterAnimatorParams.RunState, 0.2f);
+                status.SetHp(status.MaxHp / 2);
+                var mend = CardData.Create("nico_capture_mend", 3, heal: true);
+                created.Add(mend);
+                Assert.IsTrue(player.GetComponent<HealChannel>().Begin(new RuntimeCardInstance(mend)), "the heal should start");
+                yield return UntilState(animator, CharacterAnimatorParams.UpperBodyLayer, CharacterAnimatorParams.HealState, 0.25f);
+                yield return Capture(dir, "nico_05_heal_running_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "nico_05_heal_running_clean");
+                RetroSettings.Enabled = true;
+                motor.SetMoveInput(Vector2.zero);
+                yield return Settle();
+
+                RunTestHelpers.Place(player, spot);
+                AimAtCamera(motor);
+                motor.SetMoveInput(Vector2.right);
+                yield return UntilState(animator, 0, CharacterAnimatorParams.RunState, 0.2f);
+                var deck = player.GetComponent<DeckRuntimeManager>();
+                for (int i = 0; i < 40 && deck.Cycle.DrawCount > 0; i++) deck.Cycle.TryPlay(0, out _);
+                Assert.IsTrue(deck.Reload.Begin(), "the reload should start");
+                yield return UntilState(animator, CharacterAnimatorParams.UpperBodyLayer, CharacterAnimatorParams.ReloadState, 0.25f);
+                yield return Capture(dir, "nico_06_reload_running_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "nico_06_reload_running_clean");
+                RetroSettings.Enabled = true;
+                motor.SetMoveInput(Vector2.zero);
+                yield return Settle();
+
+                // 5. Beside the Misprints: a Vanguard group with a Ghosting added, Nico at its front.
+                director.RestartRun(5);
+                director.DebugEnterRoom(new MapCard(MapCardKind.Vanguard, 9));
+                yield return Settle();
+                group.Clear();
+                foreach (var e in director.Enemies) group.Add(e.transform);
+                director.DebugSpawnEnemy(EnemyVariant.Caster, FrontOf(group) + new Vector3(1.5f, 0f, 2f));
+                yield return Settle();
+                group.Clear();
+                foreach (var e in director.Enemies) group.Add(e.transform);
+                RunTestHelpers.Place(player, FrontOf(group) + new Vector3(-1f, 0f, 1.5f));
+                AimAtCamera(motor);
+                yield return Settle();
+                yield return Capture(dir, "nico_07_with_misprints_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "nico_07_with_misprints_clean");
+                RetroSettings.Enabled = true;
+
+                // 6. Victory: the boss room, a forced kill, the held pose.
+                director.RestartRun(5);
+                director.DebugEnterRoom(new MapCard(MapCardKind.Boss, RunState.BossIntensity));
+                yield return Settle();
+                Assert.IsNotNull(director.Boss, "Setup: in the boss room");
+                AimAtCamera(motor);
+                director.DebugDefeatAllEnemies();
+                float until = Time.realtimeSinceStartup + 5f;
+                while (director.State != RunDirectorState.Victory && Time.realtimeSinceStartup < until) yield return null;
+                Assert.AreEqual(RunDirectorState.Victory, director.State, "Setup: the run is won");
+                yield return UntilState(animator, 0, CharacterAnimatorParams.VictoryState, 1.2f); // past the fist pump
+                yield return Capture(dir, "nico_08_victory_retro");
+                RetroSettings.Enabled = false;
+                yield return Capture(dir, "nico_08_victory_clean");
+                RetroSettings.Enabled = true;
+                Debug.Log($"Nico screenshots written to {dir}");
+            }
+            finally
+            {
+                if (input != null) input.enabled = true;
+                motor.SetMoveInput(Vector2.zero);
+                foreach (var o in created) if (o != null) Object.Destroy(o);
+            }
+        }
+
+        /// <summary>Aims the player at the camera (flat), so the face is toward the shot.</summary>
+        private void AimAtCamera(PlayerMotor motor)
+        {
+            var toCamera = cam.transform.position - motor.transform.position;
+            toCamera.y = 0f;
+            motor.SetAimDirection(toCamera.normalized);
+        }
+
+        /// <summary>Aims the player across the screen (the camera's flat right), so an attack reads in profile.</summary>
+        private void AimAcross(PlayerMotor motor)
+        {
+            var right = cam.transform.right;
+            right.y = 0f;
+            motor.SetAimDirection(right.normalized);
+        }
+
+        /// <summary>Hides every live hitbox's shape (the hitboxes keep running), for a pose-only shot.</summary>
+        private static void HideHitboxes()
+        {
+            foreach (var h in Object.FindObjectsByType<AttackHitbox>(FindObjectsSortMode.None))
+                foreach (var r in h.GetComponentsInChildren<Renderer>()) r.enabled = false;
+        }
+
+        /// <summary>
+        /// Waits until <paramref name="animator"/>'s <paramref name="layer"/> is in <paramref name="state"/> (3 s at most),
+        /// then <paramref name="into"/> more scaled seconds, so the shot lands on that clip's chosen frame.
+        /// </summary>
+        private static IEnumerator UntilState(Animator animator, int layer, string state, float into)
+        {
+            float until = Time.realtimeSinceStartup + 3f;
+            while (!animator.GetCurrentAnimatorStateInfo(layer).IsName(state) && Time.realtimeSinceStartup < until)
+                yield return null;
+            Assert.IsTrue(animator.GetCurrentAnimatorStateInfo(layer).IsName(state), $"Nico should be in {state}");
+            float end = Time.time + into;
+            while (Time.time < end && Time.realtimeSinceStartup < until + 3f) yield return null;
+        }
+
         /// <summary>The first enemy of <paramref name="variant"/> in the room that wears a model, or null.</summary>
         private TrainingDummyEnemy Of(EnemyVariant variant)
         {

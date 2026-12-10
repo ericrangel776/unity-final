@@ -23,7 +23,15 @@ namespace DeckArpg.Tests.PlayMode
         public IEnumerator LoadRunScene()
         {
             Time.timeScale = 1f;
-            yield return SceneManager.LoadSceneAsync(SceneName);
+            SceneManager.sceneLoaded += HandleSceneLoaded;
+            try
+            {
+                yield return SceneManager.LoadSceneAsync(SceneName);
+            }
+            finally
+            {
+                SceneManager.sceneLoaded -= HandleSceneLoaded;
+            }
             yield return null; // let Start run
             director = Object.FindAnyObjectByType<RunDirector>();
             Assert.IsNotNull(director, "RunDirector missing from M3_Run.");
@@ -32,6 +40,19 @@ namespace DeckArpg.Tests.PlayMode
 
         /// <summary>Runs right after the scene loaded and <see cref="director"/> was found.</summary>
         protected virtual void OnRunLoaded() { }
+
+        /// <summary>
+        /// Runs after the scene's Awake and before its Start, so a fixture can change what the first run starts with (the
+        /// player's model is equipped once, in Start). <see cref="director"/> is not set yet.
+        /// </summary>
+        protected virtual void BeforeRunStart(RunDirector runDirector) { }
+
+        private void HandleSceneLoaded(Scene scene, LoadSceneMode mode)
+        {
+            if (scene.name != SceneName) return;
+            var found = Object.FindAnyObjectByType<RunDirector>();
+            if (found != null) BeforeRunStart(found);
+        }
 
         [UnityTearDown]
         public IEnumerator UnloadRunScene()

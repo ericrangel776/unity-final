@@ -32,6 +32,66 @@ Bleed (`build_bleed.py`); `<name>` below is one of `blot`, `ghosting`, `bleed`.
    included. `CharacterArtTests` and `AccessoryArtTests` check the result. Expect no `git status` churn on the
    characters you didn't re-export.
 
+## Nico, the player (M5.4b, `docs/specs/m5.4b-nico.md`)
+`characters/nico.blend` is hand-authored in Blender (through the Blender MCP) and is the source of the mesh, the rig
+and the texture. It holds one scene: the rig, the `Nico` mesh (1338 tris, rigid, one material) and the `CAM_Nico_*`
+review cameras. The study scenes (the old sculpt, the base model's source parts) were deleted at commit time; the base
+model can be downloaded again (see Credits).
+- **Clips.** The 15 player clips are keyed from `characters/build_nico.py` (the poses, `KEYS` and `CONTACT`). In the
+  live Blender with `nico.blend` open: `import build_nico; build_nico.build_actions(Armature, Nico)`, then save. Each
+  key is grounded against the real mesh (the root bob puts the lowest vertex on the floor). Headless, from the repo
+  root: `blender -b ArtSource/characters/nico.blend -P ArtSource/characters/build_nico.py -- --save` (re-keying the
+  committed file changes no key).
+- **Export.** `blender -b ArtSource/characters/nico.blend -P ArtSource/tools/export_character.py -- Assets/_Project/Art/Models/Characters/nico.fbx --clips player --tris 600-1350 --max-texture 256`
+- **Texture.** One 256 px atlas: the head top-left, the hair top-right, the body's parts packed into the bottom half.
+  The atlas is built outside Blender from the base model's textures (recoloured, with Nico's outfit painted over).
+
+### How Nico was made, and what failed first
+Nico took nine review rounds. Read this before starting the next hand-made character.
+- **Don't build a character from code.** Rounds 1-6 built the head and hair from code (tubes, shards, zigzag tiers,
+  a sculpt retopologised by numbers) with procedural paint. Every round read as "generic" or "unprofessional", and
+  the user nearly dropped the idea. Round 7 started from a licensed, hand-made low-poly base model and was approved
+  first time. Start from a base model (check the licence, credit it below) and reshape and repaint it.
+- **Get the style target before the first blockout.** Rounds 1-2 guessed at "anime"; the user named the real target
+  (DS-era teen heroes) only after round 2. Ask for references, or a named game or artist, up front.
+- **After a hard rejection, change the method, not the numbers.** Round 6 tuned round 5's parameters and missed again.
+- **Refit a base body to the rig bone by bone.** For each part, map each vertex from its source bone to the matching
+  rig bone: move the bone's head, turn by the smallest rotation between the bone directions, scale by the length
+  ratio along the bone, and by a thickness factor across it. The torso column is a height remap instead (base hip and
+  neck heights to the rig's).
+  - Split parts by height, not by the base's bone weights (those blend smoothly: most of a shoe was weighted to the
+    shin).
+  - Give the shoe its own ground-anchored map and blend it into the leg's map over a few centimetres; one map
+    stretches the shoe and floats the sole.
+  - Thin flaps (a collar) spike when deformed. Model a separate small piece instead (the hood, 26 tris).
+  - To hit the budget, decimate what hides first (the shins, the waist under the hem).
+- **A mesh rebuilt from bmesh has no vertex groups.** Group names live on the mesh, so recreate the rig's groups in
+  order or nothing deforms.
+- **Paint in body space.** Rasterise each part's source-UV triangles into position and normal maps, write the paint
+  rules against those (heights, sides, front/back), multiply a flat fill by the blurred base texture's luminance (to
+  keep the hand-painted folds), and grow the edges before shrinking into the atlas cell.
+- **Match DS Lit in Blender.** DS Lit culls back faces, so turn on backface culling on the Blender material; an open
+  shell (the hood) must hide its open side from the camera.
+- **Aim the arms; don't bend them on one axis.** The rig's arms rest in an A-pose (upper arm 34 degrees off vertical),
+  so an elbow bend about X swings the forearm outward instead of folding it. `build_nico._arm` takes a direction for
+  each segment and solves the rotations.
+- **Look at every key pose on the final mesh.** The first clip draft was grounded against an older mesh and its arm
+  poses had never been looked at; checking only a few frames hid that. Render every key, contact frames marked.
+- **Blender 5.3 through the MCP:**
+  - `sculpt.brush_stroke` reports success and moves nothing; sculpt with masks and mesh filters instead;
+  - a voxel remesh of an open shell breaks into holes: give it a closed volume;
+  - the `look` preview camera's near plane can cut into a close-up (it looked like a missing face);
+  - the add-on's asset-library toggles are per scene;
+  - an action left on the rig poses every render and save: clear it first.
+
+## Credits
+- Nico's model (head, hair and body) is based on "Anime male character - PSX style" by Wandergeist
+  (https://sketchfab.com/3d-models/anime-male-character-psx-style-2481e2e3fb094b4183bdd87fd00a9cba), licensed under
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Changes: refitted to our rig, reshaped into a new outfit
+  (hoodie with a hood, baggy cargo pants, chunky sneakers), partly decimated, rescaled, recoloured and repainted, new
+  eyes and face paint, merged into one texture. The game shows this credit on the Credits page, one keypress from the
+  title (`FrontEndText.CreditsText`); keep the two in step.
+
 ## Elite accessories (M5.4a)
 1. **Build.** `blender -b --factory-startup -P ArtSource/characters/build_accessories.py` writes
    `characters/elite_face_down.blend`, `elite_blank_hand.blend` and `elite_house_edge.blend`. Each is one static mesh in

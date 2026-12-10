@@ -73,7 +73,7 @@ namespace DeckArpg.Gameplay
         public ExitDoor Door => door;
         /// <summary>Spawned enemies of the current room that haven't been removed yet.</summary>
         public IReadOnlyList<TrainingDummyEnemy> Enemies => enemies;
-        /// <summary>The enemy models; tests swap in a stand-in set or null (greybox).</summary>
+        /// <summary>The character models (enemies and the player); tests swap in a stand-in set or null (greybox).</summary>
         public CharacterModelSet Models { get => models; set => models = value; }
         /// <summary>The boss of the current room, or null outside the boss fight.</summary>
         public BossEnemy Boss { get; private set; }
@@ -126,6 +126,7 @@ namespace DeckArpg.Gameplay
             door = ExitDoor.Create(doorPosition, transform);
             door.Target = player.transform;
             door.PlayerEntered += HandleDoorEntered;
+            EquipPlayerModel();
 
             if (startOnPlay) StartRun(seed);
         }
@@ -151,6 +152,8 @@ namespace DeckArpg.Gameplay
             player.ResetForNewRoom();
             playerStatus.SetMaxHp(Run.MaxHp); // drop last run's max-HP upgrades
             playerStatus.Revive();
+            EquipPlayerModel(); // the set may have been swapped since Start (tests); a second equip changes nothing
+            SetPlayerVictory(false);
             MovePlayerToSpawn();
             PreparePlayerDeck(null);
             Run.DealOffer();
@@ -467,6 +470,7 @@ namespace DeckArpg.Gameplay
             if (boss)
             {
                 SetState(RunDirectorState.Victory);
+                SetPlayerVictory(true);
                 RunEnded?.Invoke(true);
                 return;
             }
@@ -489,6 +493,21 @@ namespace DeckArpg.Gameplay
         }
 
         // ---- helpers ----
+
+        /// <summary>Nico replaces the player's greybox (docs/specs/m5.4b-nico.md). No set or no model keeps the greybox.</summary>
+        private void EquipPlayerModel()
+        {
+            if (models == null) return;
+            var slot = player.GetComponent<CharacterModelSlot>();
+            if (slot != null) slot.Equip(models.Player, Vector3.one);
+        }
+
+        /// <summary>The player's Victory pose holds after the run is won, and clears on a new run.</summary>
+        private void SetPlayerVictory(bool won)
+        {
+            var bridge = player.GetComponent<CharacterAnimatorBridge>();
+            if (bridge != null) bridge.SetVictory(won);
+        }
 
         private void MovePlayerToSpawn()
         {

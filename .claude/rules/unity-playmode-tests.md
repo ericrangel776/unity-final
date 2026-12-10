@@ -16,3 +16,7 @@ paths:
 - `yield return null` in a PlayMode test resumes after `Update` but before `LateUpdate`, so a view that
   redraws in `LateUpdate` still shows last frame's value. To compare a view to the state it draws, freeze
   `Time.timeScale = 0` first (frames still advance) and yield twice.
+- Don't time a gameplay script in frame counts: headless (`-nographics`) frames are far shorter than real ones, so
+  "30 frames" ends a move or a channel early. Wait on `Time.time` (game seconds) with a realtime cap.
+- To script the run's player, disable its `PlayerCombatInput` first (and re-enable it in `finally`): its `Update`
+  writes the motor's move input and aim from the real devices every frame, overwriting the test's.

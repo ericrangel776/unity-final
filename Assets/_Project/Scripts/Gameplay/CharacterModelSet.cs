@@ -4,7 +4,8 @@ using UnityEngine;
 namespace DeckArpg.Gameplay
 {
     /// <summary>
-    /// The authored character models and Elite accessories the run puts on its enemies (docs/specs/m5.4a-misprints.md).
+    /// The authored character models and Elite accessories the run puts on its enemies (docs/specs/m5.4a-misprints.md),
+    /// and the player's model (docs/specs/m5.4b-nico.md).
     /// An empty field means the greybox capsule, or no accessory. Filled by DeckArpg/Art/Build Character Models once a
     /// model's FBX is imported.
     /// </summary>
@@ -17,6 +18,8 @@ namespace DeckArpg.Gameplay
         [SerializeField] private GameObject caster;
         [Tooltip("The Bleed (code: Rusher). Empty = greybox.")]
         [SerializeField] private GameObject rusher;
+        [Tooltip("Nico, the player. Empty = greybox.")]
+        [SerializeField] private GameObject player;
 
         [Header("Elite accessories (authored in Blot model space)")]
         [Tooltip("Face Down (code: Veiled): card-back mask.")]
@@ -29,6 +32,7 @@ namespace DeckArpg.Gameplay
         public GameObject Brute { get => brute; set => brute = value; }
         public GameObject Caster { get => caster; set => caster = value; }
         public GameObject Rusher { get => rusher; set => rusher = value; }
+        public GameObject Player { get => player; set => player = value; }
         public GameObject FaceDown { get => faceDown; set => faceDown = value; }
         public GameObject BlankHand { get => blankHand; set => blankHand = value; }
         public GameObject HouseEdge { get => houseEdge; set => houseEdge = value; }

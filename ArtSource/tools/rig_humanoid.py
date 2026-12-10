@@ -23,6 +23,25 @@ import bpy
 
 FPS = 24
 CLIPS = ("Idle", "Walk", "WindUp", "Swing", "Hit", "Death")
+# Nico, the player (docs/specs/m5.4b-nico.md): one clip per Player.controller state.
+PLAYER_CLIPS = (
+    "Idle",
+    "Run",
+    "Dash",
+    "Attack_Strike",
+    "Attack_Throw",
+    "Attack_Arcana",
+    "Sleight_Strike",
+    "Sleight_Throw",
+    "Sleight_Arcana",
+    "Heal",
+    "Reload",
+    "Hit",
+    "Stun",
+    "Death",
+    "Victory",
+)
+CLIP_SETS = {"enemy": CLIPS, "player": PLAYER_CLIPS}
 OPTIONAL_BONES = ("weapon",)
 
 Vec = tuple[float, float, float]

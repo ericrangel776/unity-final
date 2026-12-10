@@ -118,8 +118,26 @@ namespace DeckArpg.Tests.PlayMode
             screens.HandleKey(TitleView.CreditsIndex);
             var page = (CreditsView)screens.Current;
             Assert.AreEqual(FrontEndText.CreditsText, page.CreditsText);
-            StringAssert.Contains("CC BY 4.0", page.CreditsText);
             Assert.AreEqual(!string.IsNullOrWhiteSpace(FrontEndText.MadeBy), page.MadeByShown);
+        }
+
+        /// <summary>
+        /// CC BY 4.0 for Nico's base model (ArtSource/README.md, Credits): the title and author, the source, the licence
+        /// with its link, and a note that it was changed, one keypress from the title at every boot (moved here from the
+        /// title screen by M5.7, with the same checks).
+        /// </summary>
+        [Test]
+        public void Credits_NameTheBaseModel_ItsSource_TheLicence_AndTheChanges()
+        {
+            screens.HandleKey(TitleView.CreditsIndex);
+            string credits = ((CreditsView)screens.Current).CreditsText;
+            StringAssert.Contains("\"Anime male character - PSX style\"", credits);
+            StringAssert.Contains("by Wandergeist", credits);
+            StringAssert.Contains("sketchfab.com/3d-models/anime-male-character-psx-style-2481e2e3fb094b4183bdd87fd00a9cba",
+                credits);
+            StringAssert.Contains("CC BY 4.0", credits);
+            StringAssert.Contains("creativecommons.org/licenses/by/4.0", credits);
+            StringAssert.Contains("modified", credits);
         }
 
         // ---- options ----
