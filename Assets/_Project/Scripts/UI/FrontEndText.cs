@@ -71,7 +71,7 @@ namespace DeckArpg.UI
             "Esc   Pause\n" +
             "Equal cards clash: DEADLOCK! Left click or 1/2/3 once, when the ring meets the circle";
 
-        /// <summary>Credits: who made the game. Blank (and hidden) until the user says what it should read.</summary>
+        /// <summary>Credits: who made the game. Left blank (and hidden) by the user's choice.</summary>
         public const string MadeBy = "";
 
         /// <summary>
