@@ -19,6 +19,8 @@ namespace DeckArpg.Editor
     /// only Idle and Walk loop (plus the player's and Belfry's own looping clips). Every key gets constant tangents, so the stepped poses hold exactly until the next key.
     /// Front is -Y in Blender and +Z in Unity, as for props. Unity's axis bake stays off: on an armature it turns the
     /// character to face -Z (found with a 2-bone probe, docs/specs/m5.3-pipeline-pilot.md).</item>
+    /// <item>Fonts under <c>Art/Fonts</c> (docs/specs/m5.9-ui-brand.md) are pixel fonts: dynamic, rendered as Hinted
+    /// Raster (no anti-aliasing), so each font pixel stays a hard square at the integer UI scale.</item>
     /// <item>Elite accessories (<c>Art/Models/Accessories</c>, docs/specs/m5.4a-misprints.md) are static models, imported
     /// like props: no rig, no animation. They are attached to a character's bone at runtime.</item>
     /// </list>
@@ -44,6 +46,8 @@ namespace DeckArpg.Editor
         /// <summary>The M5.6 FX atlas (docs/specs/m5.6-vfx-restyle.md): one 512 px sheet, clamped.</summary>
         public const string FxTextureRoot = TextureRoot + "FX/";
         public const int MaxFxTextureSize = 512;
+        /// <summary>The M5.9 UI fonts (docs/specs/m5.9-ui-brand.md), one folder per font with its licence.</summary>
+        public const string FontRoot = "Assets/_Project/Art/Fonts/";
 
         // Bump to reimport after changing a rule. Unity then reimports every texture and model in the project,
         // packages included (about 15 s), so bump it rarely.
@@ -97,6 +101,14 @@ namespace DeckArpg.Editor
                 importer.alphaIsTransparency = true;
                 importer.npotScale = TextureImporterNPOTScale.None;
             }
+        }
+
+        private void OnPreprocessAsset()
+        {
+            if (!assetPath.StartsWith(FontRoot) || !(assetImporter is TrueTypeFontImporter font)) return;
+            font.fontTextureCase = FontTextureCase.Dynamic;
+            font.fontRenderingMode = FontRenderingMode.HintedRaster;
+            font.includeFontData = true;
         }
 
         private void OnPreprocessModel()

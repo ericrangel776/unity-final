@@ -127,6 +127,12 @@ Run each script in the live Blender with `belfry.blend` open, as `exec(open(path
   CC0 (each kit's `License.txt` in `environment/kenney/`). No credit is required; we give it anyway. Changes: pieces
   picked, rescaled x2, textures recoloured onto each place's palette, flat colours repainted as pixel swatches,
   arranged into per-place layouts (`environment/places.json`). Shown on the Credits page.
+- The UI fonts (`Assets/_Project/Art/Fonts/`, docs/specs/m5.9-ui-brand.md), unmodified, each with its licence and a
+  `SOURCE.md` next to it:
+  - Display: "Silkscreen" by Jason Kottke (https://fonts.google.com/specimen/Silkscreen), licensed under the SIL Open
+    Font License 1.1 (`Silkscreen/OFL.txt`, https://scripts.sil.org/OFL). Shown on the Credits page.
+  - Body: "Pixel Operator" by Jayvee Enaguas (https://www.dafont.com/pixel-operator.font), released under CC0 (public
+    domain, `PixelOperator/LICENSE.txt`). No credit is required; we give it anyway. Shown on the Credits page.
 
 ## Rooms (M5.5, `docs/specs/m5.5-environment.md`)
 1. **Data.** `environment/places.json` holds every place: terrain ramps, prop texture ramps, swatches and props

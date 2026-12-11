@@ -91,7 +91,10 @@ namespace DeckArpg.UI
             "nerijs.itch.io/pvfx-foundry\n\n" +
             "Rooms and props are built from Retro Urban Kit, Retro Textures Liminal, Furniture Kit, Mini Arcade and " +
             "Retro Fantasy Kit by Kenney (CC0, public domain), modified (rescaled, recoloured and rearranged).\n" +
-            "kenney.nl";
+            "kenney.nl\n\n" +
+            "The display font is \"Silkscreen\" by Jason Kottke, licensed under the SIL Open Font License 1.1, unmodified.\n" +
+            "The body font is \"Pixel Operator\" by Jayvee Enaguas (CC0, public domain), unmodified.\n" +
+            "fonts.google.com/specimen/Silkscreen   ·   scripts.sil.org/OFL   ·   dafont.com/pixel-operator.font";
 
         /// <summary>The intro and outro texts as shown: one line per row.</summary>
         public static string Lines(string[] lines) => string.Join("\n", lines);

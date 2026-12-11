@@ -1,0 +1,16 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d3093b5ccbfcff49a5962336d78d39f, type: 3}
+  m_Name: UiSkin
+  m_EditorClassIdentifier: DeckArpg.UI::DeckArpg.UI.UiSkin
+  displayFont: {fileID: 12800000, guid: b251199149889ce41b1da0abf0c99334, type: 3}
+  bodyFont: {fileID: 12800000, guid: 09d73845d4957b24fb3f3c88a256457d, type: 3}

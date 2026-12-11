@@ -7,6 +7,8 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using UiImage = UnityEngine.UI.Image;
+using UiText = UnityEngine.UI.Text;
 
 namespace DeckArpg.Tests.PlayMode
 {
@@ -696,6 +698,222 @@ namespace DeckArpg.Tests.PlayMode
             foreach (var e in enemies) c += e.transform.position;
             c /= Mathf.Max(1, enemies.Count);
             return new Vector3(c.x, 0f, c.z - 1.5f);
+        }
+
+        // --- M5.9 checkpoint 1 (docs/specs/m5.9-ui-brand.md): fonts, palette and a panel / slip / button mock. ---
+
+        /// <summary>The characters the game prints (ASCII plus the symbols found in its strings), for the font sheet.</summary>
+        private const string M59Charset =
+            "ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789\n" +
+            "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~ ·   missing (sprites later): → ⋮ ○ ● × ◀ ▶";
+
+        /// <summary>
+        /// Checkpoint 1 of M5.9: both pixel fonts at every <see cref="UiType"/> size with the game's character set, the
+        /// palette swatches with their contrast pairs, and an in-engine panel / slip / button mock at 1920x1080 and
+        /// 1280x720 (the integer scale), as m59_c1_*.png. Built on an empty scene with <see cref="PixelCanvasScaler"/>;
+        /// the frames are plain images until the UI atlas lands in step 2.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureM59Checkpoint1()
+        {
+            var skin = UiSkin.Active;
+            Assert.IsNotNull(skin, "UiSkin missing from Resources.");
+            var previous = SceneManager.GetActiveScene();
+            var scene = SceneManager.CreateScene("M59_Checkpoint1");
+            SceneManager.SetActiveScene(scene);
+            var camGo = new GameObject("M59Camera");
+            cam = camGo.AddComponent<Camera>();
+            cam.clearFlags = CameraClearFlags.SolidColor;
+            cam.backgroundColor = UiPalette.Felt;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+
+            var root = M59Canvas();
+            M59FontSheet(root, skin.DisplayFont, "SILKSCREEN (display, 8 px grid)", UiType.DisplaySizes, UiType.DisplayNativePx, skin);
+            yield return Capture(dir, "m59_c1_1_fonts_display");
+            Object.Destroy(root.gameObject);
+
+            root = M59Canvas();
+            M59FontSheet(root, skin.BodyFont, "PIXEL OPERATOR (body, 16 px grid)", UiType.BodySizes, UiType.BodyNativePx, skin);
+            yield return Capture(dir, "m59_c1_2_fonts_body");
+            Object.Destroy(root.gameObject);
+
+            root = M59Canvas();
+            M59Palette(root, skin);
+            yield return Capture(dir, "m59_c1_3_palette");
+            Object.Destroy(root.gameObject);
+
+            root = M59Canvas();
+            M59Mock(root, skin);
+            yield return Capture(dir, "m59_c1_4_mock_1080p");
+            Object.Destroy(root.gameObject);
+
+            cam.targetTexture = null;
+            rt.Release();
+            rt = new RenderTexture(1280, 720, 24);
+            cam.targetTexture = rt;
+            root = M59Canvas();
+            M59Mock(root, skin);
+            yield return Capture(dir, "m59_c1_5_mock_720p");
+            Debug.Log($"M5.9 checkpoint 1 screenshots written to {dir}");
+            SceneManager.SetActiveScene(previous);
+            yield return SceneManager.UnloadSceneAsync(scene);
+        }
+
+        /// <summary>A camera-space canvas on the capture camera, scaled by the integer pixel grid.</summary>
+        private RectTransform M59Canvas()
+        {
+            var go = new GameObject("M59Canvas", typeof(RectTransform));
+            var canvas = go.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = cam;
+            canvas.planeDistance = cam.nearClipPlane + 0.5f;
+            canvas.pixelPerfect = true;
+            go.AddComponent<PixelCanvasScaler>();
+            // The 1920x1080 reference layout, centred: the space left at odd sizes stays empty around it.
+            var rootRt = new GameObject("Layout", typeof(RectTransform)).GetComponent<RectTransform>();
+            rootRt.SetParent(go.transform, false);
+            rootRt.anchorMin = rootRt.anchorMax = rootRt.pivot = new Vector2(0.5f, 0.5f);
+            rootRt.sizeDelta = new Vector2(1920f, 1080f);
+            return rootRt;
+        }
+
+        private static RectTransform M59Rect(Transform parent, string name, float x, float y, float w, float h)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            var r = go.GetComponent<RectTransform>();
+            r.SetParent(parent, false);
+            r.anchorMin = r.anchorMax = r.pivot = new Vector2(0f, 1f); // top-left, y grows down
+            r.anchoredPosition = PixelGrid.Snap(new Vector2(x, -y));
+            r.sizeDelta = PixelGrid.Snap(new Vector2(w, h));
+            return r;
+        }
+
+        private static UiImage M59Box(Transform parent, string name, float x, float y, float w, float h, Color color)
+        {
+            var image = M59Rect(parent, name, x, y, w, h).gameObject.AddComponent<UiImage>();
+            image.color = color;
+            return image;
+        }
+
+        /// <summary>Text with a hard 1-UI-px felt drop shadow when <paramref name="shadow"/> (felt or the world behind).</summary>
+        private static UiText M59Text(Transform parent, string text, Font font, int size, Color color, float x, float y,
+            float w, float h, TextAnchor anchor = TextAnchor.UpperLeft, bool shadow = false)
+        {
+            var t = M59Rect(parent, "Text", x, y, w, h).gameObject.AddComponent<UiText>();
+            t.font = font;
+            t.fontSize = size;
+            t.color = color;
+            t.alignment = anchor;
+            t.text = text;
+            t.lineSpacing = 1f;
+            t.horizontalOverflow = HorizontalWrapMode.Wrap;
+            t.verticalOverflow = VerticalWrapMode.Overflow;
+            if (shadow)
+            {
+                var s = t.gameObject.AddComponent<UnityEngine.UI.Shadow>();
+                s.effectColor = UiPalette.Felt;
+                s.effectDistance = new Vector2(PixelGrid.RefUnitsPerUiPixel, -PixelGrid.RefUnitsPerUiPixel);
+            }
+            return t;
+        }
+
+        private static void M59FontSheet(Transform root, Font font, string title, int[] sizes, int native, UiSkin skin)
+        {
+            M59Text(root, title, skin.DisplayFont, UiType.Heading, UiPalette.Gold, 48, 30, 1824, 100);
+            float y = 120f;
+            foreach (int size in sizes)
+            {
+                int n = size / (PixelGrid.RefUnitsPerUiPixel * native);
+                M59Text(root, $"{size} ref  ·  n = {n}  ·  1 font px = {n} UI px", skin.BodyFont, UiType.Body,
+                    UiPalette.MutedOnFelt, 48, y, 1824, 60);
+                y += 60f;
+                var sample = M59Text(root, M59Charset + "\nTHE WORLD THAT ONCE STOOD  ·  Sleight 7 + 3 + 9 = 19  ·  Floor 1, Room 3/6",
+                    font, size, UiPalette.Ivory, 48, y, 1824, 400, shadow: true);
+                y += sample.preferredHeight + 24f;
+            }
+        }
+
+        private static void M59Palette(Transform root, UiSkin skin)
+        {
+            M59Text(root, "PALETTE", skin.DisplayFont, UiType.Heading, UiPalette.Gold, 48, 30, 900, 60);
+            (string name, Color color)[] tokens =
+            {
+                ("Felt", UiPalette.Felt), ("FeltRaised", UiPalette.FeltRaised), ("FeltLine", UiPalette.FeltLine),
+                ("Ivory", UiPalette.Ivory), ("IvoryShade", UiPalette.IvoryShade), ("Ink", UiPalette.Ink),
+                ("Gold", UiPalette.Gold), ("GoldLight", UiPalette.GoldLight), ("CardBack", UiPalette.CardBack),
+                ("Clubs", UiPalette.Clubs), ("Oxblood", UiPalette.Oxblood), ("MutedOnFelt", UiPalette.MutedOnFelt),
+                ("Blank", UiPalette.Blank), ("Common", UiPalette.RarityCommon), ("Uncommon", UiPalette.RarityUncommon),
+                ("Rare", UiPalette.RarityRare), ("Family Red", UiPalette.FamilyRed), ("Family Green", UiPalette.FamilyGreen),
+                ("Family Blue", UiPalette.FamilyBlue),
+            };
+            for (int i = 0; i < tokens.Length; i++)
+            {
+                float x = 48 + (i % 7) * 264, y = 114 + (i / 7) * 180;
+                M59Box(root, tokens[i].name, x - 3, y - 3, 246, 66, UiPalette.Ink);
+                M59Box(root, tokens[i].name, x, y, 240, 60, tokens[i].color);
+                M59Text(root, $"{tokens[i].name}\n#{ColorUtility.ToHtmlStringRGB(tokens[i].color)}", skin.BodyFont,
+                    UiType.Body, UiPalette.Ivory, x, y + 66, 252, 108);
+            }
+            M59Text(root, "TEXT ON PLATE (contrast)", skin.DisplayFont, UiType.Heading, UiPalette.Gold, 48, 660, 900, 60);
+            for (int i = 0; i < UiPalette.Pairings.Length; i++)
+            {
+                var p = UiPalette.Pairings[i];
+                float x = 48 + (i % 4) * 462, y = 735 + (i / 4) * 63;
+                M59Box(root, p.Name, x, y, 450, 57, p.Plate);
+                M59Text(root, $"{p.Name.Split(' ')[0]} {UiPalette.ContrastRatio(p.Text, p.Plate):0.0}:1", skin.BodyFont,
+                    UiType.Body, p.Text, x + 12, y, 432, 57, TextAnchor.MiddleLeft);
+            }
+        }
+
+        private static void M59Mock(Transform root, UiSkin skin)
+        {
+            Font display = skin.DisplayFont, body = skin.BodyFont;
+            // A felt window: 1-px ink edge, felt, a 1-px gold hairline inset one pixel, a gold pip in each corner.
+            float px = 3f, x = 540, y = 180, w = 840, h = 660;
+            M59Box(root, "Edge", x, y, w, h, UiPalette.Ink);
+            M59Box(root, "Felt", x + px, y + px, w - 2 * px, h - 2 * px, UiPalette.Felt);
+            M59Box(root, "GoldTop", x + 2 * px, y + 2 * px, w - 4 * px, px, UiPalette.Gold);
+            M59Box(root, "GoldBottom", x + 2 * px, y + h - 3 * px, w - 4 * px, px, UiPalette.Gold);
+            M59Box(root, "GoldLeft", x + 2 * px, y + 2 * px, px, h - 4 * px, UiPalette.Gold);
+            M59Box(root, "GoldRight", x + w - 3 * px, y + 2 * px, px, h - 4 * px, UiPalette.Gold);
+            foreach (var (cx, cy) in new[] { (x + 4 * px, y + 4 * px), (x + w - 6 * px, y + 4 * px),
+                         (x + 4 * px, y + h - 6 * px), (x + w - 6 * px, y + h - 6 * px) })
+                M59Box(root, "Pip", cx, cy, 2 * px, 2 * px, UiPalette.Gold);
+
+            // The header tab: The House's card back.
+            M59Box(root, "TabEdge", x + 48, y - 27, 306, 60, UiPalette.Ink);
+            M59Box(root, "Tab", x + 51, y - 24, 300, 54, UiPalette.CardBack);
+            M59Text(root, "PAUSE", display, UiType.Heading, UiPalette.GoldLight, x + 51, y - 24, 300, 54, TextAnchor.MiddleCenter);
+
+            // Command slips: the selected one is ivory with ink text, the others raised felt with ivory text.
+            string[] items = { "RESUME", "OPTIONS", "HOW TO PLAY", "RETURN TO TITLE" };
+            for (int i = 0; i < items.Length; i++)
+            {
+                bool selected = i == 0;
+                float sy = y + 72 + i * 84, sx = x + 84 + (selected ? 2 * px : 0f);
+                M59Box(root, "SlipEdge", sx - px, sy - px, 600 + 2 * px, 66 + 2 * px, UiPalette.Ink);
+                M59Box(root, "Slip", sx, sy, 600, 66, selected ? UiPalette.Ivory : UiPalette.WithAlpha(UiPalette.FeltRaised, UiPalette.PlateAlpha));
+                if (selected) M59Box(root, "Bevel", sx, sy + 66 - px, 600, px, UiPalette.IvoryShade);
+                M59Box(root, "Chip", sx + 9, sy + 9, 48, 48, UiPalette.CardBack);
+                M59Text(root, (i + 1).ToString(), display, UiType.Heading, UiPalette.Ivory, sx + 9, sy + 9, 48, 48, TextAnchor.MiddleCenter);
+                M59Text(root, items[i], display, UiType.Heading, selected ? UiPalette.Ink : UiPalette.Ivory, sx + 78, sy, 510, 66,
+                    TextAnchor.MiddleLeft, shadow: !selected);
+                if (selected) // the cursor: a gold pip (the Clubs sprite comes with the atlas)
+                    M59Box(root, "Cursor", sx - 45, sy + 21, 24, 24, UiPalette.Gold);
+            }
+
+            // An ivory page with body text, and a confirm button.
+            M59Box(root, "PageEdge", x + 84 - px, y + 417 - px, 672 + 2 * px, 162 + 2 * px, UiPalette.Ink);
+            M59Box(root, "Page", x + 84, y + 417, 672, 162, UiPalette.Ivory);
+            M59Text(root, "Single play fires a card and draws the next. Stock three cards for a Sleight.", body,
+                UiType.Body, UiPalette.Ink, x + 102, y + 417, 642, 162, TextAnchor.MiddleLeft);
+            M59Box(root, "ButtonEdge", x + 84 - px, y + 597 - px, 300 + 2 * px, 51 + 2 * px, UiPalette.Ink);
+            M59Box(root, "Button", x + 84, y + 597, 300, 51, UiPalette.Clubs);
+            M59Text(root, "CONFIRM", display, UiType.Heading, UiPalette.Ivory, x + 84, y + 597, 300, 51, TextAnchor.MiddleCenter, shadow: true);
+            M59Text(root, "Esc  back", body, UiType.Body, UiPalette.MutedOnFelt,
+                x + 408, y + 597, 420, 51, TextAnchor.MiddleLeft);
         }
 
         private IEnumerator Capture(string dir, string name)
