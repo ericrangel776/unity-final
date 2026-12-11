@@ -55,12 +55,14 @@ namespace DeckArpg.Tests.PlayMode
             }
         }
 
-        /// <summary>Points the main camera at a 1920x1080 texture and moves every overlay canvas onto it.</summary>
-        private void RenderOverlaysToTexture()
+        /// <summary>Points the main camera at a texture (1920x1080 by default) and moves every overlay canvas onto it.</summary>
+        private void RenderOverlaysToTexture(int width = 1920, int height = 1080)
         {
+            if (cam != null) cam.targetTexture = null;
+            if (rt != null) rt.Release();
             cam = Camera.main;
             Assert.IsNotNull(cam, "Main camera missing.");
-            rt = new RenderTexture(1920, 1080, 24);
+            rt = new RenderTexture(width, height, 24);
             cam.targetTexture = rt;
             MoveOverlaysToCamera();
         }
@@ -80,9 +82,13 @@ namespace DeckArpg.Tests.PlayMode
             }
         }
 
+        /// <summary>A sub-folder of TestResults/screens the captures write to (null: the folder itself).</summary>
+        private static string screensSubdir;
+
         private static string ScreensDir()
         {
             string dir = Path.GetFullPath(Path.Combine(Application.dataPath, "..", "TestResults", "screens"));
+            if (screensSubdir != null) dir = Path.Combine(dir, screensSubdir);
             Directory.CreateDirectory(dir);
             return dir;
         }
@@ -449,6 +455,63 @@ namespace DeckArpg.Tests.PlayMode
             Assert.IsTrue(boss.ForceSleight(), "Setup: the boss needs a full hand.");
             yield return Capture(dir, "m59_c5_6_boss_sleight");
             Debug.Log($"M5.9 checkpoint 5 screenshots written to {dir}");
+        }
+
+        /// <summary>
+        /// The full M5.9 set (docs/specs/m5.9-step7-ship.md, part 4), written to TestResults/screens/m59_final/: the front
+        /// end, the run screens and the endings under the same names as TestResults/screens/m59_before/ (so
+        /// compare_shots.py pairs them), the HUD states (m59_c5_*), a staged Premium reward, and the title and Lobby HUD at
+        /// 1280x720 and 2560x1440 (the integer scale check).
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureM59Final()
+        {
+            screensSubdir = "m59_final";
+            try
+            {
+                yield return CaptureFrontEnd();
+                yield return CaptureM3RunScreens();
+                yield return CaptureM59Checkpoint6a();
+                yield return CaptureM59Checkpoint5();
+                yield return CaptureM59FinalExtras();
+            }
+            finally
+            {
+                screensSubdir = null;
+            }
+        }
+
+        private IEnumerator CaptureM59FinalExtras()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            var director = Object.FindAnyObjectByType<RunDirector>();
+            var screens = Object.FindAnyObjectByType<RunScreens>();
+            RenderOverlaysToTexture();
+            string dir = ScreensDir();
+
+            // A reward draft with its first card shown as Premium (staged: a draft rarely deals one), foil at rest.
+            director.RestartRun(11);
+            director.ChooseDoor(0);
+            director.DebugDefeatAllEnemies();
+            var reward = Object.FindAnyObjectByType<RewardView>();
+            Assert.AreSame(reward, screens.Current, "the reward draft should be open");
+            reward.Tile(0).Face.SetPremium(true);
+            yield return Capture(dir, "m59_reward_premium");
+
+            // The integer scale check: the title and the Lobby HUD at 720p and 1440p.
+            foreach (var (w, h, tag) in new[] { (1280, 720, "720"), (2560, 1440, "1440") })
+            {
+                director.RestartRun(3);
+                RenderOverlaysToTexture(w, h);
+                TitleView.Open(screens);
+                yield return null;
+                yield return Capture(dir, $"m59_scale_title_{tag}");
+                screens.Hide();
+                yield return null;
+                yield return Capture(dir, $"m59_scale_lobby_{tag}");
+            }
+            Debug.Log($"M5.9 final extras written to {dir}");
         }
 
         /// <summary>

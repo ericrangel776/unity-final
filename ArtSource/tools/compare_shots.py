@@ -47,6 +47,11 @@ def main() -> None:
     for name in names:
         compose(args.before / name, args.after / name, args.scale).save(args.out / name)
     print(f"{len(names)} before | after sheets -> {args.out}")
+    new = sorted(p.name for p in args.after.glob("*.png") if not (args.before / p.name).exists())
+    if new:
+        print(f"{len(new)} new shots with no before (not paired):")
+        for name in new:
+            print(f"  {name}")
 
 
 if __name__ == "__main__":
