@@ -1,0 +1,135 @@
+{
+ "shared": {
+  "kit": "retro-urban-kit",
+  "pieces": [
+   "wall-a",
+   "wall-a-low",
+   "wall-a-column",
+   "wall-a-corner",
+   "wall-a-door",
+   "wall-c-flat",
+   "wall-fence",
+   "detail-beam"
+  ]
+ },
+ "tiles": {
+  "kit": "retro-textures-liminal",
+  "pieces": [
+   "wall_concrete",
+   "wall_yellow_pattern",
+   "wall_blue_stripes",
+   "carpet_red",
+   "carpet_green",
+   "pool_tiles_small_square",
+   "door_wood",
+   "ceiling_medium_light_on",
+   "pool_tiles_line",
+   "wall_concrete_dirt",
+   "carpet_red_detail"
+  ]
+ },
+ "platform": {
+  "kit": "retro-urban-kit",
+  "pieces": [
+   "detail-bench",
+   "detail-light-single",
+   "detail-light-double",
+   "detail-barrier-strong-type-a",
+   "detail-cables-type-a"
+  ]
+ },
+ "rooftop": {
+  "kit": "retro-urban-kit",
+  "pieces": [
+   "roof-metal-type-a",
+   "scaffolding-structure",
+   "wall-fence",
+   "pallet",
+   "detail-block",
+   "detail-dumpster-closed"
+  ]
+ },
+ "arcade": {
+  "kit": "mini-arcade",
+  "pieces": [
+   "arcade-machine",
+   "pinball",
+   "claw-machine",
+   "dance-machine",
+   "prize-wheel",
+   "ticket-machine"
+  ]
+ },
+ "lost_and_found": {
+  "kit": "furniture-kit",
+  "pieces": [
+   "cardboardBoxClosed",
+   "cardboardBoxOpen",
+   "bookcaseOpen",
+   "coatRackStanding",
+   "lampSquareTable",
+   "desk"
+  ]
+ },
+ "laundromat": {
+  "kit": "furniture-kit",
+  "pieces": [
+   "washer",
+   "dryer",
+   "washerDryerStacked",
+   "bench",
+   "chair",
+   "trashcan",
+   "table"
+  ]
+ },
+ "copy_shop": {
+  "kit": "furniture-kit",
+  "pieces": [
+   "desk",
+   "computerScreen",
+   "bookcaseClosed",
+   "books",
+   "chairDesk",
+   "lampSquareCeiling"
+  ]
+ },
+ "lobby": {
+  "kit": "furniture-kit",
+  "pieces": [
+   "deskCorner",
+   "loungeSofa",
+   "loungeChair",
+   "pottedPlant",
+   "rugRectangle",
+   "lampRoundFloor"
+  ]
+ },
+ "vendo": {
+  "kit": "mini-arcade",
+  "pieces": [
+   "vending-machine",
+   "cash-register",
+   "column"
+  ]
+ },
+ "house_trial": {
+  "kit": "retro-fantasy-kit",
+  "pieces": [
+   "column-paint",
+   "wall-paint-detail",
+   "wall-paint"
+  ]
+ },
+ "belfry": {
+  "kit": "retro-fantasy-kit",
+  "pieces": [
+   "floor",
+   "wall-fortified",
+   "column-damaged",
+   "stairs-stone",
+   "barrels",
+   "detail-crate"
+  ]
+ }
+}
