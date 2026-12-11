@@ -394,6 +394,63 @@ namespace DeckArpg.Tests.PlayMode
             Debug.Log($"HUD screenshots written to {dir}");
         }
 
+        /// <summary>
+        /// M5.9 checkpoint 5 (docs/specs/m5.9-ui-brand.md, step 6): the combat HUD in the Lobby (with the Stock row,
+        /// a running reload bar, an HP loss, momentum and all seven relics), in the Arcade mid-fight, and the boss fight,
+        /// as m59_c5_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureM59Checkpoint5()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            var director = Object.FindAnyObjectByType<RunDirector>();
+            RenderOverlaysToTexture();
+            string dir = ScreensDir();
+            director.RestartRun(3);
+            yield return null;
+            var player = director.Player;
+            var deck = player.GetComponent<DeckRuntimeManager>();
+            var status = player.GetComponent<CombatantStatus>();
+
+            director.Run.Momentum.AddStack();
+            director.Run.Momentum.AddStack();
+            foreach (RelicId relic in System.Enum.GetValues(typeof(RelicId))) director.Run.AddRelic(relic);
+            director.Run.AddCurrency(37);
+            status.SpendHp(status.MaxHp / 3);
+            yield return Capture(dir, "m59_c5_1_lobby_hud");
+
+            var cycle = deck.Cycle;
+            cycle.TryStock(0, out _);
+            cycle.TryStockParry(out _);
+            cycle.AdvanceStockTimer(1.5f);
+            yield return Capture(dir, "m59_c5_2_lobby_stock");
+
+            cycle.InterruptStock();
+            while (cycle.DrawCount > 0) cycle.TryPlay(cycle.Hand[0] != null ? 0 : cycle.Hand[1] != null ? 1 : 2, out _);
+            Assert.IsTrue(deck.Reload.Begin(), "Reload should be possible.");
+            deck.Reload.Tick(0.35f * deck.Reload.BarDuration);
+            yield return Capture(dir, "m59_c5_3_lobby_reload_bar");
+            deck.Reload.Cancel();
+
+            director.DebugEnterRoom(new MapCard(MapCardKind.Hexfire, 3));
+            yield return null;
+            yield return null;
+            yield return Capture(dir, "m59_c5_4_arcade_fight");
+
+            director.DebugEnterRoom(new MapCard(MapCardKind.Boss, RunState.BossIntensity));
+            yield return null;
+            var boss = director.Boss;
+            Assert.IsNotNull(boss, "The boss room has no boss.");
+            RunTestHelpers.Place(player, boss.transform.position + new Vector3(0f, 0f, -3.5f));
+            yield return null;
+            yield return null;
+            yield return Capture(dir, "m59_c5_5_boss_hud");
+            Assert.IsTrue(boss.ForceSleight(), "Setup: the boss needs a full hand.");
+            yield return Capture(dir, "m59_c5_6_boss_sleight");
+            Debug.Log($"M5.9 checkpoint 5 screenshots written to {dir}");
+        }
+
         /// <summary>Freezes the world, lets the views lay out for two frames, then saves the camera's texture.</summary>
         /// <summary>
         /// The Deadlock ring with its controls hint, then the title's How to Play page (which lists the Deadlock), as

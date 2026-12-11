@@ -201,6 +201,32 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Bar_Jam_ShakesTheTrackOneUiPixel_Briefly()
+        {
+            EmptyDrawQueue();
+            deck.Reload.Begin();
+            Assert.AreEqual(ReloadGrade.Miss, deck.Reload.Press());
+            yield return null;
+            float now = Time.unscaledTime;
+            Assert.AreEqual(1, Mathf.Abs(barView.JamShake(now)), "a fresh jam shakes 1 UI px");
+            Assert.AreEqual(0, barView.JamShake(now + ReloadBarView.JamShakeSeconds), "the shake is brief");
+        }
+
+        [UnityTest]
+        public IEnumerator Bar_Perfect_FlashesGold_ForTwoSteppedFrames()
+        {
+            EmptyDrawQueue();
+            deck.Reload.Begin();
+            deck.Reload.Tick(deck.Reload.Target01 * deck.Reload.BarDuration);
+            Assert.AreEqual(ReloadGrade.Perfect, deck.Reload.Press());
+            yield return null;
+            Assert.IsTrue(barView.IsFlashing);
+            yield return new WaitForSecondsRealtime(ReloadBarView.PerfectFlashSeconds + 0.1f);
+            Assert.IsFalse(barView.IsFlashing);
+            Assert.AreEqual("PERFECT!", barView.GradeText, "the popup outlasts the flash");
+        }
+
+        [UnityTest]
         public IEnumerator Bar_NewBar_ClearsLingeringPopup()
         {
             EmptyDrawQueue();

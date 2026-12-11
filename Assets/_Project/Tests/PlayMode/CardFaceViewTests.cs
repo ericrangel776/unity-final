@@ -1,8 +1,10 @@
+using System.Collections;
 using System.Collections.Generic;
 using DeckArpg.Core;
 using DeckArpg.UI;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.TestTools;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
@@ -49,6 +51,19 @@ namespace DeckArpg.Tests.PlayMode
 
         private static readonly CardFaceView.FaceSize[] AllSizes =
             { CardFaceView.FaceSize.Full, CardFaceView.FaceSize.Hand, CardFaceView.FaceSize.Parry, CardFaceView.FaceSize.Chip };
+
+        [UnityTest]
+        public IEnumerator HandFace_EveryKindName_FitsInsideTheFace()
+        {
+            var face = Face(CardFaceView.FaceSize.Hand);
+            var kinds = new[] { "Strike", "Throw", "Fireball", "Burst", "Frost Blast", "Chain Arc", "Gust", "Heal" };
+            foreach (var kind in kinds)
+            {
+                face.Title.text = kind;
+                yield return null; // LateUpdate lays the title out
+                Assert.IsTrue(face.TitleFits, $"\"{kind}\" runs past the Hand face");
+            }
+        }
 
         [TestCase(CardFaceView.FaceSize.Full, 112, 148)]
         [TestCase(CardFaceView.FaceSize.Hand, 44, 60)]

@@ -79,6 +79,7 @@ namespace DeckArpg.UI
 
         private string laidOutTitle;
         private string laidOutValue;
+        private string laidOutHandValue;
         /// <summary>True while the face shows a card: its corner notch stays even when empty (the Blank).</summary>
         private bool showingCard;
 
@@ -219,8 +220,10 @@ namespace DeckArpg.UI
             Value = BoxText(Rect, "Value", 4, 8, px.x - 8, valueH, parry ? UiType.Heading : UiType.CardValue,
                 TextAnchor.MiddleCenter, UiPalette.Ivory);
             InkOutline(Value);
-            Title = BoxText(Rect, "Title", 2, px.y - 14, px.x - 4, 9, UiType.Caption, TextAnchor.MiddleCenter,
+            Title = BoxText(Rect, "Title", 1, px.y - 14, px.x - 2, 9, UiType.Caption, TextAnchor.MiddleCenter,
                 UiPalette.Ivory);
+            Title.horizontalOverflow = HorizontalWrapMode.Wrap;
+            Title.lineSpacing = RulesLineSpacing;
             InkOutline(Title);
             HotkeyChip = UiFactory.CreateFrame(Rect, "HotkeyChip", new Vector2(0f, 1f), new Vector2(0f, 1f),
                 new Vector2(-2 * K, 2 * K), new Vector2(12 * K, 11 * K), skin != null ? skin.ChipKey : null,
@@ -424,6 +427,8 @@ namespace DeckArpg.UI
             if (HotkeyChip != null && HotkeyChip.gameObject.activeSelf == string.IsNullOrEmpty(Hotkey.text))
                 HotkeyChip.gameObject.SetActive(!string.IsNullOrEmpty(Hotkey.text));
             if (Size == FaceSize.Full && Title.text != laidOutTitle) LayoutTitle();
+            else if ((Size == FaceSize.Hand || Size == FaceSize.Parry) && Title.text != laidOutTitle) LayoutHandTitle();
+            if (Size == FaceSize.Hand && Value.text != laidOutHandValue) LayoutHandValue();
             if (Corner != null && Value.text != laidOutValue) LayoutCorner();
             if (Foil.activeSelf) Step(Time.unscaledTime);
         }
@@ -439,6 +444,51 @@ namespace DeckArpg.UI
             int w = Mathf.Max(CornerMinW, Mathf.CeilToInt(Value.preferredWidth / K) + 6);
             Corner.rectTransform.sizeDelta = new Vector2(w * K, Corner.rectTransform.sizeDelta.y);
             ((RectTransform)Value.rectTransform.parent).sizeDelta = new Vector2(w * K, 20 * K);
+        }
+
+        /// <summary>
+        /// A hand face's kind ("Frost Blast") too wide for one line wraps onto two, the box growing upward into the space
+        /// under the value.
+        /// </summary>
+        private void LayoutHandTitle()
+        {
+            laidOutTitle = Title.text;
+            var px = PixelSize(Size);
+            bool twoLines = Title.preferredWidth > (px.x - 2) * K;
+            var box = (RectTransform)Title.rectTransform.parent;
+            int h = twoLines ? 18 : 9;
+            box.anchoredPosition = new Vector2(K, -(px.y - 5 - h) * K);
+            box.sizeDelta = new Vector2((px.x - 2) * K, h * K);
+        }
+
+        /// <summary>A hand value too wide for the big size ("+3" on a Heal card) drops to the heading size.</summary>
+        private void LayoutHandValue()
+        {
+            laidOutHandValue = Value.text;
+            var box = (RectTransform)Value.rectTransform.parent;
+            Value.fontSize = UiType.CardValue;
+            if (Value.preferredWidth > box.sizeDelta.x) Value.fontSize = UiType.Heading;
+        }
+
+        /// <summary>
+        /// True when the title fits its box: every word fits its width, and it wraps into no more 9-px lines than the
+        /// box holds.
+        /// </summary>
+        public bool TitleFits
+        {
+            get
+            {
+                var box = (RectTransform)Title.rectTransform.parent;
+                var generator = new TextGenerator();
+                var unbounded = Title.GetGenerationSettings(new Vector2(float.MaxValue, float.MaxValue));
+                unbounded.horizontalOverflow = HorizontalWrapMode.Overflow;
+                foreach (var word in Title.text.Split(' '))
+                    if (generator.GetPreferredWidth(word, unbounded) / Title.pixelsPerUnit > box.sizeDelta.x + 0.5f)
+                        return false;
+                var wrapped = Title.GetGenerationSettings(box.sizeDelta);
+                generator.Populate(Title.text, wrapped);
+                return generator.lineCount <= Mathf.RoundToInt(box.sizeDelta.y / (9f * K));
+            }
         }
 
         /// <summary>A name too long for one line takes two, and the rules move down to make room.</summary>

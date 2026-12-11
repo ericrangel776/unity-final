@@ -56,6 +56,8 @@ namespace DeckArpg.UI
 
             title = Label("Title", 44, new Vector2(0f, 120f), RingColor);
             title.text = "DEADLOCK!";
+            title.color = UiPalette.Gold;
+            UiFactory.InkOutline(title);
             hint = Label("Hint", 22, new Vector2(0f, -92f), Color.white);
             hint.text = HintText;
             hand = Label("Hand", 26, new Vector2(0f, -142f), new Color(0.85f, 0.9f, 1f));

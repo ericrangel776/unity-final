@@ -181,6 +181,35 @@ namespace DeckArpg.Tests.PlayMode
             Assert.AreEqual("Room 2/6", strip.RoomText);
         }
 
+        [UnityTest]
+        public IEnumerator Strip_RoomBacksFlipToIvory_AndTheCurrentOneIsLifted()
+        {
+            yield return FreezeAndRedraw();
+            Assert.IsTrue(strip.IsRoomLifted(0));
+            Assert.IsFalse(strip.IsRoomCleared(0));
+            director.ChooseDoor(0);
+            if (director.State == RunDirectorState.Fighting)
+            {
+                director.DebugDefeatAllEnemies();
+                director.FinishReward();
+            }
+            else director.LeaveUtility();
+            yield return FreezeAndRedraw();
+            Assert.IsTrue(strip.IsRoomCleared(0), "room 1 is cleared");
+            Assert.IsFalse(strip.IsRoomLifted(0));
+            Assert.IsTrue(strip.IsRoomLifted(1), "room 2 is current");
+            Assert.IsFalse(strip.IsRoomCleared(1));
+        }
+
+        [UnityTest]
+        public IEnumerator Strip_MomentumPipsFillGold()
+        {
+            director.Run.Momentum.AddStack();
+            yield return FreezeAndRedraw();
+            Assert.IsTrue(strip.IsMomentumPipFull(0));
+            Assert.IsFalse(strip.IsMomentumPipFull(1));
+        }
+
         /// <summary>The strip redraws in LateUpdate: freeze time (frames still run) and yield twice (see the PlayMode rules).</summary>
         private static IEnumerator FreezeAndRedraw()
         {

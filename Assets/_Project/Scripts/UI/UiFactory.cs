@@ -142,6 +142,16 @@ namespace DeckArpg.UI
             if (shadow != null) Object.DestroyImmediate(shadow);
         }
 
+        /// <summary>The crisp display size for a size picked at runtime (a whole multiple with the pixel fonts).</summary>
+        public static int DisplaySize(int requested) => PixelFonts ? UiType.DisplayFor(requested) : requested;
+
+        /// <summary>A hard 1-UI-px ink outline (clash words and card values on light fields).</summary>
+        public static void InkOutline(Text text)
+        {
+            ReadableOutline(text, 0f);
+            text.GetComponent<Outline>().effectColor = UiPalette.Ink;
+        }
+
         /// <summary>Switches a text to the body font at the crisp body size for the size it asked for.</summary>
         public static void UseBody(Text text, int requestedSize)
         {

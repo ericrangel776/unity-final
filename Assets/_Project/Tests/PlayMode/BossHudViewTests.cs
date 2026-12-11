@@ -73,6 +73,25 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator DeckChips_AreCardBacks_UntilMilled_ThenFlipToTheirStateColour()
+        {
+            view.Bind(boss);
+            yield return null;
+            for (int i = 0; i < RunContent.BossDeckSize; i++)
+                Assert.IsTrue(view.DeckChip(i).Burned, $"chip {i + 1} still to play shows its back");
+
+            var cycle = boss.Deck.Cycle;
+            while (cycle.OldestSlot >= 0) cycle.TryPlay(cycle.OldestSlot, out _);
+            cycle.DeleteFromCurrentCycle(cycle.DiscardPile[0]);
+            boss.ForceCycleEnd();
+            yield return null;
+            for (int i = 0; i < RunContent.BossDeckSize; i++)
+                Assert.IsFalse(view.DeckChip(i).Burned, $"chip {i + 1} was milled");
+            int deleted = view.Pips.ToList().IndexOf(BossPip.Deleted);
+            Assert.AreEqual(UiPalette.Oxblood, view.DeckChip(deleted).FrameColor);
+        }
+
+        [UnityTest]
         public IEnumerator Windup_ShowsTheSumAndStockedPips()
         {
             view.Bind(boss);

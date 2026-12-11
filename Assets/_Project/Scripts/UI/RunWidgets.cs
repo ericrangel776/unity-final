@@ -119,6 +119,14 @@ namespace DeckArpg.UI
             tile.Face.SetFrame(color);
         }
 
+        /// <summary>
+        /// A felt HUD plate (the tintable frame in <see cref="UiPalette.Felt"/> at <see cref="UiPalette.PlateAlpha"/>),
+        /// so no HUD text sits loose on the world.
+        /// </summary>
+        public static Image HudPlate(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 position,
+            Vector2 size, float alpha = UiPalette.PlateAlpha) =>
+            UiFactory.CreateFrame(parent, name, anchor, pivot, position, size, Plate, UiPalette.WithAlpha(UiPalette.Felt, alpha));
+
         /// <summary>The white, tintable frame plate (ink edge, grey bevel), or null without a skin.</summary>
         private static Sprite Plate => UiSkin.Active != null ? UiSkin.Active.PlateTint : null;
 

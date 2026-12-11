@@ -235,7 +235,8 @@ namespace DeckArpg.UI
                 baseColor = color;
                 text.color = color;
                 DamageScale = damageScale;
-                text.fontSize = Mathf.RoundToInt(BaseFontSize * damageScale);
+                // Snapped to a whole display size, so big hits stay pixel-crisp.
+                text.fontSize = UiFactory.DisplaySize(Mathf.RoundToInt(BaseFontSize * damageScale));
                 worldPosition = position;
                 jitter = jitterPixels;
                 drift = driftPixels;
