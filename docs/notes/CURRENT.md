@@ -121,3 +121,11 @@ dressing, look only (no collider/spawn/door/camera change). Ships as a 0.1.x pat
 - Gotcha: `DebugMenuTests.EveryAvailableCommand_RunsWithoutErrors` runs each row; the new dressing toggle left
   `RoomSet.ForceNone = true` for the next fixture (EnvironmentLayoutTests' first test NRE'd). Reset in its ResetDebugState.
 - Results before the fix: EditMode 1444/1444; PlayMode 786 passed / 1 failed (that leak) / 33 skipped.
+
+## Step 8 (2026-12-10): credits, build, smoke, PR (checkpoint 5 approved: "Approve, go to step 8")
+- Kenney credits: README.md Credits, ArtSource/README Credits + a "Rooms (M5.5)" pipeline section,
+  `FrontEndText.CreditsText` + `FrontEndPanelsTests.Credits_NameTheEnvironmentKits_TheirAuthor_AndTheirSource`.
+  Credits page capture (`m57_4_credits.png`): four paragraphs fit.
+- Release build exit 0 (103 MB, 0 errors); smoke: title over the dressed Lobby, 0/14400 magenta, Player.log clean.
+  `TestResults/m5.5_smoke.png`. The release exe can't reach other rooms (no debug menu): user playtest covers them.
+- Tests: EditMode 1444/1444, PlayMode 787/0/33 (before credits); FrontEndPanelsTests + CaptureFrontEnd 26/26 after.
