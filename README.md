@@ -1,13 +1,23 @@
-# The World That Once Stood (vertical slice)
+# The World That Once Stood
+
+**[Download for Windows (latest release)](https://github.com/ericrangel776/unity-final/releases/latest)**
+
+![Title screen](docs/media/title.png)
 
 A real-time action RPG where every attack is a card. You fight with a 3-card hand. Cards clash with enemy cards
 mid-air, and the higher value breaks the lower one. You stock three cards into a *Sleight* combo, and reload under
 pressure with a timing minigame. Runs are short roguelike floors: pick a door (Map Card), clear the room, draft a card,
 repeat, then fight a boss with a visible 15-card deck.
 
-The game was built as a class final project and is scoped as a **vertical slice**: one floor, six rooms, four room
-families, six relics and one boss. All names and assets are original. The design doc is
+It started as a class final project and is scoped as a **vertical slice**: one floor, six rooms, four room families,
+six relics and one boss. Built solo in Unity 6 (C#), with about 2,400 automated tests. All names and characters are
+original; third-party art is CC0/CC BY (see Credits). The design doc is
 [`docs/design/game-design-doc.md`](docs/design/game-design-doc.md).
+
+| | |
+|---|---|
+| ![Boss fight](docs/media/boss.png) | ![Card draft](docs/media/draft.png) |
+| ![Door choice](docs/media/doors.png) | ![Victory page](docs/media/victory.png) |
 
 | Milestone | Status |
 |---|---|
@@ -16,6 +26,7 @@ families, six relics and one boss. All names and assets are original. The design
 | 3. Map Card loop and relics (6-room floor, reward/shop/forge/rest screens) | done |
 | 4. Boss AI and juice (15-card boss deck, telegraphs, hit-stop, VFX/SFX) | done |
 | Post-M4 fun pass (elements, enemy variants, heals, timing measurement, debug menu) | done |
+| 5. Release art: characters, rooms and props, pixel combat FX, front end, UI brand (pixel fonts, card faces) | done |
 
 ## Quick start
 
@@ -90,7 +101,7 @@ Close the Editor first (a project can only be open once), then from Git Bash at 
 
 Use `-testPlatform PlayMode` (and `playmode.*` file names) for the scene tests. Exit code 0 means everything passed. The
 totals are in the `<test-run ...>` line of the XML, and compile errors show as `error CS` lines in the log. Current
-suite: about 1,000 EditMode tests and about 490 PlayMode tests.
+suite: about 1,500 EditMode tests and about 900 PlayMode tests.
 
 A few PlayMode fixtures are `[Explicit]` and only run when named with `-testFilter`:
 - `HudScreenshotCapture` renders the HUD to `TestResults/screens/`. Run it without `-nographics`.
@@ -141,14 +152,16 @@ visible deck to 0 staggers it for 4 s. *Why:* deck-builders can soft-lock a play
 one of those holes.
 
 **UI is built in code with uGUI `Text`.** It uses no prefabs and no TextMeshPro. Each HUD element creates its own
-canvas in `Awake` (`UiFactory`). *Why:* greybox UI changes constantly. Code diffs review cleanly, while prefab YAML
-doesn't, and separate canvases mean a changing damage number doesn't rebuild the hand HUD. Views rebuild a string only
-when the values it shows change, so per-frame HUD updates don't allocate. *Cost:* no visual layout editing. Switch to
-TMP and prefabs when real UI art arrives.
+canvas in `Awake` (`UiFactory`). *Why:* UI changes constantly. Code diffs review cleanly, while prefab YAML doesn't, and
+separate canvases mean a changing damage number doesn't rebuild the hand HUD. Views rebuild a string only when the
+values it shows change, so per-frame HUD updates don't allocate. The M5.9 restyle kept this: two pixel fonts at their
+native sizes, a 640x360 grid that every rect snaps to (`PixelGrid`), a code-drawn sprite atlas, and motion drawn as a
+mesh offset so layouts never move. *Cost:* no visual layout editing; screenshot tests (`HudScreenshotCapture`) stand
+in for looking at it.
 
 **Procedural audio and runtime-built FX.** SFX are synthesised (`SfxSynth`), and particle systems, materials and
-textures are created at runtime (`ParticleFx`, `FxShapes`). *Why:* the project needs no imported art or audio, which
-keeps the repo small. Shared materials are cached so nothing leaks per scene load. Body tints (hit flash, statuses,
+textures are created at runtime (`ParticleFx`, `FxShapes`). *Why:* no imported audio, and a small repo; the art that is
+imported (characters, room kits, effect sheets) goes through scripted import rules. Shared materials are cached so nothing leaks per scene load. Body tints (hit flash, statuses,
 variants) go through one `MaterialPropertyBlock` owner (`BodyTint`), so effects never edit shared materials and never
 fight each other.
 
