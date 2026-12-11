@@ -178,8 +178,9 @@ playtest feedback behind the numbers.
 
 Third-party art, with sources, licences and the changes made, is listed in the Credits section of
 [`ArtSource/README.md`](ArtSource/README.md) and on the in-game Credits page: Nico's base model (Wandergeist,
-CC BY 4.0), Belfry's base model (Quaternius, CC0), the combat effects sprites (PVFX Foundry by Pixel VFX Studio, CC0) and the
-room kits (five Kenney kits, CC0).
+CC BY 4.0), Belfry's base model (Quaternius, CC0), the combat effects sprites (PVFX Foundry by Pixel VFX Studio, CC0), the
+room kits (five Kenney kits, CC0) and the UI fonts (Silkscreen by Jason Kottke, SIL OFL 1.1; Pixel Operator by Jayvee
+Enaguas, CC0). Release builds ship a `CREDITS.txt` and the font licences in `Licenses/` beside the exe.
 
 ## Docs map
 
