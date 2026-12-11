@@ -133,6 +133,11 @@ Run each script in the live Blender with `belfry.blend` open, as `exec(open(path
     Font License 1.1 (`Silkscreen/OFL.txt`, https://scripts.sil.org/OFL). Shown on the Credits page.
   - Body: "Pixel Operator" by Jayvee Enaguas (https://www.dafont.com/pixel-operator.font), released under CC0 (public
     domain, `PixelOperator/LICENSE.txt`). No credit is required; we give it anyway. Shown on the Credits page.
+  - Release builds copy both licence files into `Licenses/` beside the exe and write `CREDITS.txt`
+    (`ReleaseBuilder.WriteNotices`): the OFL asks every copy of the embedded font to carry its notice and licence.
+- The logo, the in-game wordmark and the title cards (`marketing/make_logo.py`, `tools/wordmark.py`) are our own
+  drawing. Their lettering was rendered from Castellar and Bodoni MT Italic (Monotype, installed with Windows/Office)
+  and is shipped only as pixel images; no font file from those families is in the repo or the build.
 
 ## Rooms (M5.5, `docs/specs/m5.5-environment.md`)
 1. **Data.** `environment/places.json` holds every place: terrain ramps, prop texture ramps, swatches and props
