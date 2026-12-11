@@ -1,6 +1,6 @@
 # The World That Once Stood
 
-**[Download for Windows (latest release)](https://github.com/ericrangel776/unity-final/releases/latest)**
+**[Play on itch.io](https://ericrangel776.itch.io/the-world-that-once-stood)** · [Download for Windows (GitHub release)](https://github.com/ericrangel776/unity-final/releases/latest)
 
 ![Title screen](docs/media/title.png)
 
