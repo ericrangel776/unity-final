@@ -89,6 +89,7 @@ namespace DeckArpg.UI
         /// <summary>
         /// The ivory page with a card-back heading tab on its top edge (How to Play, Credits, the intro). Returns the
         /// content area inside the margin, stretched over the page; <paramref name="page"/> is the page itself.
+        /// A null <paramref name="heading"/> builds the page with no tab (the endings carry their heading on the page).
         /// </summary>
         internal static RectTransform BuildIvoryPage(RectTransform root, string heading, Vector2 size, Vector2 centre,
             out RectTransform page)
@@ -97,17 +98,21 @@ namespace DeckArpg.UI
             var mid = new Vector2(0.5f, 0.5f);
             page = UiFactory.CreateFrame(root, "Page", mid, mid, centre, size,
                 skin != null ? skin.PageIvory : null, skin != null ? Color.white : UiPalette.Ivory).rectTransform;
-            float tabWidth = PixelGrid.Snap(Mathf.Max(240f, heading.Length * 36f + 72f));
-            var tab = UiFactory.CreateFrame(page, "Tab", new Vector2(0f, 1f), new Vector2(0f, 0.5f),
-                new Vector2(PageMargin, 0f), new Vector2(tabWidth, CommandDeck.TabHeight),
-                skin != null ? skin.TabCardBack : null, skin != null ? Color.white : UiPalette.CardBack, tiled: true);
-            UiFactory.CreateText(tab.transform, "Heading", UiType.Heading, TextAnchor.MiddleCenter, UiPalette.GoldLight)
-                .text = heading.ToUpperInvariant();
+            if (heading != null)
+            {
+                float tabWidth = PixelGrid.Snap(Mathf.Max(240f, heading.Length * 36f + 72f));
+                var tab = UiFactory.CreateFrame(page, "Tab", new Vector2(0f, 1f), new Vector2(0f, 0.5f),
+                    new Vector2(PageMargin, 0f), new Vector2(tabWidth, CommandDeck.TabHeight),
+                    skin != null ? skin.TabCardBack : null, skin != null ? Color.white : UiPalette.CardBack, tiled: true);
+                UiFactory.CreateText(tab.transform, "Heading", UiType.Heading, TextAnchor.MiddleCenter, UiPalette.GoldLight)
+                    .text = heading.ToUpperInvariant();
+            }
             var content = UiFactory.CreateRect(page, "Content", mid, mid, Vector2.zero, Vector2.zero);
             content.anchorMin = Vector2.zero;
             content.anchorMax = Vector2.one;
             content.offsetMin = new Vector2(PageMargin, PageMargin);
-            content.offsetMax = new Vector2(-PageMargin, -PageMargin - CommandDeck.TabHeight * 0.5f);
+            content.offsetMax = new Vector2(-PageMargin,
+                -PageMargin - (heading != null ? CommandDeck.TabHeight * 0.5f : 0f));
             return content;
         }
 

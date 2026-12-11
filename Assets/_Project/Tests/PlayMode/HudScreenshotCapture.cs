@@ -451,6 +451,57 @@ namespace DeckArpg.Tests.PlayMode
             Debug.Log($"M5.9 checkpoint 5 screenshots written to {dir}");
         }
 
+        /// <summary>
+        /// M5.9 checkpoint 6a (docs/specs/m5.9-step7-ship.md, part 1): the victory page and the guest-book defeat page,
+        /// each with every relic and the longest path, as m59_c6a_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureM59Checkpoint6a()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            var director = Object.FindAnyObjectByType<RunDirector>();
+            RenderOverlaysToTexture();
+            string dir = ScreensDir();
+
+            void ClearRooms(int count)
+            {
+                for (int room = 0; room < count; room++)
+                {
+                    director.ChooseDoor(0);
+                    if (director.State == RunDirectorState.Fighting)
+                    {
+                        director.DebugDefeatAllEnemies();
+                        if (director.State == RunDirectorState.Reward) director.FinishReward();
+                    }
+                    else director.LeaveUtility();
+                }
+            }
+
+            director.RestartRun(3);
+            foreach (RelicId relic in System.Enum.GetValues(typeof(RelicId))) director.Run.AddRelic(relic);
+            director.Run.AddCurrency(37);
+            ClearRooms(RunState.BossRoom);
+            Assert.AreEqual(RunDirectorState.Victory, director.State);
+            yield return Capture(dir, "m59_c6a_1_victory");
+
+            director.RestartRun(3);
+            RetroSettings.Store.SetInt(GuestBook.AttemptsKey, 6);
+            foreach (RelicId relic in System.Enum.GetValues(typeof(RelicId))) director.Run.AddRelic(relic);
+            ClearRooms(RunState.BossRoom - 1);
+            director.ChooseDoor(0);
+            var lethal = new AttackPayload(12345, Team.Enemy, 999, false, true, Time.frameCount, CardShape.Strike, Element.Physical);
+            director.Player.GetComponent<CombatantStatus>().TakeHit(lethal);
+            Assert.AreEqual(RunDirectorState.Defeat, director.State);
+            yield return Capture(dir, "m59_c6a_2_defeat_guest_book");
+
+            director.RestartRun(3);
+            director.ChooseDoor(0);
+            director.Player.GetComponent<CombatantStatus>().TakeHit(lethal);
+            yield return Capture(dir, "m59_c6a_3_defeat_first_room");
+            Debug.Log($"M5.9 checkpoint 6a screenshots written to {dir}");
+        }
+
         /// <summary>Freezes the world, lets the views lay out for two frames, then saves the camera's texture.</summary>
         /// <summary>
         /// The Deadlock ring with its controls hint, then the title's How to Play page (which lists the Deadlock), as
