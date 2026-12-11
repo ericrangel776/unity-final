@@ -42,7 +42,7 @@ namespace DeckArpg.UI
             canvas.gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();
             // Dims the arena behind an open screen and catches clicks that miss a button.
             var dimImage = UiFactory.CreateImage(canvas.transform, "Dim", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.88f));
+                Vector2.zero, Vector2.zero, UiPalette.WithAlpha(UiPalette.Felt, UiPalette.DimAlpha));
             dimImage.raycastTarget = true;
             dim = dimImage.rectTransform;
             Stretch(dim);

@@ -24,13 +24,16 @@ namespace DeckArpg.UI
         }
     }
 
-    /// <summary>Greybox widget builders for the run screens (on top of <see cref="UiFactory"/>).</summary>
+    /// <summary>
+    /// Widget builders for the run screens (on top of <see cref="UiFactory"/>), in the M5.9 House-table style: buttons
+    /// and tiles are framed plates, headings gold, long text and hints in the body font.
+    /// </summary>
     internal static class RunWidgets
     {
-        public static readonly Color ButtonColor = new Color(0.22f, 0.24f, 0.3f, 1f);
-        public static readonly Color Muted = new Color(0.75f, 0.78f, 0.85f);
-        public static readonly Color Gold = new Color(1f, 0.85f, 0.35f);
-        public static readonly Color CellColor = new Color(0.32f, 0.35f, 0.45f, 1f);
+        public static readonly Color ButtonColor = UiPalette.FeltRaised;
+        public static readonly Color Muted = UiPalette.MutedOnFelt;
+        public static readonly Color Gold = UiPalette.Gold;
+        public static readonly Color CellColor = UiPalette.FeltLine;
 
         /// <summary>
         /// Layout bands in the 1920x1080 reference. The HUD strip owns the top ~140 px; the combat HUD is hidden while a
@@ -47,7 +50,11 @@ namespace DeckArpg.UI
         {
             var rect = UiFactory.CreateRect(parent, name, anchor, pivot, position, size);
             var text = UiFactory.CreateText(rect, name + "Text", fontSize, alignment, color);
-            if (wrap) text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            if (wrap)
+            {
+                text.horizontalOverflow = HorizontalWrapMode.Wrap;
+                UiFactory.UseBody(text, fontSize); // long text reads in the body font
+            }
             return text;
         }
 
@@ -59,7 +66,7 @@ namespace DeckArpg.UI
         public static Button TextButton(Transform parent, string name, Vector2 anchor, Vector2 pivot, Vector2 position,
             Vector2 size, string label, Action onClick, out Text labelText, Color color)
         {
-            var image = UiFactory.CreateImage(parent, name, anchor, pivot, position, size, Color.white); // tinted below
+            var image = UiFactory.CreateFrame(parent, name, anchor, pivot, position, size, Plate, Color.white); // tinted below
             image.raycastTarget = true;
             var button = image.gameObject.AddComponent<Button>();
             button.targetGraphic = image;
@@ -74,8 +81,8 @@ namespace DeckArpg.UI
         public static OptionTile Tile(Transform parent, string name, Vector2 position, Vector2 size, Action onClick)
         {
             var tile = new OptionTile();
-            tile.Back = UiFactory.CreateImage(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                position, size, Color.white); // tinted by the ColorBlock (Paint)
+            tile.Back = UiFactory.CreateFrame(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                position, size, Plate, Color.white); // tinted by the ColorBlock (Paint)
             tile.Back.raycastTarget = true;
             tile.Rect = tile.Back.rectTransform;
             tile.Button = tile.Back.gameObject.AddComponent<Button>();
@@ -116,6 +123,9 @@ namespace DeckArpg.UI
             tile.Button.colors = Tint(color);
         }
 
+        /// <summary>The white, tintable frame plate (ink edge, grey bevel), or null without a skin.</summary>
+        private static Sprite Plate => UiSkin.Active != null ? UiSkin.Active.PlateTint : null;
+
         internal static ColorBlock Tint(Color color)
         {
             var colors = ColorBlock.defaultColorBlock;
@@ -132,14 +142,16 @@ namespace DeckArpg.UI
         public static Text Header(Transform root, string name)
         {
             return Label(root, name, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, HeaderY),
-                new Vector2(1600f, 60f), 44, TextAnchor.MiddleCenter, Color.white);
+                new Vector2(1600f, 60f), 44, TextAnchor.MiddleCenter, Gold);
         }
 
         /// <summary>The key-hint line at the bottom of a run screen.</summary>
         public static Text Hint(Transform root)
         {
-            return Label(root, "Hint", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, HintY),
+            var hint = Label(root, "Hint", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, HintY),
                 new Vector2(1600f, 36f), 22, TextAnchor.MiddleCenter, Muted);
+            UiFactory.UseBody(hint, 22);
+            return hint;
         }
     }
 }

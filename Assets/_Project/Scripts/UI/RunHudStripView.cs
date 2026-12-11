@@ -66,6 +66,10 @@ namespace DeckArpg.UI
             currency = Field(rect, "Currency", 220f, 200f, RunWidgets.Gold);
             momentum = Field(rect, "Momentum", 420f, 300f, Momentum);
             relics = Field(rect, "Relics", 720f, 680f, Color.white);
+            // M5.9 step 2: the relic row keeps the built-in font and its shrink-to-fit until step 6 lays the strip out
+            // again. The pixel fonts are too wide for seven relics in this cell, even at the minimum size, and they
+            // must not shrink to sizes that aren't whole multiples (docs/specs/m5.9-ui-brand.md, Edge cases).
+            UiFactory.UseBuiltinFont(relics, FieldFontSize);
             burnChip = Chip(rect, "BurnChip", 0f, ElementColors.For(Core.Element.Fire), out burnText);
             chillChip = Chip(rect, "ChillChip", 170f, ElementColors.For(Core.Element.Ice), out chillText);
             strip.SetActive(false);

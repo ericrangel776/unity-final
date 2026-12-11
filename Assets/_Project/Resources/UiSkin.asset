@@ -14,3 +14,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: DeckArpg.UI::DeckArpg.UI.UiSkin
   displayFont: {fileID: 12800000, guid: b251199149889ce41b1da0abf0c99334, type: 3}
   bodyFont: {fileID: 12800000, guid: 09d73845d4957b24fb3f3c88a256457d, type: 3}
+  panelFelt: {fileID: 21300000, guid: 36eab8c330e927849ae8f60d58a7d923, type: 3}
+  pageIvory: {fileID: 21300000, guid: 0380b7863ba1efd469b0a9ad5e98a4bd, type: 3}
+  slipFelt: {fileID: 21300000, guid: 55583774897def347b2930cbb0d7faae, type: 3}
+  slipIvory: {fileID: 21300000, guid: 27a1adbcb16359045a698bf8b7438b29, type: 3}
+  tabCardBack: {fileID: 21300000, guid: 667ff962d24a1ea4a9beab867bdef996, type: 3}
+  chipKey: {fileID: 21300000, guid: e02fc3e945e9cb846bb1a06380536303, type: 3}
+  plateTint: {fileID: 21300000, guid: 0bc10b703b0b80e41ac81673a1e302e0, type: 3}
+  cursorClub:
+  - {fileID: 21300000, guid: fd47de57b96bca5449fe5e0b53d72629, type: 3}
+  - {fileID: 21300000, guid: 67a404aca0271104daf792f6bc22b54e, type: 3}
+  iconArrowRight: {fileID: 21300000, guid: 50ebe928db15fca4abb98f08ef1b4f18, type: 3}
+  iconTriLeft: {fileID: 21300000, guid: dff5aef78fa249e46868614f47ea26d2, type: 3}
+  iconTriRight: {fileID: 21300000, guid: 995c7ddfab8515648b762b5a06ba1464, type: 3}
+  iconPipFull: {fileID: 21300000, guid: e637954ff5638474485e37c186f8eb60, type: 3}
+  iconPipEmpty: {fileID: 21300000, guid: 016e1bdf83cfede46b9c2ec7e94d00ca, type: 3}
+  iconEllipsisV: {fileID: 21300000, guid: d33b0893e8eaa1e43b91882778f85f7a, type: 3}
+  iconTimes: {fileID: 21300000, guid: 6289226b8f6765b4793e8c67b0f60ad6, type: 3}

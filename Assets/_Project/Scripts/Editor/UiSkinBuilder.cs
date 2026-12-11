@@ -6,7 +6,7 @@ namespace DeckArpg.Editor
 {
     /// <summary>
     /// Fills <see cref="UiSkin"/> (<see cref="SkinPath"/>, under Resources) with the UI fonts
-    /// (docs/specs/m5.9-ui-brand.md). Step 2 adds the UI atlas sprites.
+    /// and the frame-kit sprites that <c>ArtSource/tools/build_ui_atlas.py</c> draws (docs/specs/m5.9-ui-brand.md).
     /// </summary>
     public static class UiSkinBuilder
     {
@@ -21,7 +21,21 @@ namespace DeckArpg.Editor
             Debug.Log(skin != null ? $"UI skin -> {SkinPath}" : "UI skin not built (see errors).");
         }
 
-        /// <summary>Creates or refreshes the skin asset. Returns null if a font is missing.</summary>
+        /// <summary>The path of a UI sprite drawn by build_ui_atlas.py.</summary>
+        public static string SpritePath(string name) => ArtImportRules.UiTextureRoot + name + ".png";
+
+        private static Sprite LoadSprite(string name, ref bool ok)
+        {
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(SpritePath(name));
+            if (sprite == null)
+            {
+                Debug.LogError($"Missing UI sprite {SpritePath(name)}: run ArtSource/tools/build_ui_atlas.py first.");
+                ok = false;
+            }
+            return sprite;
+        }
+
+        /// <summary>Creates or refreshes the skin asset. Returns null if a font or sprite is missing.</summary>
         public static UiSkin Build()
         {
             var display = AssetDatabase.LoadAssetAtPath<Font>(DisplayFontPath);
@@ -31,6 +45,25 @@ namespace DeckArpg.Editor
                 Debug.LogError($"Missing {DisplayFontPath} or {BodyFontPath}.");
                 return null;
             }
+
+            bool ok = true;
+            var panelFelt = LoadSprite("panel_felt", ref ok);
+            var pageIvory = LoadSprite("page_ivory", ref ok);
+            var slipFelt = LoadSprite("slip_felt", ref ok);
+            var slipIvory = LoadSprite("slip_ivory", ref ok);
+            var tabCardBack = LoadSprite("tab_cardback", ref ok);
+            var chipKey = LoadSprite("chip_key", ref ok);
+            var plateTint = LoadSprite("plate_tint", ref ok);
+            var cursor0 = LoadSprite("cursor_club_0", ref ok);
+            var cursor1 = LoadSprite("cursor_club_1", ref ok);
+            var arrowRight = LoadSprite("icon_arrow_right", ref ok);
+            var triLeft = LoadSprite("icon_tri_left", ref ok);
+            var triRight = LoadSprite("icon_tri_right", ref ok);
+            var pipFull = LoadSprite("icon_pip_full", ref ok);
+            var pipEmpty = LoadSprite("icon_pip_empty", ref ok);
+            var ellipsisV = LoadSprite("icon_ellipsis_v", ref ok);
+            var times = LoadSprite("icon_times", ref ok);
+            if (!ok) return null;
 
             var skin = AssetDatabase.LoadAssetAtPath<UiSkin>(SkinPath);
             if (skin == null)
@@ -42,6 +75,21 @@ namespace DeckArpg.Editor
 
             skin.DisplayFont = display;
             skin.BodyFont = body;
+            skin.PanelFelt = panelFelt;
+            skin.PageIvory = pageIvory;
+            skin.SlipFelt = slipFelt;
+            skin.SlipIvory = slipIvory;
+            skin.TabCardBack = tabCardBack;
+            skin.ChipKey = chipKey;
+            skin.PlateTint = plateTint;
+            skin.CursorClub = new[] { cursor0, cursor1 };
+            skin.IconArrowRight = arrowRight;
+            skin.IconTriLeft = triLeft;
+            skin.IconTriRight = triRight;
+            skin.IconPipFull = pipFull;
+            skin.IconPipEmpty = pipEmpty;
+            skin.IconEllipsisV = ellipsisV;
+            skin.IconTimes = times;
             EditorUtility.SetDirty(skin);
             AssetDatabase.SaveAssets();
             return skin;

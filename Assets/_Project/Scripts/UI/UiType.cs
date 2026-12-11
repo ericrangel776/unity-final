@@ -31,6 +31,21 @@ namespace DeckArpg.UI
         /// <summary>The body sizes, smallest first.</summary>
         public static readonly int[] BodySizes = { Body, BodyLarge };
 
+        /// <summary>
+        /// The crisp display size for a size an older layout asked for (UiFactory maps every caller through this):
+        /// up to 35 -> <see cref="Caption"/>, up to 59 -> <see cref="Heading"/>, up to 83 -> <see cref="TitleLine"/>,
+        /// above -> <see cref="CardValue"/>.
+        /// </summary>
+        public static int DisplayFor(int requested)
+        {
+            if (requested < 36) return Caption;
+            if (requested < 60) return Heading;
+            return requested < 84 ? TitleLine : CardValue;
+        }
+
+        /// <summary>The crisp body size for a requested size: below 72 -> <see cref="Body"/>, else <see cref="BodyLarge"/>.</summary>
+        public static int BodyFor(int requested) => requested < 72 ? Body : BodyLarge;
+
         /// <summary>The size of n font pixels per UI pixel for a font drawn on a <paramref name="nativePx"/> grid.</summary>
         public static int SizeFor(int nativePx, int n) => PixelGrid.RefUnitsPerUiPixel * n * nativePx;
 

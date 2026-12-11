@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -21,6 +22,9 @@ namespace DeckArpg.Editor
     /// character to face -Z (found with a 2-bone probe, docs/specs/m5.3-pipeline-pilot.md).</item>
     /// <item>Fonts under <c>Art/Fonts</c> (docs/specs/m5.9-ui-brand.md) are pixel fonts: dynamic, rendered as Hinted
     /// Raster (no anti-aliasing), so each font pixel stays a hard square at the integer UI scale.</item>
+    /// <item>UI sprites under <c>Art/Textures/UI</c> (docs/specs/m5.9-ui-brand.md) import as single sprites, clamped, with
+    /// the 9-slice border that <c>ArtSource/tools/build_ui_atlas.py</c> writes to <c>ui_sprites.json</c> next to
+    /// them.</item>
     /// <item>Elite accessories (<c>Art/Models/Accessories</c>, docs/specs/m5.4a-misprints.md) are static models, imported
     /// like props: no rig, no animation. They are attached to a character's bone at runtime.</item>
     /// </list>
@@ -48,6 +52,31 @@ namespace DeckArpg.Editor
         public const int MaxFxTextureSize = 512;
         /// <summary>The M5.9 UI fonts (docs/specs/m5.9-ui-brand.md), one folder per font with its licence.</summary>
         public const string FontRoot = "Assets/_Project/Art/Fonts/";
+        /// <summary>The M5.9 UI frame kit and icons, drawn at 1x by build_ui_atlas.py.</summary>
+        public const string UiTextureRoot = TextureRoot + "UI/";
+        public const string UiSpriteIndexFile = "ui_sprites.json";
+        /// <summary>Sprite pixels per unit; with the canvas's 100 reference pixels per unit, an image's
+        /// pixelsPerUnitMultiplier of 1/3 draws one sprite pixel as one UI pixel (3 reference units).</summary>
+        public const float UiSpritePixelsPerUnit = 100f;
+
+        public static bool IsUiTexture(string path) => path.StartsWith(UiTextureRoot);
+
+        [System.Serializable] private sealed class UiSpriteEntry { public string name; public int[] border; public bool tiled; }
+        [System.Serializable] private sealed class UiSpriteIndex { public UiSpriteEntry[] sprites; }
+
+        /// <summary>
+        /// The 9-slice border (left, bottom, right, top) of the UI sprite named <paramref name="spriteName"/> in a
+        /// ui_sprites.json text, or zero when it isn't listed.
+        /// </summary>
+        public static Vector4 UiSpriteBorder(string indexJson, string spriteName)
+        {
+            var index = string.IsNullOrEmpty(indexJson) ? null : JsonUtility.FromJson<UiSpriteIndex>(indexJson);
+            if (index?.sprites == null) return Vector4.zero;
+            foreach (var s in index.sprites)
+                if (s != null && s.name == spriteName && s.border != null && s.border.Length == 4)
+                    return new Vector4(s.border[0], s.border[1], s.border[2], s.border[3]);
+            return Vector4.zero;
+        }
 
         // Bump to reimport after changing a rule. Unity then reimports every texture and model in the project,
         // packages included (about 15 s), so bump it rarely.
@@ -101,6 +130,25 @@ namespace DeckArpg.Editor
                 importer.alphaIsTransparency = true;
                 importer.npotScale = TextureImporterNPOTScale.None;
             }
+            if (IsUiTexture(assetPath)) PreprocessUiSprite(importer);
+        }
+
+        private void PreprocessUiSprite(TextureImporter importer)
+        {
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.spritePixelsPerUnit = UiSpritePixelsPerUnit;
+            importer.wrapMode = TextureWrapMode.Clamp;
+            importer.alphaIsTransparency = true;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            var settings = new TextureImporterSettings();
+            importer.ReadTextureSettings(settings);
+            settings.spriteMeshType = SpriteMeshType.FullRect; // sliced and tiled images need the full rect
+            settings.spriteGenerateFallbackPhysicsShape = false;
+            importer.SetTextureSettings(settings);
+            string index = Path.Combine(Path.GetDirectoryName(assetPath) ?? "", UiSpriteIndexFile);
+            string json = File.Exists(index) ? File.ReadAllText(index) : null;
+            importer.spriteBorder = UiSpriteBorder(json, Path.GetFileNameWithoutExtension(assetPath));
         }
 
         private void OnPreprocessAsset()

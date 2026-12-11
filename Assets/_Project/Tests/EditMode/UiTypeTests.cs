@@ -47,6 +47,33 @@ namespace DeckArpg.Tests.EditMode
         public void SizeFor_Is3TimesNTimesNative(int native, int n, int expected) =>
             Assert.AreEqual(expected, UiType.SizeFor(native, n));
 
+        [TestCase(1, 24)]
+        [TestCase(22, 24)]
+        [TestCase(35, 24)]
+        [TestCase(36, 48)]
+        [TestCase(44, 48)]
+        [TestCase(60, 72)]
+        [TestCase(84, 96)]
+        [TestCase(200, 96)]
+        public void DisplayFor_MapsAnyRequestedSize_ToTheNearestCrispDisplaySize(int requested, int expected) =>
+            Assert.AreEqual(expected, UiType.DisplayFor(requested));
+
+        [TestCase(16, 48)]
+        [TestCase(71, 48)]
+        [TestCase(72, 96)]
+        public void BodyFor_MapsAnyRequestedSize_ToACrispBodySize(int requested, int expected) =>
+            Assert.AreEqual(expected, UiType.BodyFor(requested));
+
+        [Test]
+        public void MappedSizes_AreAlwaysWholeMultiples()
+        {
+            for (int s = -5; s < 150; s++)
+            {
+                Assert.IsTrue(UiType.IsWholeMultiple(UiType.DisplayFor(s), UiType.DisplayNativePx), $"display {s}");
+                Assert.IsTrue(UiType.IsWholeMultiple(UiType.BodyFor(s), UiType.BodyNativePx), $"body {s}");
+            }
+        }
+
         [TestCase(30, 8)]
         [TestCase(36, 8)]
         [TestCase(24, 16)]
