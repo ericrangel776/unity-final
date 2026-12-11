@@ -247,7 +247,7 @@ Strange, with an early-2000s edge, but fun and earnest. It should have aura, be 
   > The 0 is a Blank. It breaks anything, but only if you play it after the enemy swings.
   > Stock 3 cards to fire a Sleight. Their numbers add up, and the first one burns for the room.
   > When your deck runs dry, reload. Press R again in the sweet spot to reload instantly.
-  > At each door, pick a Map Card. Red: harder fights. Green: room buffs. Blue: shop, forge or rest. Six rooms, then the boss.
+  > At each door, pick a Map Card. Red: harder fights. Green: room buffs. Blue: shop, forge or rest. Five rooms, then the boss.
 - Ante's boss introduction (1-3 lines, for M5.4c, not used in M5.7):
   > "Evening, kiddo. Tonight's house special: a whole clock tower, bound into one deck. Mind the chimes."
 - One-line flavour (each room, relic, enemy type and VEND-O greeting): not written yet (not needed for M5.7).
