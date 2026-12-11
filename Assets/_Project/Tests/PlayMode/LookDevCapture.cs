@@ -100,6 +100,47 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         /// <summary>
+        /// Room dressing (docs/specs/m5.5-environment.md): each dressed place beside its greybox, retro and clean.
+        /// Writes env_*.png.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureEnvironment()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            director = Object.FindAnyObjectByType<RunDirector>();
+            cam = Camera.main;
+            rt = new RenderTexture(1920, 1080, 24);
+            cam.targetTexture = rt;
+            string dir = ScreensDir();
+            TrainingDummyEnemy.DebugFreezeAI = true;
+            try
+            {
+                foreach (var kind in new[] { MapCardKind.Vanguard })
+                {
+                    string name = $"env_{kind.ToString().ToLowerInvariant()}";
+                    RoomSet.ForceNone = true;
+                    director.RestartRun(5);
+                    yield return Enter(kind);
+                    yield return Capture(dir, name + "_greybox_retro");
+
+                    RoomSet.ForceNone = false;
+                    director.RestartRun(5);
+                    yield return Enter(kind);
+                    yield return Capture(dir, name + "_dressed_retro");
+                    RetroSettings.Enabled = false;
+                    yield return Capture(dir, name + "_dressed_clean");
+                    RetroSettings.Enabled = true;
+                }
+            }
+            finally
+            {
+                RoomSet.ForceNone = false;
+            }
+            Debug.Log($"Environment screenshots written to {dir}");
+        }
+
+        /// <summary>
         /// The Blot in the game (docs/specs/m5.3-pipeline-pilot.md): a Vanguard group, the Elite's tint, the held
         /// wind-up, the swing and the hit flash on the textured body. Writes blot_*.png.
         /// </summary>
