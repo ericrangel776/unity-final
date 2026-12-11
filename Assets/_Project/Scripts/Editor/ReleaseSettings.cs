@@ -12,7 +12,7 @@ namespace DeckArpg.Editor
     /// </summary>
     public static class ReleaseSettings
     {
-        public const string Version = "0.1.3";
+        public const string Version = "0.1.4";
         public const string IconPath = "Assets/_Project/Art/Icons/app_icon.png";
         public const FullScreenMode FirstLaunchMode = FullScreenMode.FullScreenWindow;
 
