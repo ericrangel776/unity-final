@@ -122,6 +122,21 @@ Run each script in the live Blender with `belfry.blend` open, as `exec(open(path
   CC0 (`fx/pvfx/LICENSE.txt` gives the scope). No credit is required; we give it anyway. Changes: 21 sheets picked,
   frames halved and trimmed, greyscaled to white for per-element tint, a 1 px dark outline added, packed into one
   512 px atlas (`tools/build_fx_atlas.py`). Shown on the Credits page.
+- The rooms (walls, floors, props, obstacles) are built from Kenney's "Retro Urban Kit" 2.0, "Retro Textures Liminal"
+  1.1, "Furniture Kit" 2.0, "Mini Arcade" 1.2 and "Retro Fantasy Kit" 2.0 (https://kenney.nl/assets), released under
+  CC0 (each kit's `License.txt` in `environment/kenney/`). No credit is required; we give it anyway. Changes: pieces
+  picked, rescaled x2, textures recoloured onto each place's palette, flat colours repainted as pixel swatches,
+  arranged into per-place layouts (`environment/places.json`). Shown on the Credits page.
+
+## Rooms (M5.5, `docs/specs/m5.5-environment.md`)
+1. **Data.** `environment/places.json` holds every place: terrain ramps, prop texture ramps, swatches and props
+   (Unity `at`/`y`/`face`; `obstacle: true` = solid `OB_*` piece, otherwise `DC_*` decor).
+2. **Textures.** `python ArtSource/tools/build_env_textures.py` writes `environment/tiles/`.
+3. **Props.** `blender -b -P ArtSource/tools/build_place_props.py -- <key>|all` writes `environment/props_<key>.blend`
+   and `Assets/_Project/Art/Models/Environment/Props/<key>_props.fbx`; it refuses a layout that breaks the obstacle
+   rules (central lane, 2.2 m height, gaps closed or >= 2.5 m).
+4. **Unity.** Menu DeckArpg/Art/Build Room Set (or `-executeMethod DeckArpg.Editor.RoomSetBuilder.BuildMenu`).
+The shared wall kit is `environment/kit_shared.blend` (exported with `tools/export_fbx.py`).
 
 ## Elite accessories (M5.4a)
 1. **Build.** `blender -b --factory-startup -P ArtSource/characters/build_accessories.py` writes

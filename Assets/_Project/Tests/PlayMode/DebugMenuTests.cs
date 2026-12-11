@@ -64,6 +64,7 @@ namespace DeckArpg.Tests.PlayMode
             HitStop.SetBaseTimeScale(1f);
             TrainingDummyEnemy.DebugFreezeAI = false;
             CombatActionController.DebugShowHitboxes = null;
+            RoomSet.ForceNone = false; // "Room dressing + obstacles" toggle
             if (menu == null) return;
             menu.Juice.Shake = menu.Juice.Sparks = menu.Juice.Numbers = menu.Juice.Sound = true;
             menu.JuiceChanged();

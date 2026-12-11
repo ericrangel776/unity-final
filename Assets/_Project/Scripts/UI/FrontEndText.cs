@@ -88,7 +88,10 @@ namespace DeckArpg.UI
             "poly.pizza/m/ux44tbeQvj\n\n" +
             "Combat effects are cut from \"PVFX Foundry\" by Pixel VFX Studio (CC0, public domain), " +
             "modified (recoloured, outlined and repacked).\n" +
-            "nerijs.itch.io/pvfx-foundry";
+            "nerijs.itch.io/pvfx-foundry\n\n" +
+            "Rooms and props are built from Retro Urban Kit, Retro Textures Liminal, Furniture Kit, Mini Arcade and " +
+            "Retro Fantasy Kit by Kenney (CC0, public domain), modified (rescaled, recoloured and rearranged).\n" +
+            "kenney.nl";
 
         /// <summary>The intro and outro texts as shown: one line per row.</summary>
         public static string Lines(string[] lines) => string.Join("\n", lines);

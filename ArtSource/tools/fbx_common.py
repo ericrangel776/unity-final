@@ -78,8 +78,11 @@ def texture_of(material: bpy.types.Material) -> bpy.types.Image | None:
 
 
 def copy_texture(image: bpy.types.Image, out: Path, material: str) -> Path:
-    """Art/Models/<sub>/x.fbx -> Art/Textures/<sub>/<material>.png."""
-    target = out.parents[2] / "Textures" / out.parent.name / f"{material}.png"
+    """Art/Models/<sub>/x.fbx -> Art/Textures/<sub>/<material>.png (<sub> may be nested, e.g. Environment/Props)."""
+    models = next((p for p in out.parents if p.name == "Models"), None)
+    if models is None:
+        raise ExportError(f"{out} is not under an Art/Models folder")
+    target = models.parent / "Textures" / out.parent.relative_to(models) / f"{material}.png"
     target.parent.mkdir(parents=True, exist_ok=True)
     if image.packed_file is not None:
         target.write_bytes(image.packed_file.data)

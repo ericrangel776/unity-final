@@ -161,6 +161,18 @@ namespace DeckArpg.Tests.PlayMode
             StringAssert.Contains("poly.pizza/m/ux44tbeQvj", credits);
         }
 
+        /// <summary>The M5.5 environment kits (CC0; ArtSource/README.md, Credits): author, the kits, source.</summary>
+        [Test]
+        public void Credits_NameTheEnvironmentKits_TheirAuthor_AndTheirSource()
+        {
+            screens.HandleKey(TitleView.CreditsIndex);
+            string credits = ((CreditsView)screens.Current).CreditsText;
+            StringAssert.Contains("by Kenney (CC0, public domain)", credits);
+            foreach (var kit in new[] { "Retro Urban Kit", "Retro Textures Liminal", "Furniture Kit", "Mini Arcade", "Retro Fantasy Kit" })
+                StringAssert.Contains(kit, credits);
+            StringAssert.Contains("kenney.nl", credits);
+        }
+
         // ---- options ----
 
         [Test]

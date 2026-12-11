@@ -214,6 +214,13 @@ namespace DeckArpg.Gameplay
         {
             if (!IsLive) return;
 
+            // Cover (docs/specs/m5.5-environment.md): a travelling shot stops on an arena obstacle. Swings don't.
+            if (velocity != Vector3.zero && ArenaObstacle.Is(other))
+            {
+                Cancel();
+                return;
+            }
+
             var otherHitbox = other.GetComponent<AttackHitbox>();
             if (otherHitbox != null)
             {
