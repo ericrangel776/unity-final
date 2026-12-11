@@ -177,6 +177,8 @@ namespace DeckArpg.UI
             Screens.Show(this);
         }
 
+        public override IReadOnlyList<RectTransform> DealInItems() => new[] { page };
+
         public override bool ValidIn(RunDirectorState state) =>
             state == RunDirectorState.Victory || state == RunDirectorState.Defeat;
 

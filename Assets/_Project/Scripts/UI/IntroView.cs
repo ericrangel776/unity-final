@@ -20,6 +20,7 @@ namespace DeckArpg.UI
         public static readonly Vector2 PageSize = new Vector2(1680f, 570f);
 
         private readonly System.Collections.Generic.List<Text> lines = new System.Collections.Generic.List<Text>();
+        private RectTransform page;
         private int openedFrame = -1;
         private float openedAt;
 
@@ -54,7 +55,7 @@ namespace DeckArpg.UI
             catcher.raycastTarget = true;
             catcher.gameObject.AddComponent<Button>().onClick.AddListener(Close);
 
-            var content = FrontEndPanel.BuildIvoryPage(root, "Prologue", PageSize, new Vector2(0f, 30f), out _);
+            var content = FrontEndPanel.BuildIvoryPage(root, "Prologue", PageSize, new Vector2(0f, 30f), out page);
             var topLeft = new Vector2(0f, 1f);
             float pitch = (PageSize.y - 2f * FrontEndPanel.PageMargin - CommandDeck.TabHeight * 0.5f)
                           / FrontEndText.IntroLines.Length;
@@ -83,6 +84,8 @@ namespace DeckArpg.UI
         public override bool ValidIn(RunDirectorState state) => state == RunDirectorState.ChoosingDoor;
 
         public override void Refresh() => RevealLines();
+
+        public override System.Collections.Generic.IReadOnlyList<RectTransform> DealInItems() => new[] { page };
 
         /// <summary>Shows the lines whose time has come (stepped), or all of them with motion off.</summary>
         private void RevealLines()

@@ -24,6 +24,8 @@ namespace DeckArpg.UI
         public const float PageMargin = 45f;
 
         private readonly List<GameObject> pages = new List<GameObject>();
+        /// <summary>The ivory page built by <see cref="BuildPage"/>, dealt in as one item (null: none).</summary>
+        protected RectTransform IvoryPage { get; private set; }
         private Text pageIndicator;
 
         /// <summary>The screen Back returns to (null: Back just closes).</summary>
@@ -44,6 +46,10 @@ namespace DeckArpg.UI
 
         public override void Back() => Close();
         public override void Confirm() => Close();
+
+        /// <summary>The ivory page deals in as one item.</summary>
+        public override IReadOnlyList<RectTransform> DealInItems() =>
+            IvoryPage != null ? new[] { IvoryPage } : null;
 
         /// <summary>A page opens on its first page.</summary>
         public override void Opened()
@@ -120,6 +126,7 @@ namespace DeckArpg.UI
         protected RectTransform BuildPage(RectTransform root, string heading, Vector2 size, Vector2 centre)
         {
             var content = BuildIvoryPage(root, heading, size, centre, out var page);
+            IvoryPage = page;
             pageIndicator = UiFactory.CreateText(UiFactory.CreateRect(page, "PageIndicator", new Vector2(1f, 0f),
                 new Vector2(1f, 0f), new Vector2(-PageMargin, 12f), new Vector2(300f, 42f)), "Text", UiType.Caption,
                 TextAnchor.MiddleRight, UiPalette.Ink);

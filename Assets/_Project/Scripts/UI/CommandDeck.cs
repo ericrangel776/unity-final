@@ -116,6 +116,7 @@ namespace DeckArpg.UI
                 OnActivate = onActivate, BaseX = back.rectTransform.anchoredPosition.x,
             };
             button.onClick.AddListener(() => onActivate?.Invoke());
+            button.onClick.AddListener(() => UiMotionOffset.For(back).Press());
             var hover = back.gameObject.AddComponent<EventTrigger>();
             var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
             enter.callback.AddListener(_ => { if (slip.Selectable) Select(index); });
@@ -177,6 +178,14 @@ namespace DeckArpg.UI
             return button;
         }
 
+        /// <summary>The slips' rects, top to bottom (what the deal-in moves).</summary>
+        public List<RectTransform> SlipRects()
+        {
+            var rects = new List<RectTransform>(slips.Count);
+            foreach (var slip in slips) rects.Add(slip.Rect);
+            return rects;
+        }
+
         /// <summary>Selects the first selectable slip (the deck always opens there).</summary>
         public void SelectFirst() => SelectFrom(0, +1, includeStart: true);
 
@@ -199,6 +208,7 @@ namespace DeckArpg.UI
         public bool Activate()
         {
             if (Selected < 0 || !slips[Selected].Selectable) return false;
+            UiMotionOffset.For(slips[Selected].Rect).Press();
             slips[Selected].OnActivate?.Invoke();
             return true;
         }

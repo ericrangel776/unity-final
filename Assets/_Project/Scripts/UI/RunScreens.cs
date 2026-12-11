@@ -99,6 +99,34 @@ namespace DeckArpg.UI
             HideCombatHud();
             screen.Opened();
             screen.Refresh();
+            DealIn(screen, screen.DealInItems());
+        }
+
+        /// <summary>The deal-in driver on <paramref name="screen"/>'s root (added the first time it's asked for).</summary>
+        public UiDealIn DealInFor(RunScreen screen)
+        {
+            Attach(screen);
+            var root = roots[screen];
+            var dealIn = root.GetComponent<UiDealIn>();
+            return dealIn != null ? dealIn : root.gameObject.AddComponent<UiDealIn>();
+        }
+
+        /// <summary>Deals <paramref name="items"/> in on <paramref name="screen"/> (finishes at once with motion off).</summary>
+        public void DealIn(RunScreen screen, IReadOnlyList<RectTransform> items)
+        {
+            if (screen == null || items == null || items.Count == 0) return;
+            DealInFor(screen).Play(items);
+        }
+
+        /// <summary>
+        /// Snaps the open screen's deal-in to its end. Called before any key or click is routed, so input is never
+        /// locked behind motion: the key then does what it always did.
+        /// </summary>
+        public void FinishMotion()
+        {
+            if (Current == null) return;
+            var dealIn = roots[Current].GetComponent<UiDealIn>();
+            if (dealIn != null && dealIn.IsPlaying) dealIn.Finish();
         }
 
         /// <summary>Closes the open screen. Player input is released at the end of this frame (see class summary).</summary>
@@ -113,7 +141,7 @@ namespace DeckArpg.UI
         }
 
         /// <summary>Routes a number key: <paramref name="index"/> 0 = key `1`.</summary>
-        public void HandleKey(int index) { if (Current != null) Current.Select(index); }
+        public void HandleKey(int index) { if (Current == null) return; FinishMotion(); Current.Select(index); }
 
         /// <summary>
         /// Esc with no screen open: opens the pause menu if <see cref="PauseView.CanOpen"/> allows it and no screen
@@ -125,15 +153,18 @@ namespace DeckArpg.UI
             PauseView.Open(this);
             return true;
         }
-        public void HandleBack() { if (Current != null) Current.Back(); }
-        public void HandleConfirm() { if (Current != null) Current.Confirm(); }
+        public void HandleBack() { if (Current == null) return; FinishMotion(); Current.Back(); }
+        public void HandleConfirm() { if (Current == null) return; FinishMotion(); Current.Confirm(); }
         /// <summary>Routes W/S or Up/Down: -1 = up.</summary>
-        public void HandleNavigate(int delta) { if (Current != null) Current.Navigate(delta); }
+        public void HandleNavigate(int delta) { if (Current == null) return; FinishMotion(); Current.Navigate(delta); }
         /// <summary>Routes A/D or Left/Right: -1 = left.</summary>
-        public void HandleAdjust(int delta) { if (Current != null) Current.Adjust(delta); }
+        public void HandleAdjust(int delta) { if (Current == null) return; FinishMotion(); Current.Adjust(delta); }
 
         private void Update()
         {
+            // A click finishes the deal-in on the press, before the button's click (on release) is handled.
+            var mouse = Mouse.current;
+            if (Current != null && mouse != null && mouse.leftButton.wasPressedThisFrame) FinishMotion();
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
             if (Current == null)

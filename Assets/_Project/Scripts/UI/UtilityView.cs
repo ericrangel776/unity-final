@@ -128,6 +128,14 @@ namespace DeckArpg.UI
 
         public override bool ValidIn(RunDirectorState state) => state == RunDirectorState.Utility && HasVisit;
 
+        /// <summary>The Full faces deal in when the screen opens (hidden ones are skipped).</summary>
+        public override System.Collections.Generic.IReadOnlyList<RectTransform> DealInItems()
+        {
+            var rects = new System.Collections.Generic.List<RectTransform>();
+            foreach (var tile in Tiles) if (tile != null) rects.Add(tile.Rect);
+            return rects;
+        }
+
         public override void Refresh()
         {
             if (!HasVisit) return;

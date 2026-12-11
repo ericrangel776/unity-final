@@ -78,6 +78,7 @@ namespace DeckArpg.UI
         }
 
         public override void Opened() => deck.SelectFirst();
+        public override System.Collections.Generic.IReadOnlyList<RectTransform> DealInItems() => deck.SlipRects();
         public override void Navigate(int delta) => deck.Navigate(delta);
 
         // Editor Play with domain reload off keeps statics between plays; reset so each Play shows the title.

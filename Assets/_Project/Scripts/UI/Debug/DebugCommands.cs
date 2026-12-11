@@ -251,6 +251,8 @@ namespace DeckArpg.UI
             list.Add(new DebugCommand(T, () => $"Hit/clash sparks: {OnOff(m.Juice.Sparks)}", () => { m.Juice.Sparks = !m.Juice.Sparks; m.JuiceChanged(); }));
             list.Add(new DebugCommand(T, () => $"Damage numbers: {OnOff(m.Juice.Numbers)}", () => { m.Juice.Numbers = !m.Juice.Numbers; m.JuiceChanged(); }));
             list.Add(new DebugCommand(T, () => $"Sound: {OnOff(m.Juice.Sound)}", () => { m.Juice.Sound = !m.Juice.Sound; m.JuiceChanged(); }));
+            // UI motion (docs/specs/m5.9-step7-ship.md): deal-in, lift, press and the decorative loops. Not saved.
+            list.Add(new DebugCommand(T, () => $"UI motion: {OnOff(UiMotion.Enabled)}", () => UiMotion.Enabled = !UiMotion.Enabled));
             // Retro look (docs/specs/m5.2-ds-lookdev.md): saved settings, so they survive a restart.
             list.Add(new DebugCommand(T, () => $"Retro look: {OnOff(RetroSettings.Enabled)}",
                 () => RetroSettings.Enabled = !RetroSettings.Enabled));

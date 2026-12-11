@@ -16,9 +16,12 @@ namespace DeckArpg.Tests.PlayMode
         private GameObject hud;
         private CardData[] cards;
 
+        private bool savedMotion;
+
         [SetUp]
         public void SetUp()
         {
+            savedMotion = UiMotion.Enabled;
             cards = new[] { CardData.Create("a", 5), CardData.Create("b", 6), CardData.Create("c", 7), CardData.Create("d", 2) };
             player = new GameObject("Player");
             player.AddComponent<CombatantStatus>();
@@ -34,6 +37,7 @@ namespace DeckArpg.Tests.PlayMode
             Object.Destroy(hud);
             Object.Destroy(player);
             foreach (var c in cards) Object.Destroy(c);
+            UiMotion.Enabled = savedMotion;
         }
 
         private HandHudView View => hud.GetComponent<HandHudView>();
@@ -113,6 +117,7 @@ namespace DeckArpg.Tests.PlayMode
         [UnityTest]
         public IEnumerator HpBar_ShowsHp_AndTheLossTrailHoldsThenDrainsToIt()
         {
+            UiMotion.Enabled = true; // the trail is motion (the assembly runs with it off)
             yield return null;
             var status = player.GetComponent<CombatantStatus>();
             Assert.AreEqual(HandHudView.BarWidthPx, View.HpFillPx, "full HP fills the bar");

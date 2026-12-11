@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DeckArpg.Gameplay;
 using UnityEngine;
 
@@ -52,6 +53,18 @@ namespace DeckArpg.UI
         /// <summary>Called by <see cref="RunScreens.Show"/> each time the screen is shown, before <see cref="Refresh"/>
         /// (a command deck opens on its first slip).</summary>
         public virtual void Opened() { }
+
+        /// <summary>
+        /// The items dealt in when the screen opens (docs/specs/m5.9-step7-ship.md, Motion): command-deck slips, Full
+        /// card faces, or the ivory page as one item. Null: nothing deals in.
+        /// </summary>
+        public virtual IReadOnlyList<RectTransform> DealInItems() => null;
+
+        /// <summary>Deals <paramref name="items"/> in now (a screen that swaps its content, e.g. the abandon question).</summary>
+        protected void DealIn(IReadOnlyList<RectTransform> items)
+        {
+            if (Screens != null) Screens.DealIn(this, items);
+        }
 
         /// <summary>The felt dim's opacity behind this screen (the title's is lighter, over the live run).</summary>
         public virtual float DimAlpha => UiPalette.DimAlpha;

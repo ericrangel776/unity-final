@@ -105,6 +105,7 @@ namespace DeckArpg.UI
         }
 
         public override void Opened() => deck.SelectFirst();
+        public override System.Collections.Generic.IReadOnlyList<RectTransform> DealInItems() => deck.SlipRects();
 
         public override void Navigate(int delta)
         {
@@ -171,6 +172,7 @@ namespace DeckArpg.UI
             menu.SetActive(!on);
             if (on) confirmDeck.Select(ConfirmNoIndex);
             else deck.SelectFirst();
+            if (IsOpen) DealIn((on ? confirmDeck : deck).SlipRects());
         }
 
         private void Update()

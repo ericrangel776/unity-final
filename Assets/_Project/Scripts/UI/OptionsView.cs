@@ -77,6 +77,7 @@ namespace DeckArpg.UI
         }
 
         public override void Opened() => deck.SelectFirst();
+        public override System.Collections.Generic.IReadOnlyList<RectTransform> DealInItems() => deck.SlipRects();
         public override void Navigate(int delta) => deck.Navigate(delta);
 
         /// <summary>A/D or Left/Right: step the selected row, stopping at the ends.</summary>

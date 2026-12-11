@@ -74,6 +74,7 @@ namespace DeckArpg.UI
             button.targetGraphic = image;
             button.colors = Tint(color);
             if (onClick != null) button.onClick.AddListener(() => onClick());
+            button.onClick.AddListener(() => UiMotionOffset.For(image).Press());
             labelText = UiFactory.CreateText(image.transform, "Label", 26, TextAnchor.MiddleCenter, Color.white);
             labelText.text = label;
             return button;
@@ -95,6 +96,16 @@ namespace DeckArpg.UI
             tile.Button.targetGraphic = tile.Back;
             tile.Button.colors = FaceTint;
             if (onClick != null) tile.Button.onClick.AddListener(() => onClick());
+            // Motion (docs/specs/m5.9-step7-ship.md): the face lifts 2 UI px on hover and dips 1 UI px on a click.
+            var rect = tile.Rect;
+            tile.Button.onClick.AddListener(() => UiMotionOffset.For(rect).Press());
+            var hover = tile.Back.gameObject.AddComponent<UnityEngine.EventSystems.EventTrigger>();
+            var enter = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerEnter };
+            enter.callback.AddListener(_ => { if (tile.Button.interactable) UiMotionOffset.For(rect).SetLifted(true); });
+            var exit = new UnityEngine.EventSystems.EventTrigger.Entry { eventID = UnityEngine.EventSystems.EventTriggerType.PointerExit };
+            exit.callback.AddListener(_ => UiMotionOffset.For(rect).SetLifted(false));
+            hover.triggers.Add(enter);
+            hover.triggers.Add(exit);
             return tile;
         }
 

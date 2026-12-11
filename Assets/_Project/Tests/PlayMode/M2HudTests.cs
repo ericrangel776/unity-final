@@ -21,9 +21,12 @@ namespace DeckArpg.Tests.PlayMode
         private SpeedLinesView speedView;
         private HandHudView handView;
 
+        private bool savedMotion;
+
         [SetUp]
         public void SetUp()
         {
+            savedMotion = UiMotion.Enabled;
             Time.timeScale = 1f;
             var player = new GameObject("HudPlayer");
             spawned.Add(player);
@@ -68,6 +71,7 @@ namespace DeckArpg.Tests.PlayMode
             foreach (var o in spawned) if (o != null) Object.Destroy(o);
             spawned.Clear();
             Time.timeScale = 1f;
+            UiMotion.Enabled = savedMotion;
         }
 
         private void EmptyDrawQueue()
@@ -203,6 +207,7 @@ namespace DeckArpg.Tests.PlayMode
         [UnityTest]
         public IEnumerator Bar_Jam_ShakesTheTrackOneUiPixel_Briefly()
         {
+            UiMotion.Enabled = true; // the shake is motion (the assembly runs with it off)
             EmptyDrawQueue();
             deck.Reload.Begin();
             Assert.AreEqual(ReloadGrade.Miss, deck.Reload.Press());
@@ -215,6 +220,7 @@ namespace DeckArpg.Tests.PlayMode
         [UnityTest]
         public IEnumerator Bar_Perfect_FlashesGold_ForTwoSteppedFrames()
         {
+            UiMotion.Enabled = true; // the flash is motion (the assembly runs with it off)
             EmptyDrawQueue();
             deck.Reload.Begin();
             deck.Reload.Tick(deck.Reload.Target01 * deck.Reload.BarDuration);
