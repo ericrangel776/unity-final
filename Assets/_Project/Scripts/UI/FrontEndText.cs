@@ -55,7 +55,7 @@ namespace DeckArpg.UI
             "Stock 3 cards to fire a Sleight. Their numbers add up, and the first one burns for the room.",
             "When your deck runs dry, reload. Press R again in the sweet spot to reload instantly.",
             "At each door, pick a Map Card. Red: harder fights. Green: room buffs. Blue: shop, forge or rest. " +
-            "Six rooms, then the boss.",
+            "Five rooms, then the boss.",
         };
 
         /// <summary>How to Play, the controls column (the README's controls table).</summary>
