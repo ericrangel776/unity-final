@@ -37,3 +37,43 @@ MonoBehaviour:
     cap: {fileID: 2100000, guid: f9d6d26342621c24dad3471c18811421, type: 2}
     floor: {fileID: 2100000, guid: 5e6a94f577de6304fb28a9684ce636eb, type: 2}
     props: {fileID: 919132149155446097, guid: 384abcb13c32dd84bb606936c49c4406, type: 3}
+  - place: Static Arcade
+    side: {fileID: 2100000, guid: 45e5aab16bf7db141a044f962f2169ad, type: 2}
+    cap: {fileID: 2100000, guid: c963a893f5616de4bb5197c77785d722, type: 2}
+    floor: {fileID: 2100000, guid: 7712979e56f308f41b9773a7dda791f9, type: 2}
+    props: {fileID: 919132149155446097, guid: cbf92eb0e519f8549a4bec9f8606e958, type: 3}
+  - place: Summer Rooftop
+    side: {fileID: 2100000, guid: 72719a6104158444fb01ebe8ebadcd15, type: 2}
+    cap: {fileID: 2100000, guid: f0ad824a6225f404d91dd3ff119f69c8, type: 2}
+    floor: {fileID: 2100000, guid: ccca2f828b40b9641968b602092a8535, type: 2}
+    props: {fileID: 919132149155446097, guid: 637cfd974349cc34bbd9daee7b9b78a0, type: 3}
+  - place: Lost & Found
+    side: {fileID: 2100000, guid: 8e33cfcaedca12647b08d138c1afb3a0, type: 2}
+    cap: {fileID: 2100000, guid: c535a956756a93842ac23ca735f6e5dc, type: 2}
+    floor: {fileID: 2100000, guid: 7caebb94e525c0d4fa5e527917c5b1aa, type: 2}
+    props: {fileID: 919132149155446097, guid: db4b3c7f2cf8fab42bba388b9d18e94f, type: 3}
+  - place: VEND-O
+    side: {fileID: 2100000, guid: 5631b3cd0fecf524aa9cd312016f2646, type: 2}
+    cap: {fileID: 2100000, guid: 4e635e53ecad8ba4b87c27184001183e, type: 2}
+    floor: {fileID: 2100000, guid: 66996e6348fa8b249be05525ddcb4ac9, type: 2}
+    props: {fileID: 919132149155446097, guid: 458520e7d9b0f894d8ef448dd4754775, type: 3}
+  - place: The Copy Shop
+    side: {fileID: 2100000, guid: 5bee5fb0241c40e4393ae6109d62fea9, type: 2}
+    cap: {fileID: 2100000, guid: cfdea0b647989bb4d94d3b857a16f8f0, type: 2}
+    floor: {fileID: 2100000, guid: 49b28ad2ef3f8b64da8487c9f79986ac, type: 2}
+    props: {fileID: 919132149155446097, guid: b3a23c244f4629a48b44bae274a2d9ad, type: 3}
+  - place: The Laundromat
+    side: {fileID: 2100000, guid: fbd0a0f422cba7848a5e4ff6c2275823, type: 2}
+    cap: {fileID: 2100000, guid: 57317a74e794b634091d8a698972bbcb, type: 2}
+    floor: {fileID: 2100000, guid: 02185068ccff5b046997018a202d9245, type: 2}
+    props: {fileID: 919132149155446097, guid: 1ab948dc834afb74a8d169a03a8019e8, type: 3}
+  - place: House Trial
+    side: {fileID: 2100000, guid: b8abe53a785cff14698e26d640d09504, type: 2}
+    cap: {fileID: 2100000, guid: 46258701fcaab6b4faeadadf072f2377, type: 2}
+    floor: {fileID: 2100000, guid: 5a91c6af0b2469f43a2bb354d57e8eed, type: 2}
+    props: {fileID: 919132149155446097, guid: 1c47ea6cb3805e34cb542d5e34af4bbb, type: 3}
+  - place: Belfry
+    side: {fileID: 2100000, guid: b377d42a7e1a7a145bbf9b470561d28a, type: 2}
+    cap: {fileID: 2100000, guid: b617490de5ae91747b0872def5b74e42, type: 2}
+    floor: {fileID: 2100000, guid: 975c77289e1a34944b8cf8f556669b76, type: 2}
+    props: {fileID: 919132149155446097, guid: 3ef79de59480b7c46a5de71094c3da61, type: 3}

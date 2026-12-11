@@ -1,66 +1,56 @@
-"""Build the M5.5 per-place environment textures (docs/specs/m5.5-environment.md) from the Kenney CC0 sources.
+"""Build the M5.5 per-place environment textures (docs/specs/m5.5-environment.md) from ArtSource/environment/places.json.
 
 Usage (from the repo root): python ArtSource/tools/build_env_textures.py
 
-Writes ArtSource/environment/tiles/:
-- <place>_<slot>.png: a Kenney tile recoloured onto a two-colour ramp from the place's palette. Its brightness keeps
-  the pixel detail; the ramp puts the colours on the palette (a multiply tint can only darken, so pale places need it).
-- <place>_props.png: a 128 px palette for that place's props, a 4 x 4 grid of 32 px swatches with a little pixel
-  noise so flat faces still read as pixel art. Swatch order = PALETTES[place] order (the Blender UV script uses it).
-RoomSetBuilder copies the tiles into Unity; the props palettes go through the props .blend files.
+Writes ArtSource/environment/tiles/, per place key:
+- <key>_side/_cap/_floor.png (terrain): a Kenney tile recoloured onto a [dark, light] ramp from the place's palette.
+  Brightness keeps the pixel detail; the ramp puts the colours on the palette (a multiply tint can only darken).
+- <key>_<stem>.png (ramps): the same for a textured kit material, by its source texture's file stem.
+- <key>_colormap.png (colormap): the mini-arcade 512 px colour map at 128 px, desaturated and darkened.
+- <key>_props.png (swatches): a 128 px palette for the flat-colour kit materials, a 4 x 4 grid of 32 px swatches with
+  a little pixel noise. Swatch order = env_places.swatch_order(), shared with build_place_props.py.
+RoomSetBuilder copies the terrain tiles into Unity; the rest go in through the props_<key>.blend files.
 """
 
+import colorsys
 import random
+import sys
 from pathlib import Path
 
 from PIL import Image
 
-ROOT = Path(__file__).resolve().parents[2]
-KENNEY = ROOT / "ArtSource/environment/kenney"
-OUT = ROOT / "ArtSource/environment/tiles"
-LIMINAL = KENNEY / "retro-textures-liminal/textures"
-URBAN = KENNEY / "retro-urban-kit/models/Textures"
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from env_places import ENV, GRID, KENNEY, kits_of, load_places, swatch_order
 
-# (output name, source tile, dark colour, light colour)
-RAMPS = [
-    ("lobby_side", LIMINAL / "wall_yellow_pattern.png", 0x7D7466, 0xEFE9DC),
-    ("lobby_floor", LIMINAL / "carpet_red_detail.png", 0x9A938A, 0xD9D4CB),
-    ("lobby_cap", URBAN / "concrete.png", 0x6E665B, 0xB5AC9C),
-    # Rush Hour Platform props: concrete #6B6B66 family, steel, worn bench slats
-    ("platform_concrete", URBAN / "concrete.png", 0x3C3D3A, 0x77776F),
-    ("platform_metal", URBAN / "metal.png", 0x34383C, 0x6E747A),
-    ("platform_planks", URBAN / "planks.png", 0x3F2E22, 0x80603F),
-]
-
-# place -> swatches (name, colour), at most 16
-PALETTES = {
-    "lobby": [
-        ("wood", 0x5E4232),
-        ("wood_dark", 0x45302A),
-        ("upholstery", 0x6E2A2A),
-        ("upholstery_dark", 0x4F1F21),
-        ("brass", 0xC9A04A),
-        ("shade", 0xE8DFC8),
-        ("leaf", 0x4F6B4A),
-        ("pot", 0x8A5A3C),
-        ("pot_dark", 0x6B4430),
-        ("page", 0xE8DFC8),
-    ],
-}
-
+OUT = ENV / "tiles"
 SWATCH = 32
-GRID = 4
 NOISE = 0.06  # +-6% brightness per pixel
+COLORMAP_SIZE = 128
 
 
-def rgb(hex_colour: int) -> tuple[int, int, int]:
-    return ((hex_colour >> 16) & 255, (hex_colour >> 8) & 255, hex_colour & 255)
+def rgb(hex_colour: str) -> tuple[int, int, int]:
+    h = hex_colour.lstrip("#")
+    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
 
-def ramp(src: Path, dark: int, light: int) -> Image.Image:
-    im = Image.open(src).convert("RGBA").convert("RGB")  # palette PNGs with transparency go via RGBA
+def source_texture(spec: dict, stem: str) -> Path:
+    """The kit texture named <stem>.png, from the first kit the place uses that has one."""
+    for kit in kits_of(spec):
+        path = KENNEY / kit / "models/Textures" / f"{stem}.png"
+        if path.is_file():
+            return path
+    raise SystemExit(f"{spec['place']}: no kit texture {stem}.png in {kits_of(spec)}")
+
+
+def ramp(src: Path, dark: str, light: str) -> Image.Image:
+    im = (
+        Image.open(src).convert("RGBA").convert("RGB")
+    )  # palette PNGs with transparency go via RGBA
     raw = im.tobytes()
-    lum = [0.299 * raw[i] + 0.587 * raw[i + 1] + 0.114 * raw[i + 2] for i in range(0, len(raw), 3)]
+    lum = [
+        0.299 * raw[i] + 0.587 * raw[i + 1] + 0.114 * raw[i + 2]
+        for i in range(0, len(raw), 3)
+    ]
     ordered = sorted(lum)
     lo = ordered[int(len(ordered) * 0.02)]
     hi = ordered[int(len(ordered) * 0.98)]
@@ -75,13 +65,29 @@ def ramp(src: Path, dark: int, light: int) -> Image.Image:
     return out
 
 
-def palette(swatches: list[tuple[str, int]], seed: str) -> Image.Image:
-    if len(swatches) > GRID * GRID:
-        raise SystemExit(f"palette has {len(swatches)} swatches, max {GRID * GRID}")
+def muted_colormap(saturation: float, value: float) -> Image.Image:
+    im = (
+        Image.open(KENNEY / "mini-arcade/models/Textures/colormap.png")
+        .convert("RGBA")
+        .convert("RGB")
+    )
+    im = im.resize((COLORMAP_SIZE, COLORMAP_SIZE), Image.NEAREST)
+    raw = im.tobytes()
+    pixels = []
+    for i in range(0, len(raw), 3):
+        h, s, v = colorsys.rgb_to_hsv(raw[i] / 255, raw[i + 1] / 255, raw[i + 2] / 255)
+        r2, g2, b2 = colorsys.hsv_to_rgb(h, s * saturation, v * value)
+        pixels.append((round(r2 * 255), round(g2 * 255), round(b2 * 255)))
+    out = Image.new("RGB", im.size)
+    out.putdata(pixels)
+    return out
+
+
+def palette(colours: list[str], seed: str) -> Image.Image:
     rng = random.Random(seed)
     im = Image.new("RGB", (SWATCH * GRID, SWATCH * GRID), (255, 0, 255))
     px = im.load()
-    for i, (_, colour) in enumerate(swatches):
+    for i, colour in enumerate(colours):
         base = rgb(colour)
         x0, y0 = (i % GRID) * SWATCH, (i // GRID) * SWATCH
         for y in range(SWATCH):
@@ -93,12 +99,26 @@ def palette(swatches: list[tuple[str, int]], seed: str) -> Image.Image:
 
 def main() -> None:
     OUT.mkdir(parents=True, exist_ok=True)
-    for name, src, dark, light in RAMPS:
-        ramp(src, dark, light).save(OUT / f"{name}.png")
-        print(f"[env_textures] {name}.png <- {src.name}")
-    for place, swatches in PALETTES.items():
-        palette(swatches, seed=place).save(OUT / f"{place}_props.png")
-        print(f"[env_textures] {place}_props.png ({len(swatches)} swatches)")
+    for key, spec in load_places().items():
+        written = []
+        for slot, (src, dark, light) in spec.get("terrain", {}).items():
+            ramp(ENV / src, dark, light).save(OUT / f"{key}_{slot}.png")
+            written.append(slot)
+        for stem, (dark, light) in spec.get("ramps", {}).items():
+            ramp(source_texture(spec, stem), dark, light).save(
+                OUT / f"{key}_{stem}.png"
+            )
+            written.append(stem)
+        if "colormap" in spec:
+            muted_colormap(
+                spec["colormap"]["saturation"], spec["colormap"]["value"]
+            ).save(OUT / f"{key}_colormap.png")
+            written.append("colormap")
+        colours = swatch_order(spec)
+        if colours:
+            palette(colours, seed=key).save(OUT / f"{key}_props.png")
+            written.append(f"props({len(colours)})")
+        print(f"[env_textures] {key}: {', '.join(written)}")
 
 
 if __name__ == "__main__":

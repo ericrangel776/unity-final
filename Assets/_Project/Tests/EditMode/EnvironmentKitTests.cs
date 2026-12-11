@@ -19,7 +19,8 @@ namespace DeckArpg.Tests.EditMode
     {
         private const int MaxTrianglesPerPiece = 200;
         private const int MaxEnvironmentTexture = 128;
-        private const int MaxPropTrianglesPerPlace = 1500;
+        // Obstacles + ledge decor; with the kit (~600 visible) it keeps a room inside the spec's 6-8k tris.
+        private const int MaxPropTrianglesPerPlace = 6000;
 
         [TestCase(ArtImportRules.EnvironmentRoot + "kit_shared.fbx", true)]
         [TestCase(ArtImportRules.EnvironmentRoot + "Props/lobby_desk.fbx", true)]
@@ -111,7 +112,7 @@ namespace DeckArpg.Tests.EditMode
                 var importer = AssetImporter.GetAtPath(path) as ModelImporter;
                 Assert.IsNotNull(importer, $"{r.Place}: {path} is imported");
                 Assert.IsTrue(ArtImportRules.IsStaticModel(path), path);
-                Assert.IsFalse(importer.addCollider, $"{path}: look only, no mesh colliders");
+                Assert.IsFalse(importer.addCollider, $"{path}: no mesh colliders (RoomDressing adds a box to each OB_ piece)");
                 var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
                 Assert.IsEmpty(model.GetComponentsInChildren<Collider>(true), path);
                 int tris = model.GetComponentsInChildren<MeshFilter>(true).Sum(f => (int)f.sharedMesh.triangles.Length / 3);

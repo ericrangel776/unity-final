@@ -19,6 +19,11 @@ ModelImporter:
       assembly: UnityEngine.CoreModule
       name: MAT_Platform_Planks
     second: {fileID: 2100000, guid: e30b81bc53cf5de4091709e5450394c8, type: 2}
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: MAT_Platform_WallLines
+    second: {fileID: 2100000, guid: 1133e33cea08f4841b80bdf3743ea4d7, type: 2}
   materials:
     materialImportMode: 2
     materialName: 0

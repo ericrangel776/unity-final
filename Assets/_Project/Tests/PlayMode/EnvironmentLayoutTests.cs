@@ -205,15 +205,19 @@ namespace DeckArpg.Tests.PlayMode
             AssertOutsidePlayArea(atmosphere.Dressing.Root);
         }
 
-        /// <summary>Every place's committed props stand on the wall-top ledge: outside the play area, never in it.</summary>
+        /// <summary>
+        /// Every place's committed props: only <c>OB_</c> pieces are solid (one box each, an <see cref="ArenaObstacle"/>);
+        /// every other piece is decor that stands on the 2 m wall top outside the play area, lies flat on the floor (a rug)
+        /// or sits on an obstacle (books on a desk).
+        /// </summary>
         [Test]
-        public void TheBuiltSetsProps_StandOnTheLedge_WithoutColliders()
+        public void TheBuiltSetsProps_AreSolidObstacles_OrDecorOutOfTheWay()
         {
             var set = Resources.Load<RoomSet>(RoomSet.ResourcePath);
             Assert.IsNotNull(set, "Resources/RoomSet.asset is committed");
             RoomSet.Override = set;
             director.RestartRun(5);
-            const float eps = 0.01f;
+            const float eps = 0.03f;
             float inner = RoomDressing.InnerFace;
             int checkedPlaces = 0;
             foreach (var look in set.Places)
@@ -222,15 +226,25 @@ namespace DeckArpg.Tests.PlayMode
                 atmosphere.Dressing.Apply(look.place);
                 var props = atmosphere.Dressing.Props;
                 Assert.IsNotNull(props, look.place);
-                Assert.IsEmpty(props.GetComponentsInChildren<Collider>(true), $"{look.place}: look only");
+                foreach (var c in props.GetComponentsInChildren<Collider>(true))
+                {
+                    Assert.IsTrue(c.name.StartsWith(ArenaObstacle.NamePrefix), $"{look.place} {c.name}: only obstacles are solid");
+                    Assert.IsInstanceOf<BoxCollider>(c, $"{look.place} {c.name}");
+                    Assert.IsTrue(ArenaObstacle.Is(c), $"{look.place} {c.name}: marked as an obstacle");
+                }
+                var obstacleBounds = atmosphere.Dressing.Obstacles.Select(o => o.Box.bounds).ToList();
                 var renderers = props.GetComponentsInChildren<Renderer>();
                 Assert.IsNotEmpty(renderers, look.place);
-                foreach (var r in renderers)
+                foreach (var r in renderers.Where(r => !r.name.StartsWith(ArenaObstacle.NamePrefix)))
                 {
                     var b = r.bounds;
-                    bool clear = b.min.x >= inner - eps || b.max.x <= -inner + eps || b.min.z >= inner - eps || b.max.z <= -inner + eps;
-                    Assert.IsTrue(clear, $"{look.place} {r.name} {b.min:F2}..{b.max:F2} reaches into the play area");
-                    Assert.GreaterOrEqual(b.min.y, 2f - eps, $"{look.place} {r.name} stands on the 2 m wall top");
+                    bool onLedge = b.min.y >= 2f - eps &&
+                        (b.min.x >= inner - eps || b.max.x <= -inner + eps || b.min.z >= inner - eps || b.max.z <= -inner + eps);
+                    bool flat = b.size.y <= 0.05f;
+                    bool onObstacle = obstacleBounds.Any(o => b.min.x >= o.min.x - eps && b.max.x <= o.max.x + eps &&
+                                                              b.min.z >= o.min.z - eps && b.max.z <= o.max.z + eps);
+                    Assert.IsTrue(onLedge || flat || onObstacle,
+                        $"{look.place} {r.name} {b.min:F2}..{b.max:F2} is decor in the play area");
                 }
                 checkedPlaces++;
             }

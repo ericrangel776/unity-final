@@ -116,19 +116,33 @@ namespace DeckArpg.Tests.PlayMode
             TrainingDummyEnemy.DebugFreezeAI = true;
             try
             {
-                // The Lobby (run start), then each dressed room: greybox, dressed, and dressed from the far corner where
-                // the north and east ledges (the props) fill the frame.
-                var corner = new Vector3(6f, 0f, 6f);
-                foreach (var kind in new MapCardKind?[] { null, MapCardKind.Vanguard })
+                // Every place (the Lobby at run start, then each room kind): dressed in the room's opening shot, from the
+                // middle (both obstacle bands) and from the north end of the clear lane, where the north and east ledges
+                // (the decor) fill the frame. The Lobby and the Platform also get the greybox for comparison.
+                var corner = new Vector3(3f, 0f, 7f);
+                var middle = new Vector3(0f, 0f, -1f);
+                var kinds = new MapCardKind?[]
+                {
+                    null, MapCardKind.Vanguard, MapCardKind.Hexfire, MapCardKind.KindledGround, MapCardKind.BountyWind,
+                    MapCardKind.Shop, MapCardKind.Forge, MapCardKind.Rest, MapCardKind.EliteTrial, MapCardKind.Boss
+                };
+                foreach (var kind in kinds)
                 {
                     string name = kind == null ? "env_lobby" : $"env_{kind.Value.ToString().ToLowerInvariant()}";
-                    foreach (bool dressed in new[] { false, true })
+                    bool compare = kind == null || kind == MapCardKind.Vanguard;
+                    foreach (bool dressed in compare ? new[] { false, true } : new[] { true })
                     {
                         RoomSet.ForceNone = !dressed;
                         director.RestartRun(5);
                         if (kind != null) yield return Enter(kind.Value);
                         else yield return Settle();
                         yield return Capture(dir, name + (dressed ? "_dressed_retro" : "_greybox_retro"));
+                        if (dressed)
+                        {
+                            RunTestHelpers.Place(director.Player, middle);
+                            yield return Settle();
+                            yield return Capture(dir, name + "_dressed_middle_retro");
+                        }
                         RunTestHelpers.Place(director.Player, corner);
                         yield return Settle();
                         yield return Capture(dir, name + (dressed ? "_dressed_corner_retro" : "_greybox_corner_retro"));

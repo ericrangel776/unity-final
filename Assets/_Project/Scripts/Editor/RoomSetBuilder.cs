@@ -52,20 +52,37 @@ namespace DeckArpg.Editor
         private const string Urban = "kenney/retro-urban-kit/models/Textures/";
         private const string Tiles = "tiles/";
 
-        /// <summary>The places dressed so far (step 6 adds the rest). Tints keep surfaces muted (palette rule 1).</summary>
+        /// <summary>
+        /// Every place (docs/specs/m5.5-environment.md). Terrain tiles come from <c>tiles/&lt;key&gt;_side|cap|floor.png</c>
+        /// (ArtSource/tools/build_env_textures.py, from ArtSource/environment/places.json) and props from
+        /// <c>&lt;key&gt;_props.fbx</c> (ArtSource/tools/build_place_props.py). Rush Hour Platform keeps its checkpoint 3
+        /// surfaces (raw Kenney tiles, tinted).
+        /// </summary>
         public static readonly Recipe[] Recipes =
         {
-            new Recipe(RoomPalette.RunStart.Place,
-                side: new Slot(Tiles + "lobby_side.png"),
-                cap: new Slot(Tiles + "lobby_cap.png"),
-                floor: new Slot(Tiles + "lobby_floor.png"),
-                props: "lobby_props.fbx"),
+            Ramped(RoomPalette.RunStart.Place, "lobby"),
             new Recipe(RoomPalette.For(MapCardKind.Vanguard).Place,
                 side: new Slot(Liminal + "wall_concrete_dirt.png", new Color(0.78f, 0.78f, 0.80f)), // no large light surface (palette rule 2)
                 cap: new Slot(Urban + "concrete.png", new Color(0.30f, 0.31f, 0.30f)),
                 floor: new Slot(Urban + "tiles.png", new Color(0.62f, 0.85f, 0.72f)),
                 props: "platform_props.fbx"),
+            Ramped(RoomPalette.For(MapCardKind.Hexfire).Place, "arcade"),
+            Ramped(RoomPalette.For(MapCardKind.KindledGround).Place, "rooftop"),
+            Ramped(RoomPalette.For(MapCardKind.BountyWind).Place, "lost_and_found"),
+            Ramped(RoomPalette.For(MapCardKind.Shop).Place, "vendo"),
+            Ramped(RoomPalette.For(MapCardKind.Forge).Place, "copy_shop"),
+            Ramped(RoomPalette.For(MapCardKind.Rest).Place, "laundromat"),
+            Ramped(RoomPalette.For(MapCardKind.EliteTrial).Place, "house_trial"),
+            Ramped(RoomPalette.For(MapCardKind.Boss).Place, "belfry"),
         };
+
+        /// <summary>A place whose terrain is its palette-ramped tiles and whose props are <c>&lt;key&gt;_props.fbx</c>.</summary>
+        private static Recipe Ramped(string place, string key) =>
+            new Recipe(place,
+                side: new Slot(Tiles + key + "_side.png"),
+                cap: new Slot(Tiles + key + "_cap.png"),
+                floor: new Slot(Tiles + key + "_floor.png"),
+                props: key + "_props.fbx");
 
         [MenuItem("DeckArpg/Art/Build Room Set")]
         public static void BuildMenu()
