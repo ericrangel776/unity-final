@@ -27,8 +27,13 @@ MonoBehaviour:
     materials:
     - {fileID: 2100000, guid: d41ab6f4010993e458c787c9f1f3a21c, type: 2}
   places:
+  - place: The Lobby
+    side: {fileID: 2100000, guid: 7533a85805a7b91409f73cccefe1e0a8, type: 2}
+    cap: {fileID: 2100000, guid: 6c1944e4558b3404d8bfd55eaa70bc2c, type: 2}
+    floor: {fileID: 2100000, guid: ef36fa3d576cfe040a3f2af398e8bcc3, type: 2}
+    props: {fileID: 919132149155446097, guid: b324d01739bde3d4ebbf9f672bdf152a, type: 3}
   - place: Rush Hour Platform
     side: {fileID: 2100000, guid: 68e3d7dd282a68743bd2b84cb105868d, type: 2}
     cap: {fileID: 2100000, guid: f9d6d26342621c24dad3471c18811421, type: 2}
     floor: {fileID: 2100000, guid: 5e6a94f577de6304fb28a9684ce636eb, type: 2}
-    props: {fileID: 0}
+    props: {fileID: 919132149155446097, guid: 384abcb13c32dd84bb606936c49c4406, type: 3}

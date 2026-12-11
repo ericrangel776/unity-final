@@ -116,21 +116,27 @@ namespace DeckArpg.Tests.PlayMode
             TrainingDummyEnemy.DebugFreezeAI = true;
             try
             {
-                foreach (var kind in new[] { MapCardKind.Vanguard })
+                // The Lobby (run start), then each dressed room: greybox, dressed, and dressed from the far corner where
+                // the north and east ledges (the props) fill the frame.
+                var corner = new Vector3(6f, 0f, 6f);
+                foreach (var kind in new MapCardKind?[] { null, MapCardKind.Vanguard })
                 {
-                    string name = $"env_{kind.ToString().ToLowerInvariant()}";
-                    RoomSet.ForceNone = true;
-                    director.RestartRun(5);
-                    yield return Enter(kind);
-                    yield return Capture(dir, name + "_greybox_retro");
-
-                    RoomSet.ForceNone = false;
-                    director.RestartRun(5);
-                    yield return Enter(kind);
-                    yield return Capture(dir, name + "_dressed_retro");
-                    RetroSettings.Enabled = false;
-                    yield return Capture(dir, name + "_dressed_clean");
-                    RetroSettings.Enabled = true;
+                    string name = kind == null ? "env_lobby" : $"env_{kind.Value.ToString().ToLowerInvariant()}";
+                    foreach (bool dressed in new[] { false, true })
+                    {
+                        RoomSet.ForceNone = !dressed;
+                        director.RestartRun(5);
+                        if (kind != null) yield return Enter(kind.Value);
+                        else yield return Settle();
+                        yield return Capture(dir, name + (dressed ? "_dressed_retro" : "_greybox_retro"));
+                        RunTestHelpers.Place(director.Player, corner);
+                        yield return Settle();
+                        yield return Capture(dir, name + (dressed ? "_dressed_corner_retro" : "_greybox_corner_retro"));
+                        if (!dressed) continue;
+                        RetroSettings.Enabled = false;
+                        yield return Capture(dir, name + "_dressed_corner_clean");
+                        RetroSettings.Enabled = true;
+                    }
                 }
             }
             finally

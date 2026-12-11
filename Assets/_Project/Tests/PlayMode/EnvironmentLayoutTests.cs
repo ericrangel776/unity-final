@@ -205,6 +205,38 @@ namespace DeckArpg.Tests.PlayMode
             AssertOutsidePlayArea(atmosphere.Dressing.Root);
         }
 
+        /// <summary>Every place's committed props stand on the wall-top ledge: outside the play area, never in it.</summary>
+        [Test]
+        public void TheBuiltSetsProps_StandOnTheLedge_WithoutColliders()
+        {
+            var set = Resources.Load<RoomSet>(RoomSet.ResourcePath);
+            Assert.IsNotNull(set, "Resources/RoomSet.asset is committed");
+            RoomSet.Override = set;
+            director.RestartRun(5);
+            const float eps = 0.01f;
+            float inner = RoomDressing.InnerFace;
+            int checkedPlaces = 0;
+            foreach (var look in set.Places)
+            {
+                if (look.props == null) continue;
+                atmosphere.Dressing.Apply(look.place);
+                var props = atmosphere.Dressing.Props;
+                Assert.IsNotNull(props, look.place);
+                Assert.IsEmpty(props.GetComponentsInChildren<Collider>(true), $"{look.place}: look only");
+                var renderers = props.GetComponentsInChildren<Renderer>();
+                Assert.IsNotEmpty(renderers, look.place);
+                foreach (var r in renderers)
+                {
+                    var b = r.bounds;
+                    bool clear = b.min.x >= inner - eps || b.max.x <= -inner + eps || b.min.z >= inner - eps || b.max.z <= -inner + eps;
+                    Assert.IsTrue(clear, $"{look.place} {r.name} {b.min:F2}..{b.max:F2} reaches into the play area");
+                    Assert.GreaterOrEqual(b.min.y, 2f - eps, $"{look.place} {r.name} stands on the 2 m wall top");
+                }
+                checkedPlaces++;
+            }
+            Assert.Greater(checkedPlaces, 0, "at least one place has props");
+        }
+
         private static void AssertOutsidePlayArea(GameObject root)
         {
             const float eps = 0.01f;

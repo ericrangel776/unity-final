@@ -19,12 +19,15 @@ namespace DeckArpg.Editor
         public const string SetPath = "Assets/_Project/Resources/" + RoomSet.ResourcePath + ".asset";
         public const string PlaceTextureRoot = ArtImportRules.EnvironmentTextureRoot + "Places/";
         public const string PlaceMaterialRoot = ArtImportRules.MaterialRoot + "Environment/Places/";
-        public const string KenneyRoot = "ArtSource/environment/kenney/";
+        /// <summary>Tiles are read from here: the Kenney CC0 sources (<c>kenney/</c>) or the place-recoloured tiles
+        /// <c>ArtSource/tools/build_env_textures.py</c> writes (<c>tiles/</c>).</summary>
+        public const string TileRoot = "ArtSource/environment/";
+        public const string PropsRoot = ArtImportRules.EnvironmentRoot + "Props/";
         public const string WallSegmentMesh = "SM_Wall_Seg";
         public const string WallCornerMesh = "SM_Wall_Corner";
         public const string FloorMesh = "SM_Floor";
 
-        /// <summary>One slot of a place: a Kenney tile (path under <see cref="KenneyRoot"/>) and a multiply tint.</summary>
+        /// <summary>One slot of a place: a tile (path under <see cref="TileRoot"/>) and a multiply tint.</summary>
         public readonly struct Slot
         {
             public readonly string Tile;
@@ -37,19 +40,31 @@ namespace DeckArpg.Editor
         {
             public readonly string Place;
             public readonly Slot Side, Cap, Floor;
-            public Recipe(string place, Slot side, Slot cap, Slot floor) { Place = place; Side = side; Cap = cap; Floor = floor; }
+            /// <summary>The place's props model under <see cref="PropsRoot"/> (exported from <c>props_*.blend</c>), or null.</summary>
+            public readonly string Props;
+            public Recipe(string place, Slot side, Slot cap, Slot floor, string props = null)
+            {
+                Place = place; Side = side; Cap = cap; Floor = floor; Props = props;
+            }
         }
 
-        private const string Liminal = "retro-textures-liminal/textures/";
-        private const string Urban = "retro-urban-kit/models/Textures/";
+        private const string Liminal = "kenney/retro-textures-liminal/textures/";
+        private const string Urban = "kenney/retro-urban-kit/models/Textures/";
+        private const string Tiles = "tiles/";
 
         /// <summary>The places dressed so far (step 6 adds the rest). Tints keep surfaces muted (palette rule 1).</summary>
         public static readonly Recipe[] Recipes =
         {
+            new Recipe(RoomPalette.RunStart.Place,
+                side: new Slot(Tiles + "lobby_side.png"),
+                cap: new Slot(Tiles + "lobby_cap.png"),
+                floor: new Slot(Tiles + "lobby_floor.png"),
+                props: "lobby_props.fbx"),
             new Recipe(RoomPalette.For(MapCardKind.Vanguard).Place,
-                side: new Slot(Liminal + "wall_concrete_dirt.png"),
+                side: new Slot(Liminal + "wall_concrete_dirt.png", new Color(0.78f, 0.78f, 0.80f)), // no large light surface (palette rule 2)
                 cap: new Slot(Urban + "concrete.png", new Color(0.30f, 0.31f, 0.30f)),
-                floor: new Slot(Urban + "tiles.png", new Color(0.62f, 0.85f, 0.72f))),
+                floor: new Slot(Urban + "tiles.png", new Color(0.62f, 0.85f, 0.72f)),
+                props: "platform_props.fbx"),
         };
 
         [MenuItem("DeckArpg/Art/Build Room Set")]
@@ -92,6 +107,7 @@ namespace DeckArpg.Editor
                     side = PlaceMaterial(recipe.Place, "Side", recipe.Side, MaterialNamed(seg, RoomSet.SideMaterial)),
                     cap = PlaceMaterial(recipe.Place, "Cap", recipe.Cap, MaterialNamed(seg, RoomSet.CapMaterial)),
                     floor = PlaceMaterial(recipe.Place, "Floor", recipe.Floor, MaterialNamed(floor, RoomSet.FloorMaterial)),
+                    props = PropsModel(recipe.Props),
                 });
             }
             EditorUtility.SetDirty(set);
@@ -109,6 +125,20 @@ namespace DeckArpg.Editor
                 return null;
             }
             return new RoomKitPiece { mesh = filter.sharedMesh, materials = renderer.sharedMaterials };
+        }
+
+        /// <summary>The props model with its DS Lit materials bound (ArtMaterialBinder), or null if the recipe has none.</summary>
+        private static GameObject PropsModel(string file)
+        {
+            if (string.IsNullOrEmpty(file)) return null;
+            string path = PropsRoot + file;
+            if (AssetImporter.GetAtPath(path) == null)
+            {
+                Debug.LogError($"Missing props model {path}: export its props_*.blend first.");
+                return null;
+            }
+            ArtMaterialBinder.Bind(path);
+            return AssetDatabase.LoadAssetAtPath<GameObject>(path);
         }
 
         private static Material MaterialNamed(RoomKitPiece piece, string name) => piece.materials.FirstOrDefault(m => m != null && m.name == name);
@@ -142,10 +172,10 @@ namespace DeckArpg.Editor
 
         private static Texture2D CopyTile(string tile, string fileName)
         {
-            string source = Path.Combine(Directory.GetCurrentDirectory(), KenneyRoot + tile);
+            string source = Path.Combine(Directory.GetCurrentDirectory(), TileRoot + tile);
             if (!File.Exists(source))
             {
-                Debug.LogError($"Missing tile {KenneyRoot + tile}.");
+                Debug.LogError($"Missing tile {TileRoot + tile}.");
                 return null;
             }
             StarterContentBuilder.EnsureFolder(PlaceTextureRoot.TrimEnd('/'));

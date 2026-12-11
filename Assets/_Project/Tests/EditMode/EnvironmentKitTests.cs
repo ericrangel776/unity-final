@@ -19,6 +19,7 @@ namespace DeckArpg.Tests.EditMode
     {
         private const int MaxTrianglesPerPiece = 200;
         private const int MaxEnvironmentTexture = 128;
+        private const int MaxPropTrianglesPerPlace = 1500;
 
         [TestCase(ArtImportRules.EnvironmentRoot + "kit_shared.fbx", true)]
         [TestCase(ArtImportRules.EnvironmentRoot + "Props/lobby_desk.fbx", true)]
@@ -80,19 +81,42 @@ namespace DeckArpg.Tests.EditMode
             foreach (var look in set.Places)
             {
                 CollectionAssert.Contains(places, look.place, "a look is keyed by a RoomPalette place");
-                foreach (var m in new[] { look.side, look.cap, look.floor }.Where(m => m != null))
+                var props = look.props != null
+                    ? look.props.GetComponentsInChildren<Renderer>(true).SelectMany(r => r.sharedMaterials)
+                    : Enumerable.Empty<Material>();
+                foreach (var m in new[] { look.side, look.cap, look.floor }.Where(m => m != null).Concat(props))
+                {
+                    Assert.IsNotNull(m, $"{look.place}: every props slot has a material");
                     StringAssert.StartsWith("DeckArpg/DS", m.shader.name, $"{look.place} {m.name}");
+                }
             }
             foreach (var m in set.WallSegment.materials.Concat(set.WallCorner.materials).Concat(set.Floor.materials))
                 StringAssert.StartsWith("DeckArpg/DS", m.shader.name, m.name);
         }
 
         [Test]
-        public void EveryRecipeTile_IsInTheKenneySources()
+        public void EveryRecipeTile_IsInTheArtSources()
         {
             foreach (var r in RoomSetBuilder.Recipes)
             foreach (var slot in new[] { r.Side, r.Cap, r.Floor })
-                Assert.IsTrue(File.Exists(RoomSetBuilder.KenneyRoot + slot.Tile), $"{r.Place}: {slot.Tile}");
+                Assert.IsTrue(File.Exists(RoomSetBuilder.TileRoot + slot.Tile), $"{r.Place}: {slot.Tile}");
+        }
+
+        [Test]
+        public void EveryRecipeProps_IsAnImportedStaticModel_WithoutColliders()
+        {
+            foreach (var r in RoomSetBuilder.Recipes.Where(r => r.Props != null))
+            {
+                string path = RoomSetBuilder.PropsRoot + r.Props;
+                var importer = AssetImporter.GetAtPath(path) as ModelImporter;
+                Assert.IsNotNull(importer, $"{r.Place}: {path} is imported");
+                Assert.IsTrue(ArtImportRules.IsStaticModel(path), path);
+                Assert.IsFalse(importer.addCollider, $"{path}: look only, no mesh colliders");
+                var model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.IsEmpty(model.GetComponentsInChildren<Collider>(true), path);
+                int tris = model.GetComponentsInChildren<MeshFilter>(true).Sum(f => (int)f.sharedMesh.triangles.Length / 3);
+                Assert.LessOrEqual(tris, MaxPropTrianglesPerPlace, $"{r.Place}: props triangle budget");
+            }
         }
 
         [Test]
