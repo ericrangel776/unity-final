@@ -11,20 +11,25 @@ namespace DeckArpg.UI
     /// (left / stocked / spent / deleted / burned) and the SLEIGHT / RELOADING / EXHAUSTED label. The queue order stays
     /// hidden. Binds on <see cref="RunDirector.BossSpawned"/>, hides when there's no live boss. Polls in LateUpdate
     /// (HP, posture and timers change every frame). Sorted below the run screens, so they hide it like the rest.
+    /// M5.9 look: "BELFRY" in display text on a card-back tab with a Clubs seal pip, an ivory HP bar with a gold posture
+    /// line, the hand as Chip faces, and the 15-card deck as a row of Chip faces: card backs while still to play, flipped
+    /// to their state's colour once milled (stocked, spent, deleted, burned).
     /// </summary>
     public sealed class BossHudView : MonoBehaviour
     {
         public const int SortingOrder = 2;
         public const string BossName = "BELFRY";
-        private const float Width = 760f;
+        /// <summary>Layout in UI px; the bar hangs just under the run strip.</summary>
+        private const int WidthPx = 300, HeightPx = 66, BarX = 104, DeckX = 62, DeckPitch = 15;
+        private const float Width = WidthPx * 3f;
+        private static int K => PixelGrid.RefUnitsPerUiPixel;
         private const int PipCount = RunContent.BossDeckSize;
 
         // See-through: the boss often stands right under the bar with the isometric camera.
-        private static readonly Color Back = new Color(0.05f, 0.06f, 0.08f, 0.55f);
-        private static readonly Color HpColor = new Color(0.85f, 0.2f, 0.2f);
-        private static readonly Color PostureColor = new Color(1f, 0.8f, 0.3f);
-        private static readonly Color BarBack = new Color(0.15f, 0.15f, 0.15f, 0.9f);
-        private static readonly Color EmptyCard = new Color(0.15f, 0.15f, 0.15f, 0.6f);
+        private const float BackAlpha = 0.55f;
+        private static readonly Color HpColor = UiPalette.Ivory;
+        private static readonly Color PostureColor = UiPalette.Gold;
+        private static readonly Color BarBack = UiPalette.FeltLine;
         public static readonly Color SleightColor = new Color(0.75f, 0.35f, 1f);
         public static readonly Color ReloadColor = new Color(0.4f, 0.85f, 1f);
         public static readonly Color ExhaustedColor = new Color(1f, 0.45f, 0.2f);
@@ -36,9 +41,10 @@ namespace DeckArpg.UI
         private GameObject panel;
         private Image hpFill, postureFill;
         private Text nameText, stateText, counterText;
-        private readonly Image[] handCards = new Image[DeckCycle.HandSize];
-        private readonly Text[] handValues = new Text[DeckCycle.HandSize];
-        private readonly Image[] pips = new Image[PipCount];
+        private readonly CardFaceView[] handCards = new CardFaceView[DeckCycle.HandSize];
+        private readonly CardFaceView[] pips = new CardFaceView[PipCount];
+        private readonly RuntimeCardInstance[] shownHand = new RuntimeCardInstance[DeckCycle.HandSize];
+        private readonly string[] shownHandValues = { "-", "-", "-" }; // never a real value: the first refresh draws
         private readonly List<BossPip> pipState = new List<BossPip>();
         private (BossState state, int tenths, int sleight) shownState = ((BossState)(-1), -1, -1);
         private (int left, int stocked, int spent, int deleted, int burned, bool midCycle) shownCounter = (-1, -1, -1, -1, -1, false);
@@ -48,7 +54,9 @@ namespace DeckArpg.UI
         public string NameText => nameText.text;
         public string StateText => stateText.text;
         public string CounterText => counterText.text;
-        public string HandValue(int slot) => handValues[slot].text;
+        public string HandValue(int slot) => handCards[slot].Value.text;
+        /// <summary>The boss deck's chip for pip <paramref name="index"/>: a card back while that card is still to play.</summary>
+        public CardFaceView DeckChip(int index) => pips[index];
         public float HpFill01 => hpFill.rectTransform.localScale.x;
         public float PostureFill01 => postureFill.rectTransform.localScale.x;
         public IReadOnlyList<BossPip> Pips => pipState;
@@ -79,33 +87,40 @@ namespace DeckArpg.UI
         private void Build()
         {
             var canvas = UiFactory.CreateOverlayCanvas(transform, "BossHudCanvas", SortingOrder);
-            var rect = UiFactory.CreateImage(canvas.transform, "BossBar", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -150f), new Vector2(Width, 150f), Back).rectTransform;
+            var skin = UiSkin.Active;
+            var top = new Vector2(0.5f, 1f);
+            var rect = RunWidgets.HudPlate(canvas.transform, "BossBar", top, top,
+                new Vector2(0f, -(RunHudStripView.BottomFromTop + 2 * K)), new Vector2(Width, HeightPx * K), BackAlpha)
+                .rectTransform;
             panel = rect.gameObject;
 
-            nameText = Label(rect, "Name", new Vector2(16f, -6f), new Vector2(300f, 30f), 24, TextAnchor.UpperLeft, Color.white);
+            // Name on a card-back tab, with the Clubs seal pip.
+            var tab = UiFactory.CreateFrame(rect, "NameTab", new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(4 * K, -3 * K), new Vector2(96 * K, 18 * K), skin != null ? skin.TabCardBack : null,
+                skin != null ? Color.white : UiPalette.CardBack);
+            nameText = Label(tab.rectTransform, "Name", new Vector2(4 * K, 0f), new Vector2(78 * K, 18 * K),
+                UiType.Heading, TextAnchor.MiddleLeft, UiPalette.GoldLight);
             nameText.text = BossName;
-            stateText = Label(rect, "State", new Vector2(Width - 316f, -6f), new Vector2(300f, 30f), 24,
-                TextAnchor.UpperRight, Color.white);
+            var seal = UiFactory.CreateImage(tab.rectTransform, "Seal", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-4 * K, 0f), new Vector2(7 * K, 7 * K), UiPalette.Clubs);
+            if (skin != null) seal.sprite = skin.IconPipFull;
+            stateText = Label(rect, "State", new Vector2(BarX * K, -3 * K), new Vector2((WidthPx - BarX - 4) * K, 9 * K),
+                UiType.Caption, TextAnchor.MiddleRight, Color.white);
 
-            hpFill = Bar(rect, "Hp", -38f, 16f, HpColor);
-            postureFill = Bar(rect, "Posture", -58f, 8f, PostureColor);
+            hpFill = Bar(rect, "Hp", BarX, 14, WidthPx - BarX - 4, 6, HpColor);
+            postureFill = Bar(rect, "Posture", 4, 23, WidthPx - 8, 2, PostureColor);
 
-            // Hand: 3 face-up cards on the left.
+            // Hand: 3 face-up Chip faces on the left.
             for (int i = 0; i < DeckCycle.HandSize; i++)
-            {
-                handCards[i] = UiFactory.CreateImage(rect, $"BossCard{i + 1}", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(16f + i * 52f, -72f), new Vector2(46f, 64f), EmptyCard);
-                handValues[i] = UiFactory.CreateText(handCards[i].transform, "Value", 30, TextAnchor.MiddleCenter, Color.white);
-                UiFactory.ReadableOutline(handValues[i], 1.5f);
-            }
+                handCards[i] = CardFaceView.Create(rect, $"BossCard{i + 1}", CardFaceView.FaceSize.Chip,
+                    new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2((4 + i * 18) * K, -28 * K));
 
-            // Deck counter: 15 pips and a line of text.
+            // Deck: 15 Chip faces, overlapping by a pixel, and a line of text.
             for (int i = 0; i < PipCount; i++)
-                pips[i] = UiFactory.CreateImage(rect, $"Pip{i + 1}", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                    new Vector2(190f + i * 36f, -76f), new Vector2(30f, 30f), BarBack);
-            counterText = Label(rect, "Counter", new Vector2(190f, -112f), new Vector2(Width - 206f, 28f), 18,
-                TextAnchor.UpperLeft, new Color(1f, 1f, 1f, 0.85f));
+                pips[i] = CardFaceView.Create(rect, $"Pip{i + 1}", CardFaceView.FaceSize.Chip, new Vector2(0f, 1f),
+                    new Vector2(0f, 1f), new Vector2((DeckX + i * DeckPitch) * K, -28 * K));
+            counterText = Label(rect, "Counter", new Vector2(DeckX * K, -53 * K), new Vector2((WidthPx - DeckX - 4) * K, 9 * K),
+                UiType.Caption, TextAnchor.MiddleLeft, UiPalette.MutedOnFelt);
             panel.SetActive(false);
         }
 
@@ -116,13 +131,17 @@ namespace DeckArpg.UI
             return UiFactory.CreateText(r, name + "Text", fontSize, anchor, color);
         }
 
-        private static Image Bar(RectTransform parent, string name, float y, float height, Color color)
+        /// <summary>A bar in UI px: a 1-px ink edge, the felt-line track and the fill (scaled from the left).</summary>
+        private static Image Bar(RectTransform parent, string name, int x, int y, int width, int height, Color color)
         {
-            var size = new Vector2(Width - 32f, height);
-            UiFactory.CreateImage(parent, name + "Back", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, y), size, BarBack);
+            UiFactory.CreateImage(parent, name + "Edge", new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2((x - 1) * K, -(y - 1) * K), new Vector2((width + 2) * K, (height + 2) * K), UiPalette.Ink);
+            UiFactory.CreateImage(parent, name + "Back", new Vector2(0f, 1f), new Vector2(0f, 1f),
+                new Vector2(x * K, -y * K), new Vector2(width * K, height * K), BarBack);
             var fill = UiFactory.CreateImage(parent, name + "Fill", new Vector2(0f, 1f), new Vector2(0f, 1f),
-                new Vector2(16f, y), size, color);
+                new Vector2(x * K, -y * K), new Vector2(width * K, height * K), color);
             fill.rectTransform.pivot = new Vector2(0f, 1f); // scale from the left edge
+            fill.rectTransform.anchoredPosition = new Vector2(x * K, -y * K);
             return fill;
         }
 
@@ -157,8 +176,22 @@ namespace DeckArpg.UI
             {
                 var card = cycle.Hand[i];
                 if (card != null) inHand++;
-                handCards[i].color = card != null ? ElementColors.CardFace(card.Data.Element) : EmptyCard;
-                handValues[i].text = card != null ? RunUiText.Number(card.GetEffectiveValue()) : "";
+                var face = handCards[i];
+                string value = card != null ? RunUiText.Number(card.GetEffectiveValue()) : "";
+                if (card == shownHand[i] && value == shownHandValues[i]) continue; // unchanged
+                shownHand[i] = card;
+                shownHandValues[i] = value;
+                if (card == null)
+                {
+                    face.Clear();
+                    face.SetFrame(UiPalette.FeltRaised);
+                    face.SetDimmed(true);
+                }
+                else
+                {
+                    face.ShowCard(card.Data, value);
+                    face.Value.text = value;
+                }
             }
 
             int left = cycle.DrawCount + inHand;
@@ -170,7 +203,12 @@ namespace DeckArpg.UI
             pipState.AddRange(RunUiText.BossPips(left, cycle.StockCount, cycle.DiscardCount,
                 cycle.DeletedThisCycleCount, cycle.BurnedCount));
             for (int i = 0; i < PipCount; i++)
-                pips[i].color = i < pipState.Count ? PipColor(pipState[i]) : BarBack;
+            {
+                // Still to play: a card back. Milled: flipped face-up in its state's colour.
+                bool toPlay = i < pipState.Count && pipState[i] == BossPip.Left;
+                pips[i].SetBurned(toPlay);
+                if (!toPlay) pips[i].SetFrame(i < pipState.Count ? PipColor(pipState[i]) : BarBack);
+            }
             counterText.text = RunUiText.BossCounter(left, cycle.StockCount, cycle.DiscardCount,
                 cycle.DeletedThisCycleCount, cycle.BurnedCount, BossRules.ExhaustDeleteThreshold, midCycle);
         }
@@ -180,10 +218,10 @@ namespace DeckArpg.UI
         {
             switch (pip)
             {
-                case BossPip.Left: return new Color(0.9f, 0.9f, 0.9f);
+                case BossPip.Left: return UiPalette.Ivory;
                 case BossPip.Stocked: return SleightColor;
-                case BossPip.Spent: return new Color(0.35f, 0.35f, 0.38f);
-                case BossPip.Deleted: return new Color(0.95f, 0.2f, 0.25f);
+                case BossPip.Spent: return UiPalette.FeltRaised;
+                case BossPip.Deleted: return UiPalette.Oxblood;
                 default: return new Color(0.55f, 0.3f, 0.1f);
             }
         }

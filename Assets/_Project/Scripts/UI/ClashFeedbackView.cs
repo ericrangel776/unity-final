@@ -28,7 +28,8 @@ namespace DeckArpg.UI
         private const float ZeroBreakFlashAlpha = 0.45f;
         /// <summary>Counter popup sits above the victim's head, clear of the clash popup.</summary>
         private static readonly Vector3 CounterOffset = new Vector3(0f, 2.4f, 0f);
-        private static readonly Color PlayerWinColor = new Color(0.5f, 1f, 0.6f);
+        /// <summary>Clash words are gold with an ink outline; a break against the player stays red, so it reads as a loss.</summary>
+        private static readonly Color PlayerWinColor = UiPalette.Gold;
         private static readonly Color PlayerLoseColor = new Color(1f, 0.4f, 0.35f);
         private static readonly Color LoseFlashColor = new Color(1f, 0.15f, 0.1f);
         private static readonly Color CounterColor = new Color(1f, 0.82f, 0.25f);
@@ -149,6 +150,7 @@ namespace DeckArpg.UI
                 rect = UiFactory.CreateRect(canvas, name, Vector2.zero, new Vector2(0.5f, 0.5f),
                     Vector2.zero, new Vector2(400f, 80f));
                 text = UiFactory.CreateText(rect, name + "Text", NormalFontSize, TextAnchor.MiddleCenter, Color.white);
+                UiFactory.InkOutline(text);
                 text.enabled = false;
             }
 
@@ -156,7 +158,7 @@ namespace DeckArpg.UI
             {
                 text.text = message;
                 text.color = color;
-                text.fontSize = fontSize;
+                text.fontSize = UiFactory.DisplaySize(fontSize);
                 punchFrom = punch;
                 worldPosition = position;
                 duration = remaining = seconds;

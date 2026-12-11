@@ -183,6 +183,105 @@ namespace DeckArpg.Tests.PlayMode
             Assert.IsTrue(director.Player.InputBlocked, "the title holds the input");
         }
 
+        // ---- M5.9 layout (docs/specs/m5.9-step7-ship.md, part 1) ----
+
+        private static readonly string[] LedgerLabels =
+            { "Rooms cleared", "Average Intensity", "Pips", "Deck", "Relics" };
+
+        private void AddEveryRelic()
+        {
+            foreach (RelicId relic in Enum.GetValues(typeof(RelicId))) director.Run.AddRelic(relic);
+        }
+
+        /// <summary>Clears rooms 1-5, then dies in the boss room: the longest path and a full relic row.</summary>
+        private void LoseInTheBossRoom()
+        {
+            AddEveryRelic();
+            for (int room = 1; room < RunState.BossRoom; room++)
+            {
+                director.ChooseDoor(0);
+                ClearCurrentRoom();
+            }
+            director.ChooseDoor(0);
+            KillPlayer();
+        }
+
+        private void AssertLedgerRows()
+        {
+            var entries = new System.Collections.Generic.List<string>(end.LedgerEntries);
+            Assert.AreEqual(LedgerLabels.Length, end.LedgerRows.Count, "one ledger row per stat");
+            for (int i = 0; i < LedgerLabels.Length; i++)
+                StringAssert.StartsWith(LedgerLabels[i] + "|", entries[i]);
+            StringAssert.StartsWith($"Rooms cleared|{RunUiText.RoomsCleared(director.Run)}/{RunState.BossRoom}", entries[0]);
+            Assert.AreEqual($"Pips|{director.Run.Currency}", entries[2]);
+            Assert.AreEqual($"Deck|{director.Run.Deck.Count} cards", entries[3]);
+        }
+
+        private void AssertPageFitsAboveTheButtons()
+        {
+            // The page is centred in the band between the buttons and the HUD strip; at the 1080-unit reference height
+            // that band is 1080 - BandBottom - BandTopInset tall, and the page must fit inside it.
+            var page = end.Page;
+            Assert.AreSame(end.Band, page.parent, "the page sits in the band");
+            Assert.AreEqual(RunEndView.BandBottom, end.Band.offsetMin.y, 0.01f);
+            Assert.AreEqual(-RunEndView.BandTopInset, end.Band.offsetMax.y, 0.01f);
+            Assert.AreEqual(Vector2.zero, page.anchoredPosition, "centred in the band");
+            Assert.LessOrEqual(page.sizeDelta.y, 1080f - RunEndView.BandBottom - RunEndView.BandTopInset,
+                "the page overlaps the buttons or the HUD strip");
+            Assert.AreEqual(0f, Mathf.Repeat(page.sizeDelta.y, 6f), 0.01f, "an even number of grid steps keeps the edges on the grid");
+            var lastRow = end.LedgerRows[end.LedgerRows.Count - 1];
+            Assert.Greater(lastRow.sizeDelta.y, 0f);
+        }
+
+        private void AssertPageOnTheGrid()
+        {
+            foreach (var rect in end.Page.GetComponentsInChildren<RectTransform>(true))
+            {
+                Assert.AreEqual(0f, Mathf.Repeat(rect.anchoredPosition.x, 3f), 0.01f, rect.name + " x off the grid");
+                Assert.AreEqual(0f, Mathf.Repeat(rect.anchoredPosition.y, 3f), 0.01f, rect.name + " y off the grid");
+                Assert.AreEqual(0f, Mathf.Repeat(rect.sizeDelta.y, 3f), 0.01f, rect.name + " height off the grid");
+            }
+        }
+
+        [Test]
+        public void Victory_LedgerHasOneRowPerStat_AndNoRegister()
+        {
+            WinTheRun();
+            AssertLedgerRows();
+            Assert.IsFalse(end.RegisterShown, "the guest book shows only on a defeat");
+        }
+
+        [Test]
+        public void Defeat_LedgerHasOneRowPerStat_AndTheRegister()
+        {
+            director.ChooseDoor(0);
+            KillPlayer();
+            AssertLedgerRows();
+            Assert.IsTrue(end.RegisterShown);
+            StringAssert.Contains("Relics|None", string.Join("\n", end.LedgerEntries));
+        }
+
+        [Test]
+        public void Victory_WithEveryRelic_FitsOnePage_OnTheGrid()
+        {
+            AddEveryRelic();
+            WinTheRun();
+            Assert.AreEqual($"Relics|{RunUiText.Relics(director.Run.Relics, 0)}",
+                new System.Collections.Generic.List<string>(end.LedgerEntries)[4]);
+            AssertPageFitsAboveTheButtons();
+            AssertPageOnTheGrid();
+        }
+
+        [Test]
+        public void Defeat_InTheBossRoom_WithEveryRelic_FitsOnePage_OnTheGrid()
+        {
+            RetroSettings.Store.SetInt(GuestBook.AttemptsKey, 41); // a long tally
+            LoseInTheBossRoom();
+            Assert.IsTrue(end.RegisterShown);
+            AssertPageFitsAboveTheButtons();
+            AssertPageOnTheGrid();
+        }
+
         [Test]
         public void ReturnToTitle_IsClickOnly()
         {

@@ -28,6 +28,7 @@ namespace DeckArpg.Tests.PlayMode
             // The retro rows write saved settings: keep them off the user's real PlayerPrefs.
             savedStore = RetroSettings.Store;
             RetroSettings.Store = new MemorySettingsStore();
+            savedMotion = UiMotion.Enabled; // the "UI motion" row flips it
             yield return SceneManager.LoadSceneAsync(SceneName);
             yield return null;
             director = Object.FindAnyObjectByType<RunDirector>();
@@ -50,12 +51,15 @@ namespace DeckArpg.Tests.PlayMode
             }
             Time.timeScale = 1f;
             RetroSettings.Store = savedStore;
+            UiMotion.Enabled = savedMotion;
             var scene = SceneManager.GetSceneByName(SceneName);
             if (!scene.IsValid() || !scene.isLoaded) yield break;
             var empty = SceneManager.CreateScene("Empty_" + Guid.NewGuid().ToString("N"));
             SceneManager.SetActiveScene(empty);
             yield return SceneManager.UnloadSceneAsync(scene);
         }
+
+        private bool savedMotion;
 
         private void ResetDebugState()
         {
@@ -184,6 +188,19 @@ namespace DeckArpg.Tests.PlayMode
             Assert.IsFalse(numbers.enabled);
             menu.RunCommand(Cmd("Damage numbers"));
             Assert.IsTrue(numbers.enabled);
+        }
+
+        [Test]
+        public void UiMotionRow_TogglesTheSwitch_UnderTime()
+        {
+            var row = Cmd("UI motion");
+            Assert.AreEqual(DebugTab.Time, row.Tab);
+            bool before = UiMotion.Enabled;
+            Assert.AreEqual($"UI motion: {(before ? "ON" : "OFF")}", row.Label());
+            Assert.IsTrue(menu.RunCommand(row));
+            Assert.AreEqual(!before, UiMotion.Enabled);
+            Assert.IsTrue(menu.RunCommand(row));
+            Assert.AreEqual(before, UiMotion.Enabled);
         }
 
         [UnityTest]

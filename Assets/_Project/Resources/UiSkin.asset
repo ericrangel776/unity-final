@@ -1,0 +1,56 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d3093b5ccbfcff49a5962336d78d39f, type: 3}
+  m_Name: UiSkin
+  m_EditorClassIdentifier: DeckArpg.UI::DeckArpg.UI.UiSkin
+  displayFont: {fileID: 12800000, guid: b251199149889ce41b1da0abf0c99334, type: 3}
+  bodyFont: {fileID: 12800000, guid: 09d73845d4957b24fb3f3c88a256457d, type: 3}
+  panelFelt: {fileID: 21300000, guid: 36eab8c330e927849ae8f60d58a7d923, type: 3}
+  pageIvory: {fileID: 21300000, guid: 0380b7863ba1efd469b0a9ad5e98a4bd, type: 3}
+  slipFelt: {fileID: 21300000, guid: 55583774897def347b2930cbb0d7faae, type: 3}
+  slipIvory: {fileID: 21300000, guid: 27a1adbcb16359045a698bf8b7438b29, type: 3}
+  tabCardBack: {fileID: 21300000, guid: 667ff962d24a1ea4a9beab867bdef996, type: 3}
+  chipKey: {fileID: 21300000, guid: e02fc3e945e9cb846bb1a06380536303, type: 3}
+  plateTint: {fileID: 21300000, guid: 0bc10b703b0b80e41ac81673a1e302e0, type: 3}
+  cursorClub:
+  - {fileID: 21300000, guid: fd47de57b96bca5449fe5e0b53d72629, type: 3}
+  - {fileID: 21300000, guid: 67a404aca0271104daf792f6bc22b54e, type: 3}
+  iconArrowRight: {fileID: 21300000, guid: 50ebe928db15fca4abb98f08ef1b4f18, type: 3}
+  iconTriLeft: {fileID: 21300000, guid: dff5aef78fa249e46868614f47ea26d2, type: 3}
+  iconTriRight: {fileID: 21300000, guid: 995c7ddfab8515648b762b5a06ba1464, type: 3}
+  iconPipFull: {fileID: 21300000, guid: e637954ff5638474485e37c186f8eb60, type: 3}
+  iconPipEmpty: {fileID: 21300000, guid: 016e1bdf83cfede46b9c2ec7e94d00ca, type: 3}
+  iconEllipsisV: {fileID: 21300000, guid: d33b0893e8eaa1e43b91882778f85f7a, type: 3}
+  iconTimes: {fileID: 21300000, guid: 6289226b8f6765b4793e8c67b0f60ad6, type: 3}
+  wordmark: {fileID: 21300000, guid: eb488d6613171bb47ae9e47acf46df31, type: 3}
+  titleCards:
+  - {fileID: 21300000, guid: ea634a9bf7b3eff48ac56406d05c8725, type: 3}
+  - {fileID: 21300000, guid: b224c72ab2ccdff4aa30df797bda9552, type: 3}
+  - {fileID: 21300000, guid: 2a869da6352941a4ca3054519727c559, type: 3}
+  cardFull: {fileID: 21300000, guid: ba4c30d875891d24e95d62c94981273c, type: 3}
+  cardHand: {fileID: 21300000, guid: a9e92e53148311e4db328a27658817ec, type: 3}
+  cardChip: {fileID: 21300000, guid: df9b294428ce07544b32a84cc3478cda, type: 3}
+  cardBack: {fileID: 21300000, guid: 5b14817bee3fb5944a792edb2d7b4c57, type: 3}
+  foilBand:
+  - {fileID: 21300000, guid: 3226dfaf8f818224e93e7515cc73fe5b, type: 3}
+  - {fileID: 21300000, guid: c2870a154864bce498df46df27d58a14, type: 3}
+  - {fileID: 21300000, guid: b95e798d89b5dd64db82c1583c6446b2, type: 3}
+  - {fileID: 21300000, guid: 8a0f8b36f6f0d35458568b107553497f, type: 3}
+  shapeGlyphs:
+  - {fileID: 21300000, guid: 5912f27f464ed0a4f8fe390aa63353d8, type: 3}
+  - {fileID: 21300000, guid: da929119c08eef44cb19d09cc6ca2972, type: 3}
+  - {fileID: 21300000, guid: 90ad24d7945742d4299cfc2b2927b912, type: 3}
+  shapeMarks:
+  - {fileID: 21300000, guid: a60a1d3dcbd78d24fa39b264b30dcc91, type: 3}
+  - {fileID: 21300000, guid: e428b5030df43214eae18934245ed17b, type: 3}
+  - {fileID: 21300000, guid: a5537184ca23afb43afb49b7de650b8e, type: 3}
+  suitRarity: {fileID: 21300000, guid: 96cc64a8070136c45b9253427166c366, type: 3}

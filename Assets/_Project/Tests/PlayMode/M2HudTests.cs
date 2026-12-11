@@ -21,9 +21,12 @@ namespace DeckArpg.Tests.PlayMode
         private SpeedLinesView speedView;
         private HandHudView handView;
 
+        private bool savedMotion;
+
         [SetUp]
         public void SetUp()
         {
+            savedMotion = UiMotion.Enabled;
             Time.timeScale = 1f;
             var player = new GameObject("HudPlayer");
             spawned.Add(player);
@@ -68,6 +71,7 @@ namespace DeckArpg.Tests.PlayMode
             foreach (var o in spawned) if (o != null) Object.Destroy(o);
             spawned.Clear();
             Time.timeScale = 1f;
+            UiMotion.Enabled = savedMotion;
         }
 
         private void EmptyDrawQueue()
@@ -198,6 +202,34 @@ namespace DeckArpg.Tests.PlayMode
             Assert.IsTrue(barView.IsJammedStyle);
             Assert.AreEqual("JAMMED", barView.GradeText);
             Assert.AreEqual("RECHARGING", barView.TitleText, "Title doesn't repeat the popup.");
+        }
+
+        [UnityTest]
+        public IEnumerator Bar_Jam_ShakesTheTrackOneUiPixel_Briefly()
+        {
+            UiMotion.Enabled = true; // the shake is motion (the assembly runs with it off)
+            EmptyDrawQueue();
+            deck.Reload.Begin();
+            Assert.AreEqual(ReloadGrade.Miss, deck.Reload.Press());
+            yield return null;
+            float now = Time.unscaledTime;
+            Assert.AreEqual(1, Mathf.Abs(barView.JamShake(now)), "a fresh jam shakes 1 UI px");
+            Assert.AreEqual(0, barView.JamShake(now + ReloadBarView.JamShakeSeconds), "the shake is brief");
+        }
+
+        [UnityTest]
+        public IEnumerator Bar_Perfect_FlashesGold_ForTwoSteppedFrames()
+        {
+            UiMotion.Enabled = true; // the flash is motion (the assembly runs with it off)
+            EmptyDrawQueue();
+            deck.Reload.Begin();
+            deck.Reload.Tick(deck.Reload.Target01 * deck.Reload.BarDuration);
+            Assert.AreEqual(ReloadGrade.Perfect, deck.Reload.Press());
+            yield return null;
+            Assert.IsTrue(barView.IsFlashing);
+            yield return new WaitForSecondsRealtime(ReloadBarView.PerfectFlashSeconds + 0.1f);
+            Assert.IsFalse(barView.IsFlashing);
+            Assert.AreEqual("PERFECT!", barView.GradeText, "the popup outlasts the flash");
         }
 
         [UnityTest]

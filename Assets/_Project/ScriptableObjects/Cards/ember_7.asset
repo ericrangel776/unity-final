@@ -21,3 +21,5 @@ MonoBehaviour:
   isHeal: 0
   isPremium: 0
   rarity: 1
+  collectorNumber: 21
+  art: {fileID: 0}

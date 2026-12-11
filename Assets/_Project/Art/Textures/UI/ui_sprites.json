@@ -1,0 +1,424 @@
+{
+  "sprites": [
+    {
+      "name": "panel_felt",
+      "border": [
+        7,
+        7,
+        7,
+        7
+      ],
+      "tiled": false,
+      "width": 18,
+      "height": 18
+    },
+    {
+      "name": "page_ivory",
+      "border": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "tiled": false,
+      "width": 10,
+      "height": 10
+    },
+    {
+      "name": "slip_felt",
+      "border": [
+        5,
+        4,
+        3,
+        4
+      ],
+      "tiled": false,
+      "width": 14,
+      "height": 14
+    },
+    {
+      "name": "slip_ivory",
+      "border": [
+        5,
+        4,
+        3,
+        4
+      ],
+      "tiled": false,
+      "width": 14,
+      "height": 14
+    },
+    {
+      "name": "chip_key",
+      "border": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "tiled": false,
+      "width": 10,
+      "height": 10
+    },
+    {
+      "name": "plate_tint",
+      "border": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "tiled": false,
+      "width": 10,
+      "height": 10
+    },
+    {
+      "name": "cursor_club_0",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 11,
+      "height": 12
+    },
+    {
+      "name": "cursor_club_1",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 11,
+      "height": 12
+    },
+    {
+      "name": "tab_cardback",
+      "border": [
+        3,
+        3,
+        3,
+        3
+      ],
+      "tiled": true,
+      "width": 20,
+      "height": 20
+    },
+    {
+      "name": "icon_arrow_right",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 8,
+      "height": 7
+    },
+    {
+      "name": "icon_tri_left",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 5,
+      "height": 7
+    },
+    {
+      "name": "icon_tri_right",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 5,
+      "height": 7
+    },
+    {
+      "name": "icon_pip_full",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
+      "name": "icon_pip_empty",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
+      "name": "icon_ellipsis_v",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 3,
+      "height": 7
+    },
+    {
+      "name": "icon_times",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
+      "name": "card_full",
+      "border": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "tiled": false,
+      "width": 16,
+      "height": 16
+    },
+    {
+      "name": "card_hand",
+      "border": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "tiled": false,
+      "width": 12,
+      "height": 12
+    },
+    {
+      "name": "card_chip",
+      "border": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "tiled": false,
+      "width": 6,
+      "height": 6
+    },
+    {
+      "name": "card_back",
+      "border": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "tiled": true,
+      "width": 18,
+      "height": 18
+    },
+    {
+      "name": "foil_band_0",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": true,
+      "width": 12,
+      "height": 12
+    },
+    {
+      "name": "foil_band_1",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": true,
+      "width": 12,
+      "height": 12
+    },
+    {
+      "name": "foil_band_2",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": true,
+      "width": 12,
+      "height": 12
+    },
+    {
+      "name": "foil_band_3",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": true,
+      "width": 12,
+      "height": 12
+    },
+    {
+      "name": "glyph_strike",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 16,
+      "height": 16
+    },
+    {
+      "name": "glyph_throw",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 16,
+      "height": 16
+    },
+    {
+      "name": "glyph_arcana",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 16,
+      "height": 16
+    },
+    {
+      "name": "mark_strike",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
+      "name": "mark_throw",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
+      "name": "mark_arcana",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
+      "name": "suit_rarity",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
+      "name": "wordmark",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 199,
+      "height": 105
+    },
+    {
+      "name": "title_card_bell",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 51,
+      "height": 62
+    },
+    {
+      "name": "title_card_belfry",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 48,
+      "height": 68
+    },
+    {
+      "name": "title_card_zero",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 51,
+      "height": 62
+    }
+  ]
+}

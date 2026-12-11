@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using DeckArpg.Core;
 using UnityEditor;
 using UnityEngine;
@@ -32,7 +33,10 @@ namespace DeckArpg.Editor
 
         public static RunContent BuildRunContent()
         {
-            var built = RunContent.Create(BuildPlayerStarterDeck(), BuildDraftPool(), BuildDummyDeck(),
+            var starter = BuildPlayerStarterDeck();
+            var pool = BuildDraftPool();
+            AssignCollectorNumbers(starter, pool);
+            var built = RunContent.Create(starter, pool, BuildDummyDeck(),
                 BuildHexfireDeck(), BuildEliteDeck(), BuildBossDeck(), BuildCasterDeck(), BuildRusherDeck(),
                 GetOrCreate("enemy_counter_0", 1, CardShape.Strike, Element.Physical, "Mousetrap", zero: true));
 
@@ -218,6 +222,31 @@ namespace DeckArpg.Editor
             nameProp.stringValue = displayName;
             so.ApplyModifiedPropertiesWithoutUndo();
             EditorUtility.SetDirty(card);
+        }
+
+        /// <summary>
+        /// Numbers the player's set on the card faces: the starter deck in order, then the draft pool, each card once
+        /// (First Aid Kit 3 is in both). Enemy cards keep 0.
+        /// </summary>
+        public static void AssignCollectorNumbers(IEnumerable<CardData> starter, IEnumerable<CardData> pool)
+        {
+            var seen = new HashSet<CardData>();
+            int next = 1;
+            foreach (var card in starter.Concat(pool))
+            {
+                if (card == null || !seen.Add(card)) continue;
+                var so = new SerializedObject(card);
+                var number = so.FindProperty("collectorNumber");
+                if (number.intValue != next)
+                {
+                    number.intValue = next;
+                    so.ApplyModifiedPropertiesWithoutUndo();
+                    EditorUtility.SetDirty(card);
+                }
+                next++;
+            }
+            if (next - 1 != CardData.CollectorSetSize)
+                Debug.LogError($"The player's set has {next - 1} cards but CardData.CollectorSetSize is {CardData.CollectorSetSize}.");
         }
 
         internal static void EnsureFolder(string path)

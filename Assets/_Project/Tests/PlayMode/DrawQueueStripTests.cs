@@ -98,6 +98,36 @@ namespace DeckArpg.Tests.PlayMode
             CollectionAssert.AreEqual(Expected().Take(visibleCards), strip.ChipLabels.Take(visibleCards));
         }
 
+        [UnityTest]
+        public IEnumerator Chips_AreChipFaces_InTheirCardsColour()
+        {
+            Setup(9);
+            yield return null;
+            var order = deck.Cycle.DrawOrder.ToList();
+            for (int i = 0; i < order.Count; i++)
+            {
+                var chip = strip.ChipFace(i);
+                Assert.AreEqual(CardFaceView.FaceSize.Chip, chip.Size);
+                Assert.AreEqual(CardFaceView.FaceColor(order[i].Data), chip.FrameColor);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator HugeQueue_ChipsOverlapOnWholePixels_AndStayInsideTheRow()
+        {
+            Setup(DrawQueueStripView.Capacity + 13);
+            yield return null;
+            int k = PixelGrid.RefUnitsPerUiPixel;
+            var first = strip.ChipFace(0).Rect;
+            var second = strip.ChipFace(1).Rect;
+            float pitch = second.anchoredPosition.x - first.anchoredPosition.x;
+            Assert.Less(pitch, first.sizeDelta.x, "a long queue overlaps its chips");
+            Assert.AreEqual(0f, pitch % k, 1e-3f, "chips sit on whole UI pixels");
+            var last = strip.ChipFace(DrawQueueStripView.Capacity - 1).Rect;
+            var row = (RectTransform)last.parent;
+            Assert.LessOrEqual(last.anchoredPosition.x + last.sizeDelta.x, row.sizeDelta.x + 1e-3f);
+        }
+
         [Test]
         public void ChipWidth_ShrinksThenStopsAtTheMinimum()
         {

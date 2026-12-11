@@ -9,7 +9,9 @@ namespace DeckArpg.UI
     /// The Active Reload bar, drawn on a screen overlay that follows the player and sits at the reload's
     /// rolled <see cref="ReloadPromptAnchor"/>. Shows the rolled Good/Perfect zones, a marker sweeping at the
     /// rolled speed, a draining red fill while jammed, an ember tint during an Overburn, and a short
-    /// PERFECT / GOOD / JAMMED popup.
+    /// PERFECT / GOOD / JAMMED popup. M5.9 look: a felt track 5 UI px tall in a gold frame, the sweet spot an ivory block
+    /// with gold ends, the needle a 1-px ink tick with a 3-px ivory head; a jam shakes the track 1 UI px in oxblood, and
+    /// Perfect flashes a gold plate behind its popup for two stepped frames (the bar itself hides on completion).
     /// </summary>
     public sealed class ReloadBarView : MonoBehaviour
     {
@@ -17,24 +19,33 @@ namespace DeckArpg.UI
         [SerializeField] private Transform player;
         [SerializeField] private float popupSeconds = 0.6f;
 
-        public const float BarWidth = 260f;
-        private const float BarHeight = 22f;
+        public const float BarWidth = 264f; // 88 UI px
+        private const float BarHeight = 15f; // 5 UI px
+        /// <summary>A jam shakes the track for this long (unscaled), 1 UI px side to side per loop frame.</summary>
+        public const float JamShakeSeconds = 0.25f;
+        /// <summary>Perfect's gold flash lasts two stepped loop frames.</summary>
+        public const float PerfectFlashSeconds = 2f / UiMotion.LoopFps;
+        private static int K => PixelGrid.RefUnitsPerUiPixel;
         private const float EdgeMargin = 40f;
         private static readonly Vector2 BarHalfExtents = new Vector2(BarWidth * 0.5f + 30f, 40f);
 
-        private static readonly Color BackColor = new Color(0.08f, 0.08f, 0.1f, 0.85f);
-        private static readonly Color OverburnBackColor = new Color(0.45f, 0.14f, 0.04f, 0.9f);
-        private static readonly Color GoodColor = new Color(0.6f, 0.85f, 1f, 0.75f);
-        private static readonly Color PerfectColor = new Color(0.55f, 1f, 0.65f, 1f);
-        private static readonly Color DimColor = new Color(0.4f, 0.4f, 0.4f, 0.35f);
-        private static readonly Color JamColor = new Color(1f, 0.3f, 0.25f, 0.9f);
+        private static readonly Color BackColor = UiPalette.Felt;
+        private static readonly Color OverburnBackColor = UiPalette.CardBack;
+        private static readonly Color GoodColor = UiPalette.WithAlpha(UiPalette.IvoryShade, 0.55f);
+        private static readonly Color PerfectColor = UiPalette.Ivory;
+        private static readonly Color DimColor = UiPalette.WithAlpha(UiPalette.FeltLine, 0.8f);
+        private static readonly Color JamColor = UiPalette.Oxblood;
         private static readonly Color MissTextColor = new Color(1f, 0.45f, 0.4f);
+        private static readonly Color GoodTextColor = new Color(0.6f, 0.85f, 1f);
 
         private Camera cameraOverride;
         private Canvas canvas;
         private RectTransform canvasRect;
         private RectTransform root;
         private Image back, good, perfect, marker, jamFill;
+        private GameObject perfectEnds;
+        private Image flash;
+        private float jamStartedAt = -1f, flashUntil;
         private Text title;
         private Text popup;
         private RectTransform popupRect;
@@ -48,6 +59,7 @@ namespace DeckArpg.UI
         public float GoodZoneWidth01 => good.rectTransform.sizeDelta.x / BarWidth;
         public bool IsJammedStyle => jamFill.enabled;
         public bool IsOverburnTint => back.color == OverburnBackColor;
+        public bool IsFlashing => flash != null && flash.enabled;
         public string GradeText => popup.enabled ? popup.text : null;
         public string TitleText => title.text;
         /// <summary>Where the bar sits relative to the projected player point (after clamping).</summary>
@@ -83,24 +95,48 @@ namespace DeckArpg.UI
             root = UiFactory.CreateRect(canvasRect, "ReloadBar", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(BarWidth, BarHeight));
 
+            // Ink edge, gold frame, felt track.
+            UiFactory.CreateImage(root, "Edge", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                new Vector2(BarWidth + 4 * K, BarHeight + 4 * K), UiPalette.Ink);
+            UiFactory.CreateImage(root, "Frame", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero,
+                new Vector2(BarWidth + 2 * K, BarHeight + 2 * K), UiPalette.Gold);
             back = Bar("Back", 0.5f, BarWidth, BackColor);
             good = Bar("GoodZone", 0.5f, 0f, GoodColor);
             perfect = Bar("PerfectZone", 0.5f, 0f, PerfectColor);
+            perfectEnds = new GameObject("Ends", typeof(RectTransform));
+            var ends = (RectTransform)perfectEnds.transform;
+            ends.SetParent(perfect.rectTransform, false);
+            ends.anchorMin = Vector2.zero;
+            ends.anchorMax = Vector2.one;
+            ends.sizeDelta = Vector2.zero;
+            UiFactory.CreateImage(ends, "Left", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), Vector2.zero,
+                new Vector2(K, BarHeight), UiPalette.Gold);
+            UiFactory.CreateImage(ends, "Right", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f), Vector2.zero,
+                new Vector2(K, BarHeight), UiPalette.Gold);
             jamFill = Bar("JamFill", 0f, BarWidth, JamColor);
             jamFill.rectTransform.pivot = new Vector2(0f, 0.5f);
+            // The needle: a 1-px ink tick standing 2 px past the track, with a 3-px ivory head on top.
             marker = UiFactory.CreateImage(root, "Marker", new Vector2(0f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, new Vector2(5f, BarHeight + 14f), Color.white);
+                Vector2.zero, new Vector2(K, BarHeight + 4 * K), UiPalette.Ink);
+            UiFactory.CreateImage(marker.rectTransform, "Head", new Vector2(0.5f, 1f), new Vector2(0.5f, 0f),
+                Vector2.zero, new Vector2(3 * K, 3 * K), UiPalette.Ivory);
 
-            var key = UiFactory.CreateRect(root, "Key", new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-8f, 0f), new Vector2(40f, 30f));
-            UiFactory.CreateText(key, "KeyText", 24, TextAnchor.MiddleRight, Color.white).text = "R";
+            var skin = UiSkin.Active;
+            var key = UiFactory.CreateFrame(root, "Key", new Vector2(0f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-6 * K, 0f), new Vector2(12 * K, 11 * K), skin != null ? skin.ChipKey : null,
+                skin != null ? Color.white : UiPalette.CardBack);
+            UiFactory.CreateText(key.transform, "KeyText", UiType.Caption, TextAnchor.MiddleCenter, UiPalette.Ivory).text = "R";
             var titleRect = UiFactory.CreateRect(root, "Title", new Vector2(0.5f, 1f), new Vector2(0.5f, 0f),
-                new Vector2(0f, 6f), new Vector2(BarWidth, 26f));
-            title = UiFactory.CreateText(titleRect, "TitleText", 20, TextAnchor.LowerCenter, Color.white);
+                new Vector2(0f, 4 * K), new Vector2(BarWidth, 9 * K));
+            title = UiFactory.CreateText(titleRect, "TitleText", UiType.Caption, TextAnchor.LowerCenter, UiPalette.Ivory);
 
             popupRect = UiFactory.CreateRect(canvasRect, "ReloadGrade", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, new Vector2(300f, 40f));
-            popup = UiFactory.CreateText(popupRect, "GradeText", 34, TextAnchor.MiddleCenter, Color.white);
+            flash = UiFactory.CreateImage(popupRect, "Flash", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, new Vector2(300f, 45f), UiPalette.GoldLight);
+            flash.enabled = false;
+            popup = UiFactory.CreateText(popupRect, "GradeText", UiType.Heading, TextAnchor.MiddleCenter, Color.white);
+            UiFactory.ReadableOutline(popup, 0f);
             popup.enabled = false;
             root.gameObject.SetActive(false);
         }
@@ -117,6 +153,7 @@ namespace DeckArpg.UI
             var reload = deck != null ? deck.Reload : null;
             Subscribe(reload); // lazily: the deck may have been created after this view
             TickPopup();
+            if (flash.enabled && Time.unscaledTime >= flashUntil) flash.enabled = false;
             if (reload == null)
             {
                 root.gameObject.SetActive(false);
@@ -126,7 +163,10 @@ namespace DeckArpg.UI
             // A new bar clears a lingering popup from the previous reload.
             if (lastState == ReloadState.Idle && reload.State == ReloadState.Running) HidePopup();
             if (lastState != ReloadState.Jammed && reload.State == ReloadState.Jammed)
+            {
                 ShowPopup("JAMMED", MissTextColor);
+                jamStartedAt = Time.unscaledTime;
+            }
             lastState = reload.State;
 
             bool visible = reload.State != ReloadState.Idle && Place(reload.Anchor);
@@ -139,9 +179,10 @@ namespace DeckArpg.UI
             title.text = jammed ? "RECHARGING" : reload.IsOverburn ? "OVERDRAW" : "RELOAD";
             SetZone(good, reload.Target01, ActiveReloadRules.GoodTolerance01, jammed ? DimColor : GoodColor);
             SetZone(perfect, reload.Target01, ActiveReloadRules.PerfectTolerance01, jammed ? DimColor : PerfectColor);
+            perfectEnds.SetActive(!jammed);
 
-            marker.enabled = !jammed;
-            marker.rectTransform.anchoredPosition = new Vector2(reload.Progress01 * BarWidth, 0f);
+            marker.gameObject.SetActive(!jammed);
+            marker.rectTransform.anchoredPosition = new Vector2(Mathf.Round(reload.Progress01 * BarWidth / K) * K, 0f);
             jamFill.enabled = jammed;
             if (jammed) jamFill.rectTransform.sizeDelta = new Vector2(BarWidth * (1f - reload.Progress01), BarHeight);
         }
@@ -169,10 +210,20 @@ namespace DeckArpg.UI
             limit = Vector2.Max(limit, Vector2.zero);
             var pos = basePos + AnchorOffset(anchor);
             pos = new Vector2(Mathf.Clamp(pos.x, -limit.x, limit.x), Mathf.Clamp(pos.y, -limit.y, limit.y));
-            root.anchoredPosition = pos;
+            root.anchoredPosition = pos + new Vector2(JamShake(Time.unscaledTime) * K, 0f);
             popupRect.anchoredPosition = pos + new Vector2(0f, 64f);
             BarScreenOffset = pos - basePos;
             return true;
+        }
+
+        /// <summary>
+        /// The jam shake at <paramref name="time"/>, in UI px: -1 / +1 alternating per loop frame for
+        /// <see cref="JamShakeSeconds"/> after a jam, then 0 (always 0 with motion off).
+        /// </summary>
+        public int JamShake(float time)
+        {
+            if (!UiMotion.Enabled || jamStartedAt < 0f || time - jamStartedAt >= JamShakeSeconds) return 0;
+            return Mathf.FloorToInt((time - jamStartedAt) * UiMotion.LoopFps * 2f) % 2 == 0 ? 1 : -1;
         }
 
         /// <summary>Canvas-unit offset (1920x1080 reference) from the player for each anchor.</summary>
@@ -199,8 +250,13 @@ namespace DeckArpg.UI
 
         private void HandleCompleted(ReloadGrade grade)
         {
-            if (grade == ReloadGrade.Perfect) ShowPopup("PERFECT!", PerfectColor);
-            else if (grade == ReloadGrade.Good) ShowPopup("GOOD", GoodColor);
+            if (grade == ReloadGrade.Perfect)
+            {
+                ShowPopup("PERFECT!", UiPalette.Gold);
+                flash.enabled = UiMotion.Enabled;
+                flashUntil = Time.unscaledTime + PerfectFlashSeconds;
+            }
+            else if (grade == ReloadGrade.Good) ShowPopup("GOOD", GoodTextColor);
         }
 
         private void ShowPopup(string text, Color color)
@@ -214,6 +270,7 @@ namespace DeckArpg.UI
         private void HidePopup()
         {
             popup.enabled = false;
+            flash.enabled = false;
             popupRemaining = 0f;
         }
 

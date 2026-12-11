@@ -291,6 +291,35 @@ namespace DeckArpg.Tests.EditMode
 
         // ---- the generated asset (DeckArpg/Build Run Content) ----
 
+        [Test]
+        public void GeneratedPlayerSet_IsNumberedOnceInOrder_StarterThenPool()
+        {
+            var content = Generated();
+            var set = content.StarterDeck.Concat(content.DraftPool).Distinct().ToList();
+            Assert.AreEqual(CardData.CollectorSetSize, set.Count, "set size");
+            for (int i = 0; i < set.Count; i++)
+                Assert.AreEqual(i + 1, set[i].CollectorNumber, set[i].CardId);
+        }
+
+        [Test]
+        public void GeneratedEnemyCards_HaveNoCollectorNumber()
+        {
+            var content = Generated();
+            var player = new HashSet<CardData>(content.StarterDeck.Concat(content.DraftPool));
+            var enemy = content.MobDeck.Concat(content.HexfireDeck).Concat(content.EliteDeck).Concat(content.BossDeck)
+                .Concat(content.CasterDeck).Concat(content.RusherDeck).Append(content.EnemyZero)
+                .Where(c => !player.Contains(c));
+            foreach (var c in enemy) Assert.AreEqual(0, c.CollectorNumber, c.CardId);
+        }
+
+        [Test]
+        public void Create_ClampsANegativeCollectorNumberToZero()
+        {
+            var c = CardData.Create("cn_neg", 3, collectorNumber: -4);
+            created.Add(c);
+            Assert.AreEqual(0, c.CollectorNumber);
+        }
+
         private static RunContent Generated()
         {
             var content = AssetDatabase.LoadAssetAtPath<RunContent>(AssetPath);

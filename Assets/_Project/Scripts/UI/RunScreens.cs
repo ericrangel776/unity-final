@@ -24,6 +24,7 @@ namespace DeckArpg.UI
         private readonly List<CanvasGroup> hiddenHud = new List<CanvasGroup>();
         private Canvas canvas;
         private RectTransform dim;
+        private UnityEngine.UI.Image dimImage;
         private int lastHiddenFrame = -1;
 
         public RunDirector Director => director;
@@ -41,8 +42,8 @@ namespace DeckArpg.UI
             // Without a raycaster the EventSystem never hits the screen's buttons, so mouse clicks do nothing.
             canvas.gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();
             // Dims the arena behind an open screen and catches clicks that miss a button.
-            var dimImage = UiFactory.CreateImage(canvas.transform, "Dim", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                Vector2.zero, Vector2.zero, new Color(0f, 0f, 0f, 0.88f));
+            dimImage = UiFactory.CreateImage(canvas.transform, "Dim", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                Vector2.zero, Vector2.zero, UiPalette.WithAlpha(UiPalette.Felt, UiPalette.DimAlpha));
             dimImage.raycastTarget = true;
             dim = dimImage.rectTransform;
             Stretch(dim);
@@ -91,11 +92,41 @@ namespace DeckArpg.UI
             Attach(screen);
             if (Current != null && Current != screen) roots[Current].gameObject.SetActive(false);
             Current = screen;
+            dimImage.color = UiPalette.WithAlpha(UiPalette.Felt, screen.DimAlpha);
             dim.gameObject.SetActive(true);
             roots[screen].gameObject.SetActive(true);
             SetBlocked(true);
             HideCombatHud();
+            screen.Opened();
             screen.Refresh();
+            DealIn(screen, screen.DealInItems());
+        }
+
+        /// <summary>The deal-in driver on <paramref name="screen"/>'s root (added the first time it's asked for).</summary>
+        public UiDealIn DealInFor(RunScreen screen)
+        {
+            Attach(screen);
+            var root = roots[screen];
+            var dealIn = root.GetComponent<UiDealIn>();
+            return dealIn != null ? dealIn : root.gameObject.AddComponent<UiDealIn>();
+        }
+
+        /// <summary>Deals <paramref name="items"/> in on <paramref name="screen"/> (finishes at once with motion off).</summary>
+        public void DealIn(RunScreen screen, IReadOnlyList<RectTransform> items)
+        {
+            if (screen == null || items == null || items.Count == 0) return;
+            DealInFor(screen).Play(items);
+        }
+
+        /// <summary>
+        /// Snaps the open screen's deal-in to its end. Called before any key or click is routed, so input is never
+        /// locked behind motion: the key then does what it always did.
+        /// </summary>
+        public void FinishMotion()
+        {
+            if (Current == null) return;
+            var dealIn = roots[Current].GetComponent<UiDealIn>();
+            if (dealIn != null && dealIn.IsPlaying) dealIn.Finish();
         }
 
         /// <summary>Closes the open screen. Player input is released at the end of this frame (see class summary).</summary>
@@ -110,7 +141,7 @@ namespace DeckArpg.UI
         }
 
         /// <summary>Routes a number key: <paramref name="index"/> 0 = key `1`.</summary>
-        public void HandleKey(int index) { if (Current != null) Current.Select(index); }
+        public void HandleKey(int index) { if (Current == null) return; FinishMotion(); Current.Select(index); }
 
         /// <summary>
         /// Esc with no screen open: opens the pause menu if <see cref="PauseView.CanOpen"/> allows it and no screen
@@ -122,11 +153,18 @@ namespace DeckArpg.UI
             PauseView.Open(this);
             return true;
         }
-        public void HandleBack() { if (Current != null) Current.Back(); }
-        public void HandleConfirm() { if (Current != null) Current.Confirm(); }
+        public void HandleBack() { if (Current == null) return; FinishMotion(); Current.Back(); }
+        public void HandleConfirm() { if (Current == null) return; FinishMotion(); Current.Confirm(); }
+        /// <summary>Routes W/S or Up/Down: -1 = up.</summary>
+        public void HandleNavigate(int delta) { if (Current == null) return; FinishMotion(); Current.Navigate(delta); }
+        /// <summary>Routes A/D or Left/Right: -1 = left.</summary>
+        public void HandleAdjust(int delta) { if (Current == null) return; FinishMotion(); Current.Adjust(delta); }
 
         private void Update()
         {
+            // A click finishes the deal-in on the press, before the button's click (on release) is handled.
+            var mouse = Mouse.current;
+            if (Current != null && mouse != null && mouse.leftButton.wasPressedThisFrame) FinishMotion();
             var keyboard = Keyboard.current;
             if (keyboard == null) return;
             if (Current == null)
@@ -143,7 +181,12 @@ namespace DeckArpg.UI
                 return;
             }
             if (keyboard.escapeKey.wasPressedThisFrame) HandleBack();
-            else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) HandleConfirm();
+            else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
+                     || keyboard.spaceKey.wasPressedThisFrame) HandleConfirm();
+            else if (keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame) HandleNavigate(-1);
+            else if (keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame) HandleNavigate(+1);
+            else if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame) HandleAdjust(-1);
+            else if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame) HandleAdjust(+1);
         }
 
         private void LateUpdate()
