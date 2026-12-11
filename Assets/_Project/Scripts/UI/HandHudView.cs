@@ -181,9 +181,10 @@ namespace DeckArpg.UI
 
             // The controls help, bottom right: at 640x360 its two long lines fit neither the top band nor the body font,
             // so it reads in six caption lines (a deviation from the spec's top-right body text, flagged at checkpoint 5).
+            // Its plate is at the readability minimum (85%), lighter than the other plates (docs/specs/m5.9-step7-ship.md).
             var bottomRight = new Vector2(1f, 0f);
             var help = RunWidgets.HudPlate(canvas.transform, "Help", bottomRight, bottomRight, new Vector2(-18f, 6f),
-                new Vector2(176 * K, 60 * K), 0.7f);
+                new Vector2(176 * K, 60 * K), UiPalette.ReadablePlateAlpha);
             var helpText = UiFactory.CreateText(help.transform, "HelpText", UiType.Caption, TextAnchor.MiddleLeft,
                 UiPalette.Ivory);
             helpText.rectTransform.offsetMin = new Vector2(5 * K, 0f);

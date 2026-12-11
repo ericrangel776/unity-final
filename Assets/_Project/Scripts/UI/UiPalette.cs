@@ -61,6 +61,8 @@ namespace DeckArpg.UI
         public const float TitleDimAlpha = 0.7f;
         /// <summary>HUD plates: <see cref="FeltRaised"/> at this opacity (readability rule 1 asks for at least 85%).</summary>
         public const float PlateAlpha = 0.9f;
+        /// <summary>Readability rule 1: the least opacity of a felt plate that HUD text may sit on.</summary>
+        public const float ReadablePlateAlpha = 0.85f;
 
         /// <summary>Contrast targets: body text, and large numbers and headings.</summary>
         public const float BodyContrast = 4.5f;
