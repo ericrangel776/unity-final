@@ -38,6 +38,7 @@ namespace DeckArpg.Gameplay
         [SerializeField] private Transform target;
         [SerializeField] private float moveSpeed = 2.5f;
         [SerializeField] private float attackRange = 2.2f;
+        private int steerSide; // ObstacleSteering's remembered way round an obstacle
         [SerializeField] private float telegraphSeconds = 0.7f;
         [SerializeField] private float recoverSeconds = 1.2f;
         [SerializeField] private float respawnDelay = 2f;
@@ -210,7 +211,7 @@ namespace DeckArpg.Gameplay
                         break;
                     }
                     if (toTarget.magnitude > attackRange * 0.8f)
-                        body.SimpleMove(toTarget.normalized * (moveSpeed * speed));
+                        body.SimpleMove(ObstacleSteering.Steer(body, toTarget, toTarget.magnitude, ref steerSide) * (moveSpeed * speed));
                     else if (timer <= 0f)
                         BeginTelegraph();
                     break;
@@ -235,11 +236,12 @@ namespace DeckArpg.Gameplay
             {
                 case CasterMove.Advance:
                     closeTimer = 0f;
-                    body.SimpleMove(dir * (moveSpeed * speed));
+                    body.SimpleMove(ObstacleSteering.Steer(body, dir, distance, ref steerSide) * (moveSpeed * speed));
                     break;
                 case CasterMove.Retreat:
                     closeTimer += Time.deltaTime;
-                    body.SimpleMove(-dir * (moveSpeed * EnemyVariantRules.CasterRetreatSpeedFactor * speed));
+                    body.SimpleMove(ObstacleSteering.Steer(body, -dir, float.MaxValue, ref steerSide) *
+                                    (moveSpeed * EnemyVariantRules.CasterRetreatSpeedFactor * speed));
                     break;
                 default:
                     closeTimer = 0f;

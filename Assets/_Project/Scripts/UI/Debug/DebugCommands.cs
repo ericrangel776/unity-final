@@ -84,6 +84,13 @@ namespace DeckArpg.UI
             list.Add(new DebugCommand(T, () => "Finish room -> next door", () => m.Director.DebugFinishCurrentRoom(),
                 () => hasRun() && m.Director.State != RunDirectorState.ChoosingDoor));
             list.Add(new DebugCommand(T, () => "Skip to boss", () => m.Director.DebugSkipToBoss(), () => m.Director != null));
+            // M5.5: the place dressing with its solid obstacles, or the plain greybox arena (no obstacles).
+            list.Add(new DebugCommand(T, () => $"Room dressing + obstacles: {OnOff(!RoomSet.ForceNone)}", () =>
+            {
+                RoomSet.ForceNone = !RoomSet.ForceNone;
+                var atmosphere = m.Director.GetComponent<RoomAtmosphere>();
+                atmosphere.Apply(atmosphere.Current);
+            }, () => m.Director != null && m.Director.GetComponent<RoomAtmosphere>() != null));
         }
 
         // ---- Player ----

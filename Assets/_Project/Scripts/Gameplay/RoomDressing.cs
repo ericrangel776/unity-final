@@ -7,8 +7,9 @@ namespace DeckArpg.Gameplay
 {
     /// <summary>
     /// Dresses the arena for the current place (docs/specs/m5.5-environment.md): the shared kit's floor, wall ring and
-    /// corners in the place's materials, plus its props. Look only: it adds renderers and no colliders, and it hides the
-    /// greybox floor and walls by switching their renderers off, so the colliders, spawns, door and camera never move.
+    /// corners in the place's materials, plus its props. The kit and the ledge decor are look only; props children named
+    /// <see cref="ArenaObstacle.NamePrefix"/>* become solid obstacles. It hides the greybox floor and walls by switching
+    /// their renderers off, so their colliders, the spawns, door and camera never move.
     /// With no <see cref="RoomSet.Active"/> it does nothing and the greybox stays. Owned by <see cref="RoomAtmosphere"/>.
     /// </summary>
     public sealed class RoomDressing
@@ -42,6 +43,9 @@ namespace DeckArpg.Gameplay
         /// <summary>The place dressed last, or null while the greybox shows.</summary>
         public string CurrentPlace { get; private set; }
         public GameObject Props => props;
+        /// <summary>The current place's solid obstacles (empty while the greybox shows or the place has none).</summary>
+        public IReadOnlyList<ArenaObstacle> Obstacles => obstacles;
+        private readonly List<ArenaObstacle> obstacles = new List<ArenaObstacle>();
 
         /// <summary>Dresses the arena as <paramref name="place"/>, or restores the greybox when there is no active set.</summary>
         public void Apply(string place)
@@ -61,12 +65,20 @@ namespace DeckArpg.Gameplay
 
             Discard(props); // a room change hides the old props this frame (Destroy itself waits for the frame's end)
             props = null;
+            obstacles.Clear();
             if (look != null && look.props != null)
             {
                 props = Object.Instantiate(look.props, root.transform, false);
                 props.name = "Props";
                 props.SetActive(true);
                 foreach (var r in props.GetComponentsInChildren<Renderer>()) r.shadowCastingMode = ShadowCastingMode.Off;
+                foreach (var t in props.GetComponentsInChildren<Transform>())
+                {
+                    if (!t.name.StartsWith(ArenaObstacle.NamePrefix)) continue;
+                    var obstacle = ArenaObstacle.MakeSolid(t.gameObject);
+                    if (obstacle != null) obstacles.Add(obstacle);
+                }
+                Physics.SyncTransforms(); // solid this frame: spawns and steering query them right away
             }
             SetGreyboxVisible(false);
             CurrentPlace = place;
@@ -78,6 +90,7 @@ namespace DeckArpg.Gameplay
             Discard(root);
             root = null;
             props = null;
+            obstacles.Clear();
             builtFrom = null;
             walls.Clear();
             corners.Clear();
