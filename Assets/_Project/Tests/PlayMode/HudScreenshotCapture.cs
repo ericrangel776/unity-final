@@ -440,6 +440,59 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         /// <summary>
+        /// M5.9 checkpoint 3 (docs/specs/m5.9-ui-brand.md): the command deck with its selection moved, How to Play's
+        /// controls page, the last Credits page, Options with a locked row, and the whole intro (motion off), as
+        /// m59_c3_*.png. <see cref="CaptureFrontEnd"/> shoots the screens as they open.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureM59Checkpoint3()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            DisplayMode.Override = true;
+            bool motion = UiMotion.Enabled;
+            try
+            {
+                var screens = Object.FindAnyObjectByType<RunScreens>();
+                RenderOverlaysToTexture();
+                string dir = ScreensDir();
+                TitleView.Open(screens);
+                screens.HandleNavigate(+1);
+                screens.HandleNavigate(+1);
+                yield return null;
+                yield return Capture(dir, "m59_c3_1_title_moved");
+                screens.HandleKey(TitleView.HowToPlayIndex);
+                screens.HandleAdjust(+1);
+                yield return null;
+                yield return Capture(dir, "m59_c3_2_controls");
+                screens.HandleBack();
+                screens.HandleKey(TitleView.CreditsIndex);
+                var credits = (CreditsView)screens.Current;
+                credits.ShowPage(credits.PageCount - 1);
+                yield return null;
+                yield return Capture(dir, "m59_c3_3_credits_last");
+                screens.HandleBack();
+                screens.HandleKey(TitleView.OptionsIndex);
+                screens.HandleNavigate(+1);
+                screens.HandleNavigate(+1);
+                screens.HandleNavigate(+1);
+                yield return null;
+                yield return Capture(dir, "m59_c3_4_options_volume");
+                screens.HandleBack();
+                UiMotion.Enabled = false;
+                screens.HandleKey(TitleView.StartIndex);
+                yield return null;
+                yield return Capture(dir, "m59_c3_5_intro_full");
+                Debug.Log($"M5.9 checkpoint 3 screenshots written to {dir}");
+            }
+            finally
+            {
+                UiMotion.Enabled = motion;
+                DisplayMode.Override = null;
+            }
+        }
+
+        /// <summary>
         /// The M5.7 front-end (docs/specs/m5.7-front-end.md): the title, its How to Play, Options and Credits pages, and
         /// the intro, the pause menu and the two endings, as m57_*.png. Options shows retro off (this fixture turns it off)
         /// and the window override's Fullscreen.

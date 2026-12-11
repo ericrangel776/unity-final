@@ -7,6 +7,8 @@ namespace DeckArpg.UI
     /// The pause menu (docs/specs/m5.7-front-end.md). Esc opens it when no screen is open, the run isn't over and no
     /// Deadlock is running (<see cref="CanOpen"/>; the Deadlock counts on real time and would run on behind the menu).
     /// 1 Resume (also Esc/Enter), 2 How to Play, 3 Options, 4 Return to title (asks first), Quit (click only).
+    /// M5.9: the items are a PAUSE command deck (W/S move, Enter picks; it opens on Resume), and the question is a
+    /// small felt panel with a Yes/No deck that opens on No, so a stray Enter can't abandon the run.
     /// </summary>
     /// <remarks>
     /// Time and sound stop through one owner: <see cref="Pause"/> saves <see cref="HitStop.BaseTimeScale"/> and sets it
@@ -28,6 +30,12 @@ namespace DeckArpg.UI
         public static bool IsPaused { get; private set; }
 
         private GameObject menu, confirm;
+        private CommandDeck deck, confirmDeck;
+
+        /// <summary>The PAUSE command deck (Quit is on it, click only).</summary>
+        public CommandDeck Deck => deck;
+        /// <summary>The abandon-run question's two slips (Yes, No); it opens on No.</summary>
+        public CommandDeck ConfirmDeck => confirmDeck;
 
         /// <summary>True while the "Abandon this run?" question is up.</summary>
         public bool Confirming => confirm != null && confirm.activeSelf;
@@ -64,32 +72,44 @@ namespace DeckArpg.UI
             var centre = new Vector2(0.5f, 0.5f);
             menu = UiFactory.CreateRect(root, "Menu", centre, centre, Vector2.zero, Vector2.zero).gameObject;
             RunScreens.Stretch((RectTransform)menu.transform);
-            RunWidgets.Header(menu.transform, "Header").text = "Paused";
-            string[] labels = { "1  Resume", "2  How to Play", "3  Options", "4  Return to title" };
+            deck = new CommandDeck(menu.transform, "PauseDeck", "Pause", centre, new Vector2(-870f, 300f), 720f);
+            string[] labels = { "Resume", "How to Play", "Options", "Return to title" };
             string[] names = { "Resume", "HowToPlay", "Options", "ReturnToTitle" };
             for (int i = 0; i < labels.Length; i++)
             {
                 int index = i;
-                RunWidgets.TextButton(menu.transform, names[i], centre, centre, new Vector2(0f, 200f - i * 95f),
-                    new Vector2(460f, 75f), labels[i], () => Select(index), out _);
+                deck.Add(names[i], (i + 1).ToString(), labels[i], () => Select(index));
             }
-            // Click only, so a player mashing number keys can't quit by accident.
-            RunWidgets.TextButton(menu.transform, "Quit", centre, centre, new Vector2(0f, 200f - 4 * 95f - 20f),
-                new Vector2(460f, 75f), "Quit game", GameQuit.Quit, out _);
-            RunWidgets.Hint(menu.transform).text = "Esc or Enter: resume   ·   click Quit to exit";
+            // Click only, so a player mashing number or arrow keys can't quit by accident.
+            deck.Add("Quit", null, "Quit game", GameQuit.Quit, keyboard: false);
+            RunWidgets.Hint(menu.transform).text = "W/S: move   ·   Enter: select   ·   Esc: resume   ·   click Quit to exit";
 
             confirm = UiFactory.CreateRect(root, "Confirm", centre, centre, Vector2.zero, Vector2.zero).gameObject;
             RunScreens.Stretch((RectTransform)confirm.transform);
-            RunWidgets.Label(confirm.transform, "Question", centre, centre, new Vector2(0f, 120f), new Vector2(1400f, 80f),
-                40, TextAnchor.MiddleCenter, Color.white).text = "Abandon this run and return to the title?";
-            RunWidgets.Label(confirm.transform, "Note", centre, centre, new Vector2(0f, 55f), new Vector2(1400f, 50f), 26,
-                TextAnchor.MiddleCenter, RunWidgets.Muted).text = "The run is lost. The guest book doesn't count it.";
-            RunWidgets.TextButton(confirm.transform, "Yes", centre, centre, new Vector2(-200f, -60f), new Vector2(340f, 75f),
-                "1  Yes, abandon", () => Select(ConfirmYesIndex), out _);
-            RunWidgets.TextButton(confirm.transform, "No", centre, centre, new Vector2(200f, -60f), new Vector2(340f, 75f),
-                "2  No, keep playing", () => Select(ConfirmNoIndex), out _);
-            RunWidgets.Hint(confirm.transform).text = "Esc: back to the pause menu";
+            var skin = UiSkin.Active;
+            UiFactory.CreateFrame(confirm.transform, "Panel", centre, centre, new Vector2(0f, 12f), new Vector2(1260f, 480f),
+                skin != null ? skin.PanelFelt : null, skin != null ? Color.white : UiPalette.Felt);
+            var question = RunWidgets.Label(confirm.transform, "Question", centre, centre, new Vector2(0f, 168f),
+                new Vector2(1170f, 60f), UiType.Body, TextAnchor.MiddleCenter, UiPalette.Ivory);
+            UiFactory.UseBody(question, UiType.Body); // the display caps are too wide for the whole question
+            question.text = "Abandon this run and return to the title?";
+            var note = RunWidgets.Label(confirm.transform, "Note", centre, centre, new Vector2(0f, 108f),
+                new Vector2(1170f, 54f), UiType.Body, TextAnchor.MiddleCenter, RunWidgets.Muted);
+            UiFactory.UseBody(note, UiType.Body);
+            note.text = "The run is lost. The guest book doesn't count it.";
+            confirmDeck = new CommandDeck(confirm.transform, "ConfirmDeck", "Abandon?", centre, new Vector2(-450f, 63f), 900f);
+            confirmDeck.Add("Yes", "1", "Yes, abandon", () => Select(ConfirmYesIndex));
+            confirmDeck.Add("No", "2", "No, keep playing", () => Select(ConfirmNoIndex));
+            RunWidgets.Hint(confirm.transform).text = "W/S: move   ·   Enter: select   ·   Esc: back to the pause menu";
             confirm.SetActive(false);
+        }
+
+        public override void Opened() => deck.SelectFirst();
+
+        public override void Navigate(int delta)
+        {
+            if (Confirming) confirmDeck.Navigate(delta);
+            else deck.Navigate(delta);
         }
 
         public override bool ValidIn(RunDirectorState state) =>
@@ -114,9 +134,11 @@ namespace DeckArpg.UI
             }
         }
 
+        /// <summary>Enter or Space: the selected slip (Resume when the menu opens, No when the question does).</summary>
         public override void Confirm()
         {
-            if (!Confirming) Resume();
+            if (Confirming) confirmDeck.Activate();
+            else deck.Activate();
         }
 
         public override void Back()
@@ -147,6 +169,8 @@ namespace DeckArpg.UI
             if (menu == null) return; // not built yet
             confirm.SetActive(on);
             menu.SetActive(!on);
+            if (on) confirmDeck.Select(ConfirmNoIndex);
+            else deck.SelectFirst();
         }
 
         private void Update()

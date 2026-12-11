@@ -24,6 +24,7 @@ namespace DeckArpg.UI
         private readonly List<CanvasGroup> hiddenHud = new List<CanvasGroup>();
         private Canvas canvas;
         private RectTransform dim;
+        private UnityEngine.UI.Image dimImage;
         private int lastHiddenFrame = -1;
 
         public RunDirector Director => director;
@@ -41,7 +42,7 @@ namespace DeckArpg.UI
             // Without a raycaster the EventSystem never hits the screen's buttons, so mouse clicks do nothing.
             canvas.gameObject.AddComponent<UnityEngine.UI.GraphicRaycaster>();
             // Dims the arena behind an open screen and catches clicks that miss a button.
-            var dimImage = UiFactory.CreateImage(canvas.transform, "Dim", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+            dimImage = UiFactory.CreateImage(canvas.transform, "Dim", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
                 Vector2.zero, Vector2.zero, UiPalette.WithAlpha(UiPalette.Felt, UiPalette.DimAlpha));
             dimImage.raycastTarget = true;
             dim = dimImage.rectTransform;
@@ -91,10 +92,12 @@ namespace DeckArpg.UI
             Attach(screen);
             if (Current != null && Current != screen) roots[Current].gameObject.SetActive(false);
             Current = screen;
+            dimImage.color = UiPalette.WithAlpha(UiPalette.Felt, screen.DimAlpha);
             dim.gameObject.SetActive(true);
             roots[screen].gameObject.SetActive(true);
             SetBlocked(true);
             HideCombatHud();
+            screen.Opened();
             screen.Refresh();
         }
 
@@ -124,6 +127,10 @@ namespace DeckArpg.UI
         }
         public void HandleBack() { if (Current != null) Current.Back(); }
         public void HandleConfirm() { if (Current != null) Current.Confirm(); }
+        /// <summary>Routes W/S or Up/Down: -1 = up.</summary>
+        public void HandleNavigate(int delta) { if (Current != null) Current.Navigate(delta); }
+        /// <summary>Routes A/D or Left/Right: -1 = left.</summary>
+        public void HandleAdjust(int delta) { if (Current != null) Current.Adjust(delta); }
 
         private void Update()
         {
@@ -143,7 +150,12 @@ namespace DeckArpg.UI
                 return;
             }
             if (keyboard.escapeKey.wasPressedThisFrame) HandleBack();
-            else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) HandleConfirm();
+            else if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame
+                     || keyboard.spaceKey.wasPressedThisFrame) HandleConfirm();
+            else if (keyboard.wKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame) HandleNavigate(-1);
+            else if (keyboard.sKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame) HandleNavigate(+1);
+            else if (keyboard.aKey.wasPressedThisFrame || keyboard.leftArrowKey.wasPressedThisFrame) HandleAdjust(-1);
+            else if (keyboard.dKey.wasPressedThisFrame || keyboard.rightArrowKey.wasPressedThisFrame) HandleAdjust(+1);
         }
 
         private void LateUpdate()

@@ -5,8 +5,9 @@ namespace DeckArpg.UI
 {
     /// <summary>
     /// One full-screen panel in the run flow (door choice, reward, Shop/Forge/Rest, run end).
-    /// <see cref="RunScreens"/> shows at most one at a time and routes keys to it: `1`-`4` -> <see cref="Select"/>,
-    /// `Esc` -> <see cref="Back"/>, `Enter` -> <see cref="Confirm"/>. Mouse buttons call the same methods.
+    /// <see cref="RunScreens"/> shows at most one at a time and routes keys to it: `1`-`9` -> <see cref="Select"/>,
+    /// `Esc` -> <see cref="Back"/>, `Enter`/`Space` -> <see cref="Confirm"/>, W/S or Up/Down -> <see cref="Navigate"/>,
+    /// A/D or Left/Right -> <see cref="Adjust"/>. Mouse buttons call the same methods.
     /// </summary>
     public abstract class RunScreen : MonoBehaviour
     {
@@ -39,7 +40,20 @@ namespace DeckArpg.UI
         /// <summary>`Esc`: back out, skip or leave, depending on the screen.</summary>
         public virtual void Back() { }
 
-        /// <summary>`Enter`: the screen's main button (Continue / Restart).</summary>
+        /// <summary>`Enter`: the screen's main button (Continue / Restart), or a command deck's selected slip.</summary>
         public virtual void Confirm() { }
+
+        /// <summary>W/S or Up/Down: move a command deck's selection by <paramref name="delta"/> (-1 = up).</summary>
+        public virtual void Navigate(int delta) { }
+
+        /// <summary>A/D or Left/Right: change the selected value by <paramref name="delta"/> (Options).</summary>
+        public virtual void Adjust(int delta) { }
+
+        /// <summary>Called by <see cref="RunScreens.Show"/> each time the screen is shown, before <see cref="Refresh"/>
+        /// (a command deck opens on its first slip).</summary>
+        public virtual void Opened() { }
+
+        /// <summary>The felt dim's opacity behind this screen (the title's is lighter, over the live run).</summary>
+        public virtual float DimAlpha => UiPalette.DimAlpha;
     }
 }

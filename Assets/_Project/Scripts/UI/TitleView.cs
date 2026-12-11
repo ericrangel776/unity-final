@@ -17,27 +17,38 @@ namespace DeckArpg.UI
         private static bool shownThisSession;
 
         private bool openPending;
+        private CommandDeck deck;
+
+        /// <summary>The TITLE command deck (docs/specs/m5.9-ui-brand.md): Start, How to Play, Options, Credits, Quit.</summary>
+        public CommandDeck Deck => deck;
+
+        public override float DimAlpha => UiPalette.TitleDimAlpha;
 
         protected override void Build(RectTransform root)
         {
             var centre = new Vector2(0.5f, 0.5f);
-            RunWidgets.Label(root, "Title", centre, centre, new Vector2(0f, 300f), new Vector2(1400f, 120f), 96,
+            // The wordmark replaces this line in step 4 of the M5.9 spec.
+            RunWidgets.Label(root, "Title", centre, centre, new Vector2(0f, 300f), new Vector2(1500f, 120f), UiType.TitleLine,
                 TextAnchor.MiddleCenter, RunWidgets.Gold).text = GameTitle;
-            RunWidgets.Label(root, "Hook", centre, centre, new Vector2(0f, 200f), new Vector2(1300f, 50f), 30,
-                TextAnchor.MiddleCenter, Color.white, wrap: true).text = FrontEndText.TitleHook;
-            RunWidgets.Label(root, "Version", centre, centre, new Vector2(0f, 150f), new Vector2(1300f, 40f), 22,
-                TextAnchor.MiddleCenter, RunWidgets.Muted).text = "Early build (v" + Application.version + "): art in progress.";
+            RunWidgets.Label(root, "Hook", centre, centre, new Vector2(0f, 201f), new Vector2(1500f, 60f), UiType.Body,
+                TextAnchor.MiddleCenter, UiPalette.Ivory, wrap: true).text = FrontEndText.TitleHook;
+            var bottomRight = new Vector2(1f, 0f);
+            RunWidgets.Label(root, "Version", bottomRight, bottomRight, new Vector2(-45f, 45f), new Vector2(300f, 42f),
+                UiType.Caption, TextAnchor.MiddleRight, RunWidgets.Muted).text = "v" + Application.version;
 
-            string[] labels = { "1  Start", "2  How to Play", "3  Options", "4  Credits", "5  Quit" };
+            deck = new CommandDeck(root, "TitleDeck", "Title", centre, new Vector2(-870f, 60f), 690f);
+            string[] labels = { "Start", "How to Play", "Options", "Credits", "Quit" };
             string[] names = { "Start", "HowToPlay", "Options", "Credits", "Quit" };
             for (int i = 0; i < labels.Length; i++)
             {
                 int index = i;
-                RunWidgets.TextButton(root, names[i], centre, centre, new Vector2(-720f + i * 360f, -200f),
-                    new Vector2(330f, 70f), labels[i], () => Select(index), out _);
+                deck.Add(names[i], (i + 1).ToString(), labels[i], () => Select(index));
             }
-            RunWidgets.Hint(root).text = "Enter: start   ·   Esc: quit";
+            RunWidgets.Hint(root).text = "W/S: move   ·   Enter: select   ·   1-5: pick   ·   Esc: quit";
         }
+
+        public override void Opened() => deck.SelectFirst();
+        public override void Navigate(int delta) => deck.Navigate(delta);
 
         // Editor Play with domain reload off keeps statics between plays; reset so each Play shows the title.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -78,7 +89,7 @@ namespace DeckArpg.UI
         {
             switch (index)
             {
-                case StartIndex: Confirm(); break;
+                case StartIndex: StartRun(); break;
                 case HowToPlayIndex: FrontEndPanel.Open<HowToPlayView>(Screens, this); break;
                 case OptionsIndex: FrontEndPanel.Open<OptionsView>(Screens, this); break;
                 case CreditsIndex: FrontEndPanel.Open<CreditsView>(Screens, this); break;
@@ -86,8 +97,14 @@ namespace DeckArpg.UI
             }
         }
 
-        /// <summary>Start: the story intro replaces the title; closing it puts the player in the first room.</summary>
+        /// <summary>Enter or Space: the selected slip (the deck opens on Start).</summary>
         public override void Confirm()
+        {
+            if (IsOpen) deck.Activate();
+        }
+
+        /// <summary>Start: the story intro replaces the title; closing it puts the player in the first room.</summary>
+        private void StartRun()
         {
             if (IsOpen) IntroView.Open(Screens);
         }

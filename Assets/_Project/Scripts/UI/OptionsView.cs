@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using DeckArpg.Core;
 using UnityEngine;
-using UnityEngine.UI;
 
 namespace DeckArpg.UI
 {
@@ -10,6 +9,9 @@ namespace DeckArpg.UI
     /// Options (docs/specs/m5.7-front-end.md), opened from the title or pause. Each row has ◀ ▶ buttons; its number
     /// key steps it forward, wrapping. Changes apply at once and are saved (<see cref="RetroSettings"/>,
     /// <see cref="SoundSettings"/>; Unity saves the window mode). Row 6 resets the retro look and the volume, not the window.
+    /// M5.9: the rows are an OPTIONS command deck whose slips carry ◀ value ▶. W/S move (skipping rows greyed out while
+    /// retro is off), A/D or Left/Right step the selected row (stopping at the ends), and Enter steps it like its number
+    /// key (or resets, on the last slip). Esc and the Back button go back.
     /// </summary>
     public sealed class OptionsView : FrontEndPanel
     {
@@ -22,18 +24,17 @@ namespace DeckArpg.UI
             /// <summary>Direction -1/+1, and whether to wrap at the ends (number keys wrap, the arrows stop).</summary>
             public Action<int, bool> Step;
             public Func<bool> Enabled = () => true;
-            public Text NameText, ValueText;
-            public Button Prev, Next;
         }
 
         private readonly List<Row> rows = new List<Row>();
-        private Button reset;
+        private CommandDeck deck;
 
         public int RowCount => rows.Count + 1; // + Reset
+        public CommandDeck Deck => deck;
 
         protected override void Build(RectTransform root)
         {
-            BuildFrame(root, "Options");
+            BuildFrame(root, null).text = "W/S: move   ·   A/D: change   ·   Enter or 1-6: step   ·   Esc: back";
             rows.Add(new Row
             {
                 Name = "Retro look", Value = () => OnOff(RetroSettings.Enabled),
@@ -63,43 +64,46 @@ namespace DeckArpg.UI
             });
 
             var centre = new Vector2(0.5f, 0.5f);
+            deck = new CommandDeck(root, "OptionsDeck", "Options", centre, new Vector2(-630f, 330f), 1260f);
             for (int i = 0; i < rows.Count; i++)
             {
                 int index = i;
-                var row = rows[i];
-                float y = 230f - i * 85f;
-                row.NameText = RunWidgets.Label(root, $"Row{i}Name", centre, centre, new Vector2(-330f, y),
-                    new Vector2(520f, 60f), 32, TextAnchor.MiddleLeft, Color.white);
-                row.NameText.text = $"{i + 1}  {row.Name}";
-                row.Prev = RunWidgets.TextButton(root, $"Row{i}Prev", centre, centre, new Vector2(110f, y),
-                    new Vector2(64f, 60f), "<", () => Step(index, -1), out _);
-                row.ValueText = RunWidgets.Label(root, $"Row{i}Value", centre, centre, new Vector2(300f, y),
-                    new Vector2(300f, 60f), 30, TextAnchor.MiddleCenter, RunWidgets.Gold);
-                row.Next = RunWidgets.TextButton(root, $"Row{i}Next", centre, centre, new Vector2(490f, y),
-                    new Vector2(64f, 60f), ">", () => Step(index, +1), out _);
+                var slip = deck.Add($"Row{i}", (i + 1).ToString(), rows[i].Name, () => Apply(index, +1, wrap: true),
+                    withValue: true);
+                slip.Prev.onClick.AddListener(() => Step(index, -1));
+                slip.Next.onClick.AddListener(() => Step(index, +1));
             }
-            reset = RunWidgets.TextButton(root, "Reset", centre, centre, new Vector2(0f, 230f - rows.Count * 85f - 20f),
-                new Vector2(420f, 64f), $"{ResetRow + 1}  Reset to defaults", ResetToDefaults, out _);
+            deck.Add("Reset", (ResetRow + 1).ToString(), "Reset to defaults", ResetToDefaults);
         }
+
+        public override void Opened() => deck.SelectFirst();
+        public override void Navigate(int delta) => deck.Navigate(delta);
+
+        /// <summary>A/D or Left/Right: step the selected row, stopping at the ends.</summary>
+        public override void Adjust(int delta)
+        {
+            if (deck.Selected >= 0 && deck.Selected < rows.Count) Step(deck.Selected, Math.Sign(delta));
+        }
+
+        /// <summary>Enter or Space: the selected slip, as its number key would.</summary>
+        public override void Confirm() => deck.Activate();
 
         public override void Refresh()
         {
-            foreach (var row in rows)
+            for (int i = 0; i < rows.Count; i++)
             {
-                bool enabled = row.Enabled();
-                row.ValueText.text = row.Value();
-                row.NameText.color = enabled ? Color.white : RunWidgets.Muted * 0.7f;
-                row.ValueText.color = enabled ? RunWidgets.Gold : RunWidgets.Muted * 0.7f;
-                row.Prev.interactable = enabled;
-                row.Next.interactable = enabled;
+                deck.Slips[i].Value.text = rows[i].Value();
+                deck.SetEnabled(i, rows[i].Enabled());
             }
         }
 
         /// <summary>Number key <paramref name="index"/> + 1: step that row forward, wrapping; the last key resets.</summary>
         public override void Select(int index)
         {
+            if (index < 0 || index > ResetRow) return;
+            deck.Select(index);
             if (index == ResetRow) ResetToDefaults();
-            else if (index >= 0 && index < rows.Count) Apply(index, +1, wrap: true);
+            else Apply(index, +1, wrap: true);
         }
 
         /// <summary>A row's ◀ (-1) or ▶ (+1) button: stops at the ends.</summary>
