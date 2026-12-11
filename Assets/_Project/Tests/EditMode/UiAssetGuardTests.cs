@@ -88,6 +88,21 @@ namespace DeckArpg.Tests.EditMode
         }
 
         [Test]
+        public void EveryUiSprite_ImportsAtItsAuthoredSize()
+        {
+            Assert.GreaterOrEqual(ArtImportRules.MaxTextureSizeFor(UiSkinBuilder.SpritePath("wordmark")), 256);
+            foreach (var path in UiSpritePaths())
+            {
+                var png = new Texture2D(2, 2);
+                Assert.IsTrue(png.LoadImage(File.ReadAllBytes(path)), path);
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                Assert.AreEqual(png.width, sprite.rect.width, path);
+                Assert.AreEqual(png.height, sprite.rect.height, path);
+                Object.DestroyImmediate(png);
+            }
+        }
+
+        [Test]
         public void EverySlicedUiSprite_HasTheBorderFromTheIndex()
         {
             string json = File.ReadAllText(ArtImportRules.UiTextureRoot + ArtImportRules.UiSpriteIndexFile);

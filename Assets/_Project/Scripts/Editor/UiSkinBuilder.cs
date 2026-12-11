@@ -63,6 +63,10 @@ namespace DeckArpg.Editor
             var pipEmpty = LoadSprite("icon_pip_empty", ref ok);
             var ellipsisV = LoadSprite("icon_ellipsis_v", ref ok);
             var times = LoadSprite("icon_times", ref ok);
+            var wordmark = LoadSprite("wordmark", ref ok);
+            var cardBell = LoadSprite("title_card_bell", ref ok);
+            var cardBelfry = LoadSprite("title_card_belfry", ref ok);
+            var cardZero = LoadSprite("title_card_zero", ref ok);
             if (!ok) return null;
 
             var skin = AssetDatabase.LoadAssetAtPath<UiSkin>(SkinPath);
@@ -90,6 +94,8 @@ namespace DeckArpg.Editor
             skin.IconPipEmpty = pipEmpty;
             skin.IconEllipsisV = ellipsisV;
             skin.IconTimes = times;
+            skin.Wordmark = wordmark;
+            skin.TitleCards = new[] { cardBell, cardBelfry, cardZero };
             EditorUtility.SetDirty(skin);
             AssetDatabase.SaveAssets();
             return skin;

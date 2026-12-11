@@ -5,7 +5,7 @@ Usage (from the repo root): python ArtSource/tools/build_ui_atlas.py [--preview 
 Every sprite is authored at 1x (one pixel = one UI pixel on the 640x360 grid) as a palette-indexed grid or a small
 drawing rule, and written as its own PNG to Assets/_Project/Art/Textures/UI/, with ui_sprites.json next to them:
 each sprite's 9-slice border (left, bottom, right, top, in pixels, as Unity's spriteBorder) and whether its centre
-tiles. ArtImportRules reads the borders on import; UiSkinBuilder loads the sprites into the UiSkin. --preview writes a
+tiles. The wordmark and the title cards come from wordmark.py. ArtImportRules reads the borders on import; UiSkinBuilder loads the sprites into the UiSkin. --preview writes a
 contact sheet at 6x for review.
 """
 
@@ -13,6 +13,7 @@ import argparse
 import json
 from pathlib import Path
 
+import wordmark
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -269,6 +270,10 @@ def sprites() -> dict[str, tuple[Image.Image, list[int], bool]]:
     out["tab_cardback"] = (img, border, True)
     for name, rows in ICONS.items():
         out[name] = (from_rows(rows), [0, 0, 0, 0], False)
+    # The wordmark and the title fan's cards, traced down from the marketing logo (wordmark.py).
+    out["wordmark"] = (wordmark.wordmark(), [0, 0, 0, 0], False)
+    for name in wordmark.TITLE_CARDS:
+        out[f"title_card_{name}"] = (wordmark.title_card(name), [0, 0, 0, 0], False)
     return out
 
 

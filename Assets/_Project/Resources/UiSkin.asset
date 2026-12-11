@@ -31,3 +31,8 @@ MonoBehaviour:
   iconPipEmpty: {fileID: 21300000, guid: 016e1bdf83cfede46b9c2ec7e94d00ca, type: 3}
   iconEllipsisV: {fileID: 21300000, guid: d33b0893e8eaa1e43b91882778f85f7a, type: 3}
   iconTimes: {fileID: 21300000, guid: 6289226b8f6765b4793e8c67b0f60ad6, type: 3}
+  wordmark: {fileID: 21300000, guid: eb488d6613171bb47ae9e47acf46df31, type: 3}
+  titleCards:
+  - {fileID: 21300000, guid: ea634a9bf7b3eff48ac56406d05c8725, type: 3}
+  - {fileID: 21300000, guid: b224c72ab2ccdff4aa30df797bda9552, type: 3}
+  - {fileID: 21300000, guid: 2a869da6352941a4ca3054519727c559, type: 3}

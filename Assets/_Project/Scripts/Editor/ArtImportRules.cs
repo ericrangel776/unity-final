@@ -44,6 +44,9 @@ namespace DeckArpg.Editor
         public const string AccessoryTextureRoot = TextureRoot + "Accessories/";
         public const int MaxTextureSize = 128;
         public const int MaxPropTextureSize = 64;
+        /// <summary>UI sprites import at their authored size: the wordmark is 199 px wide, and a capped import would
+        /// smooth it down (M5.9).</summary>
+        public const int MaxUiTextureSize = 512;
         public const string PlayerTexturePath = TextureRoot + "Characters/nico.png";
         public const int MaxPlayerTextureSize = 256;
         public const string BossTexturePath = TextureRoot + "Characters/belfry.png";
@@ -80,7 +83,7 @@ namespace DeckArpg.Editor
 
         // Bump to reimport after changing a rule. Unity then reimports every texture and model in the project,
         // packages included (about 15 s), so bump it rarely.
-        public override uint GetVersion() => 10;
+        public override uint GetVersion() => 11;
 
         public static bool IsFxTexture(string path) => path.StartsWith(FxTextureRoot);
         /// <summary>The tiling line dash next to the FX atlas: it repeats along lines, so it wraps instead of clamping.</summary>
@@ -98,6 +101,7 @@ namespace DeckArpg.Editor
         {
             if (path == PlayerTexturePath || path == BossTexturePath) return MaxPlayerTextureSize;
             if (IsFxTexture(path)) return MaxFxTextureSize;
+            if (IsUiTexture(path)) return MaxUiTextureSize;
             return path.StartsWith(PropTextureRoot) || path.StartsWith(AccessoryTextureRoot) ? MaxPropTextureSize : MaxTextureSize;
         }
 

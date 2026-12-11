@@ -191,6 +191,54 @@
       "tiled": false,
       "width": 7,
       "height": 7
+    },
+    {
+      "name": "wordmark",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 199,
+      "height": 105
+    },
+    {
+      "name": "title_card_bell",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 51,
+      "height": 62
+    },
+    {
+      "name": "title_card_belfry",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 48,
+      "height": 68
+    },
+    {
+      "name": "title_card_zero",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 51,
+      "height": 62
     }
   ]
 }

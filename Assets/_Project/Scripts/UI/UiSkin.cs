@@ -40,6 +40,12 @@ namespace DeckArpg.UI
         [SerializeField] private Sprite iconEllipsisV;
         [SerializeField] private Sprite iconTimes;
 
+        [Header("Title")]
+        [Tooltip("The pixel wordmark (ArtSource/tools/wordmark.py), drawn at 3x on the title.")]
+        [SerializeField] private Sprite wordmark;
+        [Tooltip("The title fan, left to right: the 9 with the bell, the cracked Belfry, the red 0.")]
+        [SerializeField] private Sprite[] titleCards = new Sprite[TitleCardCount];
+
         private static UiSkin loaded;
         private static bool triedLoad;
 
@@ -60,6 +66,9 @@ namespace DeckArpg.UI
         public Sprite IconPipEmpty { get => iconPipEmpty; set => iconPipEmpty = value; }
         public Sprite IconEllipsisV { get => iconEllipsisV; set => iconEllipsisV = value; }
         public Sprite IconTimes { get => iconTimes; set => iconTimes = value; }
+        public const int TitleCardCount = 3;
+        public Sprite Wordmark { get => wordmark; set => wordmark = value; }
+        public Sprite[] TitleCards { get => titleCards; set => titleCards = value; }
 
         /// <summary>The names of the slots that are still empty (the asset guard wants none).</summary>
         public List<string> MissingSlots()
@@ -84,6 +93,9 @@ namespace DeckArpg.UI
             Check(iconPipEmpty, nameof(iconPipEmpty));
             Check(iconEllipsisV, nameof(iconEllipsisV));
             Check(iconTimes, nameof(iconTimes));
+            Check(wordmark, nameof(wordmark));
+            if (titleCards == null || titleCards.Length != TitleCardCount) missing.Add(nameof(titleCards));
+            else for (int i = 0; i < TitleCardCount; i++) Check(titleCards[i], $"{nameof(titleCards)}[{i}]");
             return missing;
         }
 

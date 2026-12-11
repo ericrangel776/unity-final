@@ -16,8 +16,15 @@ namespace DeckArpg.UI
 
         private static bool shownThisSession;
 
+        /// <summary>The wordmark and its card fan: centred right of the deck (the deck holds the left).</summary>
+        public static readonly Vector2 ArtCentre = new Vector2(330f, 30f);
+
         private bool openPending;
         private CommandDeck deck;
+        private TitleCardFan fan;
+
+        /// <summary>The three fanned cards above the wordmark (empty without a skin).</summary>
+        public TitleCardFan Fan => fan;
 
         /// <summary>The TITLE command deck (docs/specs/m5.9-ui-brand.md): Start, How to Play, Options, Credits, Quit.</summary>
         public CommandDeck Deck => deck;
@@ -27,16 +34,15 @@ namespace DeckArpg.UI
         protected override void Build(RectTransform root)
         {
             var centre = new Vector2(0.5f, 0.5f);
-            // The wordmark replaces this line in step 4 of the M5.9 spec.
-            RunWidgets.Label(root, "Title", centre, centre, new Vector2(0f, 300f), new Vector2(1500f, 120f), UiType.TitleLine,
-                TextAnchor.MiddleCenter, RunWidgets.Gold).text = GameTitle;
-            RunWidgets.Label(root, "Hook", centre, centre, new Vector2(0f, 201f), new Vector2(1500f, 60f), UiType.Body,
-                TextAnchor.MiddleCenter, UiPalette.Ivory, wrap: true).text = FrontEndText.TitleHook;
+            float wordmarkBottom = BuildArt(root, centre);
+            var hook = RunWidgets.Label(root, "Hook", centre, centre, new Vector2(ArtCentre.x, wordmarkBottom - 75f),
+                new Vector2(900f, 108f), UiType.Body, TextAnchor.MiddleCenter, UiPalette.Ivory, wrap: true);
+            hook.text = FrontEndText.TitleHook;
             var bottomRight = new Vector2(1f, 0f);
             RunWidgets.Label(root, "Version", bottomRight, bottomRight, new Vector2(-45f, 45f), new Vector2(300f, 42f),
                 UiType.Caption, TextAnchor.MiddleRight, RunWidgets.Muted).text = "v" + Application.version;
 
-            deck = new CommandDeck(root, "TitleDeck", "Title", centre, new Vector2(-870f, 60f), 690f);
+            deck = new CommandDeck(root, "TitleDeck", "Title", centre, new Vector2(-870f, 255f), 690f);
             string[] labels = { "Start", "How to Play", "Options", "Credits", "Quit" };
             string[] names = { "Start", "HowToPlay", "Options", "Credits", "Quit" };
             for (int i = 0; i < labels.Length; i++)
@@ -45,6 +51,30 @@ namespace DeckArpg.UI
                 deck.Add(names[i], (i + 1).ToString(), labels[i], () => Select(index));
             }
             RunWidgets.Hint(root).text = "W/S: move   ·   Enter: select   ·   1-5: pick   ·   Esc: quit";
+        }
+
+        /// <summary>
+        /// The card fan, then the wordmark over the cards' feet (as in the marketing logo), both at 3 ref units per
+        /// sprite pixel. Without a skin, the title in display text. Returns the wordmark's bottom edge.
+        /// </summary>
+        private float BuildArt(RectTransform root, Vector2 centre)
+        {
+            var skin = UiSkin.Active;
+            float px = PixelGrid.RefUnitsPerUiPixel;
+            if (skin == null || skin.Wordmark == null)
+            {
+                RunWidgets.Label(root, "Title", centre, centre, ArtCentre, new Vector2(900f, 120f), UiType.TitleLine,
+                    TextAnchor.MiddleCenter, RunWidgets.Gold).text = GameTitle;
+                return ArtCentre.y - 60f;
+            }
+            var markSize = new Vector2(skin.Wordmark.rect.width, skin.Wordmark.rect.height) * px;
+            float markTop = ArtCentre.y + markSize.y * 0.5f;
+            var fanRoot = UiFactory.CreateRect(root, "CardFan", centre, centre, Vector2.zero, Vector2.zero);
+            fan = fanRoot.gameObject.AddComponent<TitleCardFan>();
+            fan.Build(skin.TitleCards, new Vector2(ArtCentre.x, markTop - TitleCardFan.Overlap));
+            var mark = UiFactory.CreateImage(root, "Wordmark", centre, centre, ArtCentre, markSize, Color.white);
+            mark.sprite = skin.Wordmark;
+            return ArtCentre.y - markSize.y * 0.5f;
         }
 
         public override void Opened() => deck.SelectFirst();
