@@ -16,10 +16,9 @@ namespace DeckArpg.UI
         public enum Phase { Relic, Draft, Done }
 
         public const int MaxOptions = 4;
-        private static readonly Vector2 TileSize = new Vector2(340f, 440f);
+        private static readonly Vector2 TileSize = CardFaceView.FullRefSize;
         private const float Gap = 30f;
         private static readonly Color RelicColor = DoorChoiceView.FamilyColor(MapFamily.Purple);
-        private static readonly Color TakenColor = new Color(0.25f, 0.45f, 0.3f);
 
         private readonly OptionTile[] tiles = new OptionTile[MaxOptions];
         private Text header, subheader;
@@ -65,7 +64,7 @@ namespace DeckArpg.UI
             for (int i = 0; i < MaxOptions; i++)
             {
                 int index = i;
-                tiles[i] = RunWidgets.Tile(root, $"Option{i + 1}", Vector2.zero, TileSize, () => Select(index));
+                tiles[i] = RunWidgets.Tile(root, $"Option{i + 1}", Vector2.zero, () => Select(index));
                 tiles[i].Hotkey.text = $"[{i + 1}]";
             }
             skipButton = RunWidgets.TextButton(root, "Skip", new Vector2(0.5f, 0f), new Vector2(1f, 0f),
@@ -144,7 +143,6 @@ namespace DeckArpg.UI
                 var tile = tiles[i];
                 var card = reward.Options[i];
                 bool taken = reward.IsTaken(i);
-                RunWidgets.Paint(tile, taken ? TakenColor : RarityColor(card.Rarity));
                 tile.Button.interactable = phase == Phase.Draft && !taken;
                 RunWidgets.ShowCard(tile, card, reward.DraftUpgrade);
                 tile.Footer.text = taken ? "TAKEN" : "";
@@ -194,16 +192,6 @@ namespace DeckArpg.UI
             if (Director == null || Director.State != RunDirectorState.Reward || CurrentPhase == Phase.Relic) return;
             Screens.Hide();
             Director.FinishReward();
-        }
-
-        public static Color RarityColor(Rarity rarity)
-        {
-            switch (rarity)
-            {
-                case Rarity.Uncommon: return new Color(0.2f, 0.4f, 0.62f);
-                case Rarity.Rare: return new Color(0.66f, 0.5f, 0.15f);
-                default: return new Color(0.32f, 0.34f, 0.4f);
-            }
         }
     }
 }

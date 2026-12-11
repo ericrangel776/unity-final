@@ -36,3 +36,21 @@ MonoBehaviour:
   - {fileID: 21300000, guid: ea634a9bf7b3eff48ac56406d05c8725, type: 3}
   - {fileID: 21300000, guid: b224c72ab2ccdff4aa30df797bda9552, type: 3}
   - {fileID: 21300000, guid: 2a869da6352941a4ca3054519727c559, type: 3}
+  cardFull: {fileID: 21300000, guid: ba4c30d875891d24e95d62c94981273c, type: 3}
+  cardHand: {fileID: 21300000, guid: a9e92e53148311e4db328a27658817ec, type: 3}
+  cardChip: {fileID: 21300000, guid: df9b294428ce07544b32a84cc3478cda, type: 3}
+  cardBack: {fileID: 21300000, guid: 5b14817bee3fb5944a792edb2d7b4c57, type: 3}
+  foilBand:
+  - {fileID: 21300000, guid: 3226dfaf8f818224e93e7515cc73fe5b, type: 3}
+  - {fileID: 21300000, guid: c2870a154864bce498df46df27d58a14, type: 3}
+  - {fileID: 21300000, guid: b95e798d89b5dd64db82c1583c6446b2, type: 3}
+  - {fileID: 21300000, guid: 8a0f8b36f6f0d35458568b107553497f, type: 3}
+  shapeGlyphs:
+  - {fileID: 21300000, guid: 5912f27f464ed0a4f8fe390aa63353d8, type: 3}
+  - {fileID: 21300000, guid: da929119c08eef44cb19d09cc6ca2972, type: 3}
+  - {fileID: 21300000, guid: 90ad24d7945742d4299cfc2b2927b912, type: 3}
+  shapeMarks:
+  - {fileID: 21300000, guid: a60a1d3dcbd78d24fa39b264b30dcc91, type: 3}
+  - {fileID: 21300000, guid: e428b5030df43214eae18934245ed17b, type: 3}
+  - {fileID: 21300000, guid: a5537184ca23afb43afb49b7de650b8e, type: 3}
+  suitRarity: {fileID: 21300000, guid: 96cc64a8070136c45b9253427166c366, type: 3}

@@ -40,6 +40,17 @@ namespace DeckArpg.UI
         public static readonly Color RarityUncommon = Hex(0x3D4A94);
         public static Color RarityRare => Gold;
 
+        /// <summary>A rarity's colour: the spade on a card face, rarity labels.</summary>
+        public static Color RarityColor(Core.Rarity rarity)
+        {
+            switch (rarity)
+            {
+                case Core.Rarity.Uncommon: return RarityUncommon;
+                case Core.Rarity.Rare: return RarityRare;
+                default: return RarityCommon;
+            }
+        }
+
         /// <summary>Map Card families, shown as the frame band on an ivory face (Green is darker than Heal).</summary>
         public static readonly Color FamilyRed = Hex(0xA23A34);
         public static readonly Color FamilyGreen = Hex(0x3F7A4A);

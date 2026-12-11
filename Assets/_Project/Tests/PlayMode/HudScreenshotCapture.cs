@@ -493,6 +493,135 @@ namespace DeckArpg.Tests.PlayMode
         }
 
         /// <summary>
+        /// M5.9 checkpoint 4 (docs/specs/m5.9-ui-brand.md, "Card faces"): Full faces for every element, Heal, the Blank,
+        /// Premium (foil at rest, motion off) and a burned card; the Map Card families (each on its room's fog swatch); and the same cards at Hand, Parry
+        /// and Chip size, as m59_c4_*.png. <see cref="CaptureM3RunScreens"/> shoots the faces on the real screens.
+        /// </summary>
+        [UnityTest]
+        public IEnumerator CaptureM59Checkpoint4()
+        {
+            yield return SceneManager.LoadSceneAsync(RunSceneName);
+            yield return null;
+            bool motion = UiMotion.Enabled;
+            var made = new System.Collections.Generic.List<Object>();
+            try
+            {
+                UiMotion.Enabled = false;
+                var screens = Object.FindAnyObjectByType<RunScreens>();
+                screens.Hide();
+                RenderOverlaysToTexture();
+                string dir = ScreensDir();
+
+                CardData Card(string name, int value, Element element, CardShape shape, int number, bool zero = false,
+                    bool heal = false, bool premium = false, Rarity rarity = Rarity.Common)
+                {
+                    var c = CardData.Create("c4_" + name, value, shape, element, zero, heal, premium, name, rarity, number);
+                    made.Add(c);
+                    return c;
+                }
+                var cards = new[]
+                {
+                    Card("Umbrella 5", 5, Element.Physical, CardShape.Strike, 4),
+                    Card("Matchbook 7", 7, Element.Fire, CardShape.Throw, 23, rarity: Rarity.Uncommon),
+                    Card("Ice Pop 4", 4, Element.Ice, CardShape.Arcana, 9),
+                    Card("Jumper Cables 3", 3, Element.Lightning, CardShape.Throw, 16),
+                    Card("Leaf Blower 8", 8, Element.Wind, CardShape.Strike, 31, rarity: Rarity.Rare),
+                    Card("First Aid Kit 5", 5, Element.Physical, CardShape.Strike, 27, heal: true, rarity: Rarity.Uncommon),
+                    Card("Blank", 1, Element.Physical, CardShape.Strike, 33, zero: true, rarity: Rarity.Rare),
+                    Card("Roman Candle 8", 8, Element.Fire, CardShape.Throw, 30, premium: true, rarity: Rarity.Rare),
+                    Card("Box Fan 4", 4, Element.Wind, CardShape.Strike, 19),
+                };
+
+                // 1) Full faces: two rows; the last is burned.
+                var sheet = C4Sheet(screens, "C4Full", made);
+                for (int i = 0; i < cards.Length; i++)
+                {
+                    int row = i < 5 ? 0 : 1, col = i < 5 ? i : i - 5, count = row == 0 ? 5 : 4;
+                    var face = C4Face(sheet, i, CardFaceView.FaceSize.Full, col, count, row == 0 ? 174f : -288f, 357f);
+                    face.ShowCard(cards[i], i == 1 ? 1 : 0);
+                    face.Hotkey.text = $"[{i + 1}]";
+                    if (i == cards.Length - 1) face.SetBurned(true);
+                }
+                yield return Capture(dir, "m59_c4_1_cards_full");
+                Object.Destroy(sheet.gameObject);
+
+                // 2) Map Cards: every family, Intensity / Quality in the corner, the place on the swatch.
+                sheet = C4Sheet(screens, "C4Map", made);
+                var maps = new[]
+                {
+                    new MapCard(MapCardKind.Vanguard, 3), new MapCard(MapCardKind.Hexfire, 5),
+                    new MapCard(MapCardKind.KindledGround, 2, buffElement: Element.Lightning),
+                    new MapCard(MapCardKind.BountyWind, 4), new MapCard(MapCardKind.Shop, 3),
+                    new MapCard(MapCardKind.Forge, 6), new MapCard(MapCardKind.Rest, 2),
+                    new MapCard(MapCardKind.EliteTrial, 5, EliteTrial.Counterpuncher), new MapCard(MapCardKind.Boss, 6),
+                };
+                for (int i = 0; i < maps.Length; i++)
+                {
+                    int row = i < 5 ? 0 : 1, col = i < 5 ? i : i - 5, count = row == 0 ? 5 : 4;
+                    var face = C4Face(sheet, i, CardFaceView.FaceSize.Full, col, count, row == 0 ? 174f : -288f, 357f);
+                    var map = maps[i];
+                    face.SetFrame(DoorChoiceView.FamilyColor(map.Family));
+                    face.Value.text = map.Number.ToString();
+                    face.Label.text = RunUiText.NumberLabel(map);
+                    face.Title.text = RunUiText.MapCardTitle(map);
+                    face.Rules.text = RunUiText.MapCardBlurb(map);
+                    face.Footer.text = RunUiText.TierLine(map);
+                    face.Hotkey.text = $"[{col + 1}]";
+                    face.SetPlace(RoomPalette.For(map.Kind).Fog);
+                }
+                yield return Capture(dir, "m59_c4_2_map_cards");
+                Object.Destroy(sheet.gameObject);
+
+                // 3) Hand, Parry and Chip faces of the same cards (Blank in the Parry slot).
+                sheet = C4Sheet(screens, "C4Small", made);
+                for (int i = 0; i < cards.Length; i++)
+                {
+                    var hand = C4Face(sheet, i, CardFaceView.FaceSize.Hand, i, cards.Length, 180f, 180f);
+                    hand.ShowCard(cards[i]);
+                    hand.Hotkey.text = (i % 3 + 1).ToString();
+                    if (i == cards.Length - 1) hand.SetBurned(true);
+                    var chip = C4Face(sheet, 100 + i, CardFaceView.FaceSize.Chip, i, cards.Length, -60f, 180f);
+                    chip.ShowCard(cards[i]);
+                    if (i == cards.Length - 1) chip.SetBurned(true);
+                }
+                var parry = C4Face(sheet, 200, CardFaceView.FaceSize.Parry, 0, 1, -270f, 0f);
+                parry.ShowCard(cards[6]);
+                parry.Hotkey.text = "0";
+                yield return Capture(dir, "m59_c4_3_hand_parry_chip");
+                Debug.Log($"M5.9 checkpoint 4 screenshots written to {dir}");
+            }
+            finally
+            {
+                UiMotion.Enabled = motion;
+                foreach (var o in made) if (o != null) Object.Destroy(o);
+            }
+        }
+
+        /// <summary>A felt backdrop over the whole screen, on the run's canvas, for a checkpoint-4 sheet.</summary>
+        private static RectTransform C4Sheet(RunScreens screens, string name, System.Collections.Generic.List<Object> made)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(UiImage));
+            var rt = (RectTransform)go.transform;
+            rt.SetParent(screens.Canvas.transform, false);
+            rt.anchorMin = Vector2.zero;
+            rt.anchorMax = Vector2.one;
+            rt.sizeDelta = Vector2.zero;
+            go.GetComponent<UiImage>().color = UiPalette.Felt;
+            rt.SetAsLastSibling();
+            made.Add(go);
+            return rt;
+        }
+
+        /// <summary>Face <paramref name="col"/> of a centred row of <paramref name="count"/>, <paramref name="pitch"/> apart.</summary>
+        private static CardFaceView C4Face(RectTransform sheet, int index, CardFaceView.FaceSize size, int col, int count,
+            float y, float pitch)
+        {
+            float x = (col - (count - 1) / 2f) * pitch;
+            return CardFaceView.Create(sheet, $"Face{index}", size, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(x, y));
+        }
+
+        /// <summary>
         /// The M5.7 front-end (docs/specs/m5.7-front-end.md): the title, its How to Play, Options and Credits pages, and
         /// the intro, the pause menu and the two endings, as m57_*.png. Options shows retro off (this fixture turns it off)
         /// and the window override's Fullscreen.

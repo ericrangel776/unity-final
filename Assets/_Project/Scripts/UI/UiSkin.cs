@@ -46,6 +46,24 @@ namespace DeckArpg.UI
         [Tooltip("The title fan, left to right: the 9 with the bell, the cracked Belfry, the red 0.")]
         [SerializeField] private Sprite[] titleCards = new Sprite[TitleCardCount];
 
+        [Header("Card faces")]
+        [Tooltip("Ivory stock with a gold inner frame (Full faces).")]
+        [SerializeField] private Sprite cardFull;
+        [Tooltip("A 3-px ivory border around a clear centre: the element field shows through (Hand faces).")]
+        [SerializeField] private Sprite cardHand;
+        [Tooltip("White, tinted to the frame colour (Chip faces).")]
+        [SerializeField] private Sprite cardChip;
+        [Tooltip("The House back, shown for burned cards. Tiled centre.")]
+        [SerializeField] private Sprite cardBack;
+        [Tooltip("The Premium foil sweep's four frames (tiled hatch).")]
+        [SerializeField] private Sprite[] foilBand = new Sprite[FoilFrameCount];
+        [Tooltip("16-px art-window glyphs in CardShape order: Strike, Throw, Arcana.")]
+        [SerializeField] private Sprite[] shapeGlyphs = new Sprite[ShapeCount];
+        [Tooltip("7-px white name-bar marks in CardShape order, tinted to the bar text.")]
+        [SerializeField] private Sprite[] shapeMarks = new Sprite[ShapeCount];
+        [Tooltip("The rarity spade, white, tinted by rarity.")]
+        [SerializeField] private Sprite suitRarity;
+
         private static UiSkin loaded;
         private static bool triedLoad;
 
@@ -69,6 +87,16 @@ namespace DeckArpg.UI
         public const int TitleCardCount = 3;
         public Sprite Wordmark { get => wordmark; set => wordmark = value; }
         public Sprite[] TitleCards { get => titleCards; set => titleCards = value; }
+        public const int FoilFrameCount = 4;
+        public const int ShapeCount = 3;
+        public Sprite CardFull { get => cardFull; set => cardFull = value; }
+        public Sprite CardHand { get => cardHand; set => cardHand = value; }
+        public Sprite CardChip { get => cardChip; set => cardChip = value; }
+        public Sprite CardBack { get => cardBack; set => cardBack = value; }
+        public Sprite[] FoilBand { get => foilBand; set => foilBand = value; }
+        public Sprite[] ShapeGlyphs { get => shapeGlyphs; set => shapeGlyphs = value; }
+        public Sprite[] ShapeMarks { get => shapeMarks; set => shapeMarks = value; }
+        public Sprite SuitRarity { get => suitRarity; set => suitRarity = value; }
 
         /// <summary>The names of the slots that are still empty (the asset guard wants none).</summary>
         public List<string> MissingSlots()
@@ -96,7 +124,21 @@ namespace DeckArpg.UI
             Check(wordmark, nameof(wordmark));
             if (titleCards == null || titleCards.Length != TitleCardCount) missing.Add(nameof(titleCards));
             else for (int i = 0; i < TitleCardCount; i++) Check(titleCards[i], $"{nameof(titleCards)}[{i}]");
+            Check(cardFull, nameof(cardFull));
+            Check(cardHand, nameof(cardHand));
+            Check(cardChip, nameof(cardChip));
+            Check(cardBack, nameof(cardBack));
+            CheckArray(foilBand, FoilFrameCount, nameof(foilBand));
+            CheckArray(shapeGlyphs, ShapeCount, nameof(shapeGlyphs));
+            CheckArray(shapeMarks, ShapeCount, nameof(shapeMarks));
+            Check(suitRarity, nameof(suitRarity));
             return missing;
+
+            void CheckArray(Sprite[] slots, int count, string name)
+            {
+                if (slots == null || slots.Length != count) { missing.Add(name); return; }
+                for (int i = 0; i < count; i++) Check(slots[i], $"{name}[{i}]");
+            }
         }
 
         /// <summary>Tests: replace the skin. Reset each play session.</summary>

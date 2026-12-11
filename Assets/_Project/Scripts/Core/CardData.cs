@@ -20,6 +20,13 @@ namespace DeckArpg.Core
         [SerializeField] private bool isHeal;
         [SerializeField] private bool isPremium;
         [SerializeField] private Rarity rarity = Rarity.Common;
+        [Tooltip("Set number on the card face (1..CollectorSetSize); 0 = not in the player's set (enemy cards).")]
+        [SerializeField] private int collectorNumber;
+        [Tooltip("Optional art-window picture; without one the face shows the shape glyph.")]
+        [SerializeField] private Sprite art;
+
+        /// <summary>The player's set: the starter deck then the draft pool, each card once (faces read "014/033").</summary>
+        public const int CollectorSetSize = 33;
 
         public string CardId => cardId;
         public string DisplayName => displayName;
@@ -30,10 +37,13 @@ namespace DeckArpg.Core
         public bool IsHeal => isHeal;
         public bool IsPremium => isPremium;
         public Rarity Rarity => rarity;
+        public int CollectorNumber => collectorNumber;
+        public Sprite Art => art;
 
         private void OnValidate()
         {
             baseValue = CardValue.Clamp(baseValue);
+            collectorNumber = Mathf.Max(0, collectorNumber);
             if (isZeroBreaker) isHeal = false; // a 0-card is never a heal
         }
 
@@ -43,7 +53,8 @@ namespace DeckArpg.Core
         /// </summary>
         public static CardData Create(string id, int value, CardShape shape = CardShape.Strike,
             Element element = Element.Physical, bool zeroBreaker = false, bool heal = false,
-            bool premium = false, string displayName = null, Rarity rarity = Rarity.Common)
+            bool premium = false, string displayName = null, Rarity rarity = Rarity.Common,
+            int collectorNumber = 0)
         {
             var card = CreateInstance<CardData>();
             card.cardId = id;
@@ -55,6 +66,7 @@ namespace DeckArpg.Core
             card.isHeal = heal && !zeroBreaker;
             card.isPremium = premium;
             card.rarity = rarity;
+            card.collectorNumber = Mathf.Max(0, collectorNumber);
             card.name = id;
             return card;
         }

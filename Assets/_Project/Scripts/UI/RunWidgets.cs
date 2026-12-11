@@ -5,14 +5,16 @@ using UnityEngine.UI;
 namespace DeckArpg.UI
 {
     /// <summary>
-    /// A clickable card-shaped option on a run screen: hotkey hint, a corner badge (number + label), title, body and
-    /// footer. Every run screen uses these, so the screens look alike and tests read the same fields everywhere.
+    /// A clickable option on a run screen, drawn as a Full <see cref="CardFaceView"/>. Its texts map onto the face:
+    /// Badge = corner value, BadgeLabel = what the value means (rarity, INTENSITY...), Title = name bar, Body = rules,
+    /// Footer = footer, Hotkey = key chip. Every run screen uses these, so tests read the same fields everywhere.
     /// </summary>
     public sealed class OptionTile
     {
         public RectTransform Rect;
         public Button Button;
         public Image Back;
+        public CardFaceView Face;
         public Text Hotkey, Badge, BadgeLabel, Title, Body, Footer;
 
         public bool Visible => Rect.gameObject.activeSelf;
@@ -78,49 +80,43 @@ namespace DeckArpg.UI
         }
 
         /// <summary>A card-shaped option. <paramref name="onClick"/> gets the same call as the matching number key.</summary>
-        public static OptionTile Tile(Transform parent, string name, Vector2 position, Vector2 size, Action onClick)
+        /// <summary>A Full card face (<see cref="CardFaceView.FullRefSize"/>) as a button.</summary>
+        public static OptionTile Tile(Transform parent, string name, Vector2 position, Action onClick)
         {
-            var tile = new OptionTile();
-            tile.Back = UiFactory.CreateFrame(parent, name, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
-                position, size, Plate, Color.white); // tinted by the ColorBlock (Paint)
+            var face = CardFaceView.Create(parent, name, CardFaceView.FaceSize.Full, new Vector2(0.5f, 0.5f),
+                new Vector2(0.5f, 0.5f), position);
+            var tile = new OptionTile
+            {
+                Face = face, Back = face.Back, Rect = face.Rect, Hotkey = face.Hotkey, Badge = face.Value,
+                BadgeLabel = face.Label, Title = face.Title, Body = face.Rules, Footer = face.Footer,
+            };
             tile.Back.raycastTarget = true;
-            tile.Rect = tile.Back.rectTransform;
             tile.Button = tile.Back.gameObject.AddComponent<Button>();
             tile.Button.targetGraphic = tile.Back;
-            tile.Button.colors = Tint(ButtonColor);
+            tile.Button.colors = FaceTint;
             if (onClick != null) tile.Button.onClick.AddListener(() => onClick());
-
-            var top = new Vector2(0.5f, 1f);
-            float w = size.x - 32f;
-            tile.Hotkey = Label(tile.Rect, "Hotkey", new Vector2(0f, 1f), new Vector2(0f, 1f), new Vector2(16f, -10f),
-                new Vector2(80f, 40f), 26, TextAnchor.UpperLeft, Muted);
-            tile.Badge = Label(tile.Rect, "Badge", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -6f),
-                new Vector2(120f, 70f), 60, TextAnchor.UpperRight, Color.white);
-            tile.BadgeLabel = Label(tile.Rect, "BadgeLabel", new Vector2(1f, 1f), new Vector2(1f, 1f), new Vector2(-16f, -76f),
-                new Vector2(160f, 24f), 16, TextAnchor.UpperRight, Muted);
-            tile.Title = Label(tile.Rect, "Title", top, top, new Vector2(0f, -112f), new Vector2(w, 44f), 32,
-                TextAnchor.MiddleCenter, Color.white);
-            tile.Body = Label(tile.Rect, "Body", top, top, new Vector2(0f, -162f), new Vector2(w, size.y - 230f), 22,
-                TextAnchor.UpperCenter, Color.white, wrap: true);
-            tile.Footer = Label(tile.Rect, "Footer", new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 16f),
-                new Vector2(w, 40f), 24, TextAnchor.MiddleCenter, Gold);
             return tile;
         }
 
-        /// <summary>Fills a tile's badge, rarity label, title and body for a card (draft and shop show cards alike).</summary>
-        public static void ShowCard(OptionTile tile, Core.CardData card, int upgrade = 0)
+        /// <summary>The ivory face's button tint: white at rest, darker when pressed, greyed when disabled.</summary>
+        private static ColorBlock FaceTint
         {
-            tile.Badge.text = RunUiText.CardValue(card, upgrade);
-            tile.BadgeLabel.text = card.Rarity.ToString().ToUpperInvariant();
-            tile.Title.text = card.DisplayName;
-            tile.Body.text = RunUiText.CardDetails(card, upgrade);
+            get
+            {
+                var colors = Tint(Color.white);
+                colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 1f);
+                return colors;
+            }
         }
 
-        /// <summary>Sets a tile's colour; the button tint darkens it when disabled.</summary>
+        /// <summary>Shows a card on a tile's face (draft and shop show cards alike).</summary>
+        public static void ShowCard(OptionTile tile, Core.CardData card, int upgrade = 0) => tile.Face.ShowCard(card, upgrade);
+
+        /// <summary>Clears a tile to a plain token face in <paramref name="color"/> (relics, Forge, Rest, Map Cards).</summary>
         public static void Paint(OptionTile tile, Color color)
         {
-            tile.Back.color = Color.white; // the ColorBlock tints this
-            tile.Button.colors = Tint(color);
+            tile.Face.Clear();
+            tile.Face.SetFrame(color);
         }
 
         /// <summary>The white, tintable frame plate (ink edge, grey bevel), or null without a skin.</summary>

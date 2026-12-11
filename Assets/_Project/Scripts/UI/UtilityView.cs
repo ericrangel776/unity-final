@@ -18,8 +18,8 @@ namespace DeckArpg.UI
     /// </summary>
     public abstract class UtilityView : RunScreen
     {
-        protected static readonly Vector2 TileSize = new Vector2(300f, 400f);
-        protected const float Gap = 26f;
+        protected static readonly Vector2 TileSize = CardFaceView.FullRefSize;
+        protected const float Gap = 27f; // a whole number of UI px between faces
         protected static readonly Color BlueColor = DoorChoiceView.FamilyColor(MapFamily.Blue);
         /// <summary>Button slots: left (Back / the Shop's Purge), centre (Confirm), right (Leave).</summary>
         protected const float SlotX = 380f;
@@ -85,7 +85,7 @@ namespace DeckArpg.UI
             for (int i = 0; i < TileCount; i++)
             {
                 int index = i;
-                Tiles[i] = RunWidgets.Tile(root, $"Option{i + 1}", Vector2.zero, TileSize, () => Select(index));
+                Tiles[i] = RunWidgets.Tile(root, $"Option{i + 1}", Vector2.zero, () => Select(index));
                 Tiles[i].Hotkey.text = $"[{i + 1}]";
                 RunWidgets.Paint(Tiles[i], BlueColor);
             }

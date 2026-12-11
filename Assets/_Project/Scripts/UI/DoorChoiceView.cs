@@ -13,7 +13,8 @@ namespace DeckArpg.UI
     public sealed class DoorChoiceView : RunScreen
     {
         public const int MaxCards = 3;
-        private static readonly Vector2 TileSize = new Vector2(400f, 500f);
+        private const float Gap = 39f; // a whole number of UI px between faces
+        private static readonly Vector2 TileSize = CardFaceView.FullRefSize;
 
         private readonly OptionTile[] tiles = new OptionTile[MaxCards];
         private Text header;
@@ -36,8 +37,8 @@ namespace DeckArpg.UI
             for (int i = 0; i < MaxCards; i++)
             {
                 int index = i;
-                tiles[i] = RunWidgets.Tile(root, $"MapCard{i + 1}", new Vector2((i - 1) * (TileSize.x + 40f), 0f),
-                    TileSize, () => Select(index));
+                tiles[i] = RunWidgets.Tile(root, $"MapCard{i + 1}", new Vector2((i - 1) * (TileSize.x + Gap), 0f),
+                    () => Select(index));
                 tiles[i].Hotkey.text = $"[{i + 1}]";
             }
             if (Director != null) Director.ExitDoorEntered += Open;
@@ -58,20 +59,21 @@ namespace DeckArpg.UI
             header.text = $"Choose a door  ·  {RunUiText.Room(run != null ? run.RoomNumber : 1)}";
 
             // Centre whatever is offered (the boss door has a single card).
-            float start = -(count - 1) * (TileSize.x + 40f) / 2f;
+            float start = -(count - 1) * (TileSize.x + Gap) / 2f;
             for (int i = 0; i < MaxCards; i++)
             {
                 var tile = tiles[i];
                 tile.SetVisible(i < count);
                 if (i >= count) continue;
                 var card = offer[i];
-                tile.Rect.anchoredPosition = new Vector2(start + i * (TileSize.x + 40f), 0f);
+                tile.Rect.anchoredPosition = new Vector2(start + i * (TileSize.x + Gap), 0f);
                 RunWidgets.Paint(tile, FamilyColor(card.Family));
                 tile.Badge.text = card.Number.ToString();
                 tile.BadgeLabel.text = RunUiText.NumberLabel(card);
                 tile.Title.text = RunUiText.MapCardTitle(card);
                 tile.Body.text = RunUiText.MapCardBlurb(card);
                 tile.Footer.text = RunUiText.TierLine(card);
+                tile.Face.SetPlace(RoomPalette.For(card.Kind).Fog);
             }
         }
 
@@ -93,9 +95,9 @@ namespace DeckArpg.UI
         {
             switch (family)
             {
-                case MapFamily.Red: return new Color(0.62f, 0.2f, 0.18f);
-                case MapFamily.Green: return new Color(0.2f, 0.5f, 0.26f);
-                case MapFamily.Blue: return new Color(0.2f, 0.36f, 0.66f);
+                case MapFamily.Red: return UiPalette.FamilyRed;
+                case MapFamily.Green: return UiPalette.FamilyGreen;
+                case MapFamily.Blue: return UiPalette.FamilyBlue;
                 default: return new Color(0.45f, 0.24f, 0.6f);
             }
         }

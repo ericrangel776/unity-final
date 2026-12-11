@@ -67,6 +67,21 @@ namespace DeckArpg.Editor
             var cardBell = LoadSprite("title_card_bell", ref ok);
             var cardBelfry = LoadSprite("title_card_belfry", ref ok);
             var cardZero = LoadSprite("title_card_zero", ref ok);
+            var cardFull = LoadSprite("card_full", ref ok);
+            var cardHand = LoadSprite("card_hand", ref ok);
+            var cardChip = LoadSprite("card_chip", ref ok);
+            var cardBack = LoadSprite("card_back", ref ok);
+            var foil = new Sprite[UiSkin.FoilFrameCount];
+            for (int i = 0; i < foil.Length; i++) foil[i] = LoadSprite($"foil_band_{i}", ref ok);
+            string[] shapes = { "strike", "throw", "arcana" }; // CardShape order
+            var glyphs = new Sprite[UiSkin.ShapeCount];
+            var marks = new Sprite[UiSkin.ShapeCount];
+            for (int i = 0; i < shapes.Length; i++)
+            {
+                glyphs[i] = LoadSprite($"glyph_{shapes[i]}", ref ok);
+                marks[i] = LoadSprite($"mark_{shapes[i]}", ref ok);
+            }
+            var suitRarity = LoadSprite("suit_rarity", ref ok);
             if (!ok) return null;
 
             var skin = AssetDatabase.LoadAssetAtPath<UiSkin>(SkinPath);
@@ -96,6 +111,14 @@ namespace DeckArpg.Editor
             skin.IconTimes = times;
             skin.Wordmark = wordmark;
             skin.TitleCards = new[] { cardBell, cardBelfry, cardZero };
+            skin.CardFull = cardFull;
+            skin.CardHand = cardHand;
+            skin.CardChip = cardChip;
+            skin.CardBack = cardBack;
+            skin.FoilBand = foil;
+            skin.ShapeGlyphs = glyphs;
+            skin.ShapeMarks = marks;
+            skin.SuitRarity = suitRarity;
             EditorUtility.SetDirty(skin);
             AssetDatabase.SaveAssets();
             return skin;

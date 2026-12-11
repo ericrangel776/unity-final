@@ -252,6 +252,222 @@ ICONS = {
 }
 
 
+# ---------- card faces (docs/specs/m5.9-ui-brand.md, Card faces) ----------
+
+
+def _round(rows: list[str], r: int) -> None:
+    """Rounds a box's four corners by r pixels: cut outside, inked on the curve."""
+    h, w = len(rows), len(rows[0])
+    for cy, sy in ((0, 1), (h - 1, -1)):
+        for cx, sx in ((0, 1), (w - 1, -1)):
+            for dy in range(r + 1):
+                for dx in range(r + 1):
+                    x, y = cx + sx * dx, cy + sy * dy
+                    if dx + dy < r:
+                        put(rows, x, y, ".")
+                    elif dx + dy == r:
+                        put(rows, x, y, "k")
+
+
+def card_full() -> tuple[Image.Image, list[int]]:
+    """Ivory card stock: 2-px rounded corners, 1-px ink outline, a gold inner frame two pixels in."""
+    n = 16
+    rows = ring_box(n, n, ["k", "i", "g"], "i")
+    _round(rows, 2)
+    return from_rows(rows), [4, 4, 4, 4]
+
+
+def card_hand() -> tuple[Image.Image, list[int]]:
+    """A hand card's frame: ink outline and a 3-px ivory border around a clear centre (the element field shows)."""
+    n = 12
+    rows = ring_box(n, n, ["k", "i", "i", "i"], ".")
+    _round(rows, 2)
+    return from_rows(rows), [4, 4, 4, 4]
+
+
+def card_chip() -> tuple[Image.Image, list[int]]:
+    """A chip: ink outline around a white centre, tinted to the card's frame colour."""
+    n = 6
+    rows = ring_box(n, n, ["k"], "w")
+    _round(rows, 1)
+    return from_rows(rows), [2, 2, 2, 2]
+
+
+def card_back() -> tuple[Image.Image, list[int]]:
+    """The House card back: ink outline, ivory rim, gold frame, oxblood field with a gold lattice (tiled centre)."""
+    border, period = 4, 5
+    n = period * 2 + 2 * border
+    rows = ring_box(n, n, ["k", "i", "g", "c"], "c")
+    for y in range(border, n - border):
+        for x in range(border, n - border):
+            u, v = x - border, y - border
+            if (u + v) % period == 0 or (u - v) % period == 0:
+                put(rows, x, y, "x")
+    _round(rows, 2)
+    return from_rows(rows), [border, border, border, border]
+
+
+FOIL_PERIOD = 12
+
+
+def foil_band(frame: int) -> Image.Image:
+    """One of four foil frames: a tileable 45-degree white hatch, shifted a quarter period per frame."""
+    img = Image.new("RGBA", (FOIL_PERIOD, FOIL_PERIOD), CLEAR)
+    for y in range(FOIL_PERIOD):
+        for x in range(FOIL_PERIOD):
+            d = (x + y + frame * FOIL_PERIOD // 4) % FOIL_PERIOD
+            if d in (0, 3):
+                img.putpixel((x, y), (255, 255, 255, 70))
+            elif d in (1, 2):
+                img.putpixel((x, y), (255, 255, 255, 150))
+    return img
+
+
+def _stroke(
+    p0: tuple[float, float], p1: tuple[float, float], width: float, n: int
+) -> set[tuple[int, int]]:
+    """The pixels of an n x n grid whose centres lie within width/2 of the segment p0-p1."""
+    (x0, y0), (x1, y1) = p0, p1
+    dx, dy = x1 - x0, y1 - y0
+    length2 = dx * dx + dy * dy or 1.0
+    out = set()
+    for y in range(n):
+        for x in range(n):
+            px, py = x + 0.5, y + 0.5
+            t = max(0.0, min(1.0, ((px - x0) * dx + (py - y0) * dy) / length2))
+            if (px - x0 - t * dx) ** 2 + (py - y0 - t * dy) ** 2 <= (width / 2) ** 2:
+                out.add((x, y))
+    return out
+
+
+def _glyph(layers: list[tuple[set[tuple[int, int]], str]], n: int = 16) -> Image.Image:
+    """Filled layers (later ones on top) inside one 1-px ink outline."""
+    union = set().union(*(m for m, _ in layers))
+    rows = [["."] * n for _ in range(n)]
+    for x, y in union:
+        for ox, oy in (
+            (-1, 0),
+            (1, 0),
+            (0, -1),
+            (0, 1),
+            (-1, -1),
+            (1, -1),
+            (-1, 1),
+            (1, 1),
+        ):
+            if 0 <= x + ox < n and 0 <= y + oy < n and (x + ox, y + oy) not in union:
+                rows[y + oy][x + ox] = "k"
+    for mask, key in layers:
+        for x, y in mask:
+            rows[y][x] = key
+    return from_rows(["".join(r) for r in rows])
+
+
+def glyph_strike() -> Image.Image:
+    """Strike: a short sword, tip to the top right, gold guard and grip."""
+    blade = _stroke((5.0, 11.0), (13.2, 2.8), 2.2, 16)
+    guard = _stroke((3.0, 8.0), (8.0, 13.0), 1.6, 16)
+    grip = _stroke((2.0, 14.0), (5.0, 11.0), 1.6, 16)
+    return _glyph([(blade, "i"), (guard | grip, "g")])
+
+
+def glyph_throw() -> Image.Image:
+    """Throw: a dart flying right, ivory head and shaft, gold flights."""
+    shaft = _stroke((3.0, 8.0), (11.0, 8.0), 1.4, 16)
+    head = {
+        (x, y)
+        for y in range(16)
+        for x in range(16)
+        if 10 <= x <= 14 and abs(y + 0.5 - 8) <= (14.5 - x) * 0.8
+    }
+    flights = _stroke((1.5, 5.0), (4.0, 8.0), 1.4, 16) | _stroke(
+        (1.5, 11.0), (4.0, 8.0), 1.4, 16
+    )
+    return _glyph([(shaft | head, "i"), (flights, "g")])
+
+
+def glyph_arcana() -> Image.Image:
+    """Arcana: a four-point burst (tapered arms around a diamond), ivory, with a gold heart."""
+
+    def inside(x: int, y: int) -> bool:
+        dx, dy = abs(x + 0.5 - 8), abs(y + 0.5 - 8)
+        arm = dx <= 2.0 * (1 - dy / 8.5) or dy <= 2.0 * (1 - dx / 8.5)
+        return arm or dx + dy <= 3
+
+    star = {(x, y) for y in range(16) for x in range(16) if inside(x, y)}
+    heart = {
+        (x, y)
+        for y in range(16)
+        for x in range(16)
+        if (x + 0.5 - 8) ** 2 + (y + 0.5 - 8) ** 2 <= 2.3
+    }
+    return _glyph([(star, "i"), (heart, "g")])
+
+
+# 7-px shape marks for the name bar: white, tinted to the bar's text colour.
+SHAPE_MARKS = {
+    "mark_strike": [
+        "......w",
+        ".....w.",
+        "w...w..",
+        ".w.w...",
+        "..w....",
+        ".w.w...",
+        "w......",
+    ],
+    "mark_throw": [
+        "...w...",
+        "....w..",
+        ".....w.",
+        "wwwwwww",
+        ".....w.",
+        "....w..",
+        "...w...",
+    ],
+    "mark_arcana": [
+        "...w...",
+        "...w...",
+        "..www..",
+        "wwwwwww",
+        "..www..",
+        "...w...",
+        "...w...",
+    ],
+}
+
+# The rarity set symbol: a House spade, white inside an ink outline, tinted by rarity.
+SUIT_RARITY = [
+    "...k...",
+    "..kwk..",
+    ".kwwwk.",
+    "kwwwwwk",
+    "kwwwwwk",
+    ".kkwkk.",
+    "..kkk..",
+]
+
+
+def card_sprites() -> dict[str, tuple[Image.Image, list[int], bool]]:
+    out: dict[str, tuple[Image.Image, list[int], bool]] = {}
+    for name, (img, border) in {
+        "card_full": card_full(),
+        "card_hand": card_hand(),
+        "card_chip": card_chip(),
+    }.items():
+        out[name] = (img, border, False)
+    img, border = card_back()
+    out["card_back"] = (img, border, True)
+    for f in range(4):
+        out[f"foil_band_{f}"] = (foil_band(f), [0, 0, 0, 0], True)
+    out["glyph_strike"] = (glyph_strike(), [0, 0, 0, 0], False)
+    out["glyph_throw"] = (glyph_throw(), [0, 0, 0, 0], False)
+    out["glyph_arcana"] = (glyph_arcana(), [0, 0, 0, 0], False)
+    for name, rows in SHAPE_MARKS.items():
+        out[name] = (from_rows(rows), [0, 0, 0, 0], False)
+    out["suit_rarity"] = (from_rows(SUIT_RARITY), [0, 0, 0, 0], False)
+    return out
+
+
 def sprites() -> dict[str, tuple[Image.Image, list[int], bool]]:
     """name -> (image, border [l, b, r, t], tiled centre)."""
     out: dict[str, tuple[Image.Image, list[int], bool]] = {}
@@ -270,6 +486,7 @@ def sprites() -> dict[str, tuple[Image.Image, list[int], bool]]:
     out["tab_cardback"] = (img, border, True)
     for name, rows in ICONS.items():
         out[name] = (from_rows(rows), [0, 0, 0, 0], False)
+    out.update(card_sprites())
     # The wordmark and the title fan's cards, traced down from the marketing logo (wordmark.py).
     out["wordmark"] = (wordmark.wordmark(), [0, 0, 0, 0], False)
     for name in wordmark.TITLE_CARDS:

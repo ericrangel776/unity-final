@@ -84,13 +84,12 @@ namespace DeckArpg.UI
                 int price = ShopRules.Price(card.Rarity);
                 bool sold = shop.IsSold(i);
                 bool affordable = run.Currency >= price;
-                var color = sold ? RunWidgets.ButtonColor : RewardView.RarityColor(card.Rarity);
-                // Unaffordable cards stay clickable (the click explains the shortfall) but look dimmed.
-                RunWidgets.Paint(tile, sold || affordable ? color : Color.Lerp(color, new Color(0.1f, 0.1f, 0.12f), 0.6f));
                 tile.Button.interactable = !sold;
                 RunWidgets.ShowCard(tile, card);
+                // Unaffordable cards stay clickable (the click explains the shortfall) but look dimmed.
+                tile.Face.SetDimmed(!sold && !affordable);
                 tile.Footer.text = sold ? "SOLD" : affordable ? $"{price} pips" : $"{price}  ·  need {price - run.Currency} more";
-                tile.Footer.color = sold || affordable ? RunWidgets.Gold : RunWidgets.Warning;
+                tile.Footer.color = sold || affordable ? UiPalette.Ink : UiPalette.Oxblood;
             }
         }
 

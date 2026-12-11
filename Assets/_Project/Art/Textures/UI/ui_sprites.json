@@ -193,6 +193,186 @@
       "height": 7
     },
     {
+      "name": "card_full",
+      "border": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "tiled": false,
+      "width": 16,
+      "height": 16
+    },
+    {
+      "name": "card_hand",
+      "border": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "tiled": false,
+      "width": 12,
+      "height": 12
+    },
+    {
+      "name": "card_chip",
+      "border": [
+        2,
+        2,
+        2,
+        2
+      ],
+      "tiled": false,
+      "width": 6,
+      "height": 6
+    },
+    {
+      "name": "card_back",
+      "border": [
+        4,
+        4,
+        4,
+        4
+      ],
+      "tiled": true,
+      "width": 18,
+      "height": 18
+    },
+    {
+      "name": "foil_band_0",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": true,
+      "width": 12,
+      "height": 12
+    },
+    {
+      "name": "foil_band_1",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": true,
+      "width": 12,
+      "height": 12
+    },
+    {
+      "name": "foil_band_2",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": true,
+      "width": 12,
+      "height": 12
+    },
+    {
+      "name": "foil_band_3",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": true,
+      "width": 12,
+      "height": 12
+    },
+    {
+      "name": "glyph_strike",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 16,
+      "height": 16
+    },
+    {
+      "name": "glyph_throw",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 16,
+      "height": 16
+    },
+    {
+      "name": "glyph_arcana",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 16,
+      "height": 16
+    },
+    {
+      "name": "mark_strike",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
+      "name": "mark_throw",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
+      "name": "mark_arcana",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
+      "name": "suit_rarity",
+      "border": [
+        0,
+        0,
+        0,
+        0
+      ],
+      "tiled": false,
+      "width": 7,
+      "height": 7
+    },
+    {
       "name": "wordmark",
       "border": [
         0,
