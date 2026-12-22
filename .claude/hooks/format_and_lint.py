@@ -1,3 +1,4 @@
+#!/usr/bin/env python
 """PostToolUse hook (matcher: Edit|MultiEdit|Write).
 
 After every edit:
@@ -17,7 +18,7 @@ import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True  # keep __pycache__ out of the repo
-from _common import load_config, project_dir, read_event
+from _common import load_config, project_dir, read_event, trace
 
 MAX_OUTPUT_CHARS = 3000
 
@@ -36,7 +37,7 @@ def build_cmd(template: str, file_path: str) -> list[str] | None:
 def run(cmd: list[str], cwd: Path) -> subprocess.CompletedProcess | None:
     try:
         return subprocess.run(
-            cmd, cwd=cwd, capture_output=True, check=False, text=True,
+            cmd, cwd=cwd, capture_output=True, text=True,
             encoding="utf-8", errors="replace", timeout=45,
         )
     except (OSError, subprocess.TimeoutExpired):
@@ -62,6 +63,7 @@ def main() -> int:
         result = run(cmd, root)
         if result is not None and result.returncode != 0:
             output = (result.stdout + result.stderr).strip()[-MAX_OUTPUT_CHARS:]
+            trace(event, "lint_fail", path=file_path, first_line=output.splitlines()[0][:160] if output else "")
             sys.stderr.write(
                 f"Lint failed for {file_path} ({lint}). Fix these before moving on:\n{output}\n"
             )

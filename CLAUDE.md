@@ -36,12 +36,6 @@ On-screen names follow the story canon; code keeps the old identifiers (glossary
 - `CombatActionController` registers hitboxes/VFX; `CancelActiveAction()` on Card Break.
 - Hit-stop uses `WaitForSecondsRealtime`; inputs go through a 0.2 s buffer.
 
-## Milestones
-1. Core clash prototype (movement/dash, card data, hand HUD, clash resolver)
-2. Sleights + Active Reload (burning, Floor of 3)
-3. Map Card loop + relics (6-room floor, 4 room types, reward UI, 6 relics)
-4. Boss AI + juice (15-card boss deck, telegraphs, hit-stop, VFX/SFX)
-
 ## Commands
 Unity **6000.3.24f1** (6.3 LTS), URP 3D, Input System only (legacy input disabled).
 Close the Editor before batchmode runs (a project can only be open once).
@@ -73,37 +67,52 @@ Close the Editor before batchmode runs (a project can only be open once).
 - `docs/specs/` - feature specs written with /spec
 - `docs/notes/CURRENT.md` - running notes for the task in progress (/handoff)
 
+## How work runs here
+- Before any non-trivial change, write the contract in `docs/notes/CURRENT.md`: goal,
+  constraints, `done_when` (as commands). Bugs go through `/fix`, except obvious
+  one-line fixes. Features start with `/spec`, which only the user can run: ask them to
+  run it.
+- You are done when every `done_when` line has evidence from a command you ran this
+  session. "Should work" is not evidence.
+- Keep `CURRENT.md` updated with `tried:` (approach -> EXPECTED vs SAW) and `never:` lines;
+  a fresh session reads it instead of the old chat.
+- The Stop hook re-runs the check when you try to finish. If it reports STALL, BUDGET or
+  that the check could not run, stop changing code and report to the user as it says.
+
+## Pace and reporting
+- Test only what you changed while you work. The Stop hook does the full EditMode run at the end, so
+  don't also run it yourself unless a `done_when` line or a skill needs it. Don't re-run
+  passing tests or benchmark unless asked.
+- The hook skips PlayMode tests. Run the relevant ones once when you change scenes, rooms or
+  runtime behavior.
+- When you report, say what you ran, the result, and what you couldn't check. For visual
+  work, look at a screenshot first.
+- Long runs: give a 1-2 sentence plan, then go. Update at each major part, change of plan
+  or slow step.
+- Demos and visuals: one critique by a fresh subagent, one round of fixes, then stop.
+- After writing code, end with a short plain-English overview: what was built, how it
+  works, and the key concepts, so the user can learn from it.
+
 ## Definition of done
 1. The change does what was asked, including edge cases (empty input, errors).
 2. Tests added or updated for changed behavior.
-3. The test and lint commands listed under Commands pass - show the output.
+3. The Stop hook's check passes. Report its result; if it couldn't run, say so.
 4. No unrelated changes in the diff.
 
 ## Compaction
 When compacting, always keep: the current goal, the list of files modified, the
 test command and its latest result, and any failed approaches to avoid.
 
-## Blender 3D Modeling Rules
-These are non-negotiable for any Blender work.
-- **Zero-exception skill usage:** ALWAYS route Blender modeling tasks through the skills in `.claude/skills/`. Start
-  with `blender-director`, then the relevant specialists (e.g. `character-artist`, `sculpting`, `anime-style`,
-  `uv-workflow`, `unity-export`). NEVER fall back to a default 3D modeling approach or one-shot ad-hoc code generation.
-  The shared docs the skills cite live in `.claude/skills/references/`.
-- **Sculpting-first workflow:** sculpt and shape models through the skills' workflow. Do not generate crude
-  primitive-based models through raw code.
-- **Reference-driven modeling:** before building, use the reference images or mood boards I provide, or search online
-  for visual references when I ask for something specific. For complex subjects such as human characters, consider
-  starting from a free base mesh / library model (check its license) and sculpting it into the target design instead
-  of building from scratch.
-- **Iterative screenshot comparison loop:** never one-shot a model. Capture viewport screenshots periodically (the
-  connected server's `look` tool; the skills' docs name ahujasid's tools, but the live MCP tool list is authoritative)
-  and compare them directly against the references, especially for non-standard aesthetics or complex forms. Check
-  proportions, alignment and mesh clipping, and fix them before moving on to UV mapping or final polish.
-- **Hair guardrail:** do not over-shape or over-sculpt hair into unnatural forms. Keep hair natural and restrained
-  unless I explicitly ask for heavy stylization.
-- **Game-ready constraints:** when a game project or target engine is involved (this repo is Unity), ask for or
-  strictly follow the target triangle budget (e.g. the budget in the feature spec), include proper UV mapping, and
-  follow the matching engine export skill (`unity-export`).
+## Blender work
+- Goal: a game-ready model that matches the reference and looks right in Unity, inside the spec's
+  triangle budget.
+- The Blender skills live in `../_skill-library/blender/`, not `.claude/skills/`. Read
+  `blender-director/SKILL.md` there first, then only the specialists the task needs.
+- Get the style target approved before the first blockout. For characters, start from a licensed
+  base model and reshape it (see "How Nico was made" in `ArtSource/README.md`).
+- Compare viewport screenshots with the reference as you go, and fix proportions and clipping
+  before UVs. The live MCP tool list is authoritative, not the tool names in the skills' docs.
+- Keep hair natural unless I ask for heavy stylization.
 
 ## Lessons learned
 - In a URP **player build**, `GameObject.CreatePrimitive` gets the built-in Standard material and renders magenta
