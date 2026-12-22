@@ -58,3 +58,4 @@ crashlytics-build.properties
 # --- Local notes ---
 # Archived /handoff notes stay on disk but out of git
 /docs/notes/archive/
+.claude/traces/
